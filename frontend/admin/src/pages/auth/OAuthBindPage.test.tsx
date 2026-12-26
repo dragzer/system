@@ -49,8 +49,8 @@ vi.mock('react-router-dom', () => ({
 }));
 
 function fillAndSubmit() {
-  fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'admin' } });
-  fireEvent.change(screen.getByPlaceholderText('请输入密码'), { target: { value: 'wrong-pass' } });
+  fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'admin' } });
+  fireEvent.change(screen.getByPlaceholderText('密码'), { target: { value: 'wrong-pass' } });
   fireEvent.click(screen.getByTestId('oauth-bind-submit'));
 }
 
@@ -76,8 +76,8 @@ describe('OAuthBindPanel 复用登录页表单样式', () => {
     expect(submit.closest('.auth-login-form .auth-login-action')).not.toBeNull();
     // Toast surface is the same one the login button uses.
     expect(screen.getByTestId('auth-action-surface')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('请输入用户名')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('请输入密码')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('用户名')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('密码')).toBeInTheDocument();
   });
 
   it('绑定失败时用 authToast 显示服务端消息，不带“绑定失败：”前缀', async () => {

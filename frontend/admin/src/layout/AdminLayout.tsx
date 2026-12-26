@@ -27,7 +27,7 @@ import { useAccessStore } from '@/stores/access';
 import { useLockScreenStore } from '@/stores/lock-screen';
 import { stopPluginSession, syncPluginSession } from '@/plugins/registry';
 import { usePluginsStore } from '@/stores/plugins';
-import { effectiveDark, usePreferencesStore } from '@/stores/preferences';
+import { effectiveDark, localizeBrandName, usePreferencesStore } from '@/stores/preferences';
 import { getCopyrightInfo, useSystemConfigStore } from '@/stores/system-config';
 import { syncTabsPersistence, useTabsStore } from '@/stores/tabs';
 import type { ApiEnvelope, MenuRoute } from '@/types';
@@ -107,10 +107,11 @@ function Brand({ compact = false, titleOnly = false }: { compact?: boolean; titl
   const prefs = usePreferencesStore((state) => state.preferences);
   const showLogo = !titleOnly;
   const showTitle = titleOnly || !compact;
+  const name = localizeBrandName(prefs.app.name, prefs.app.locale);
   return (
     <div className={`brand ${compact ? 'brand-compact' : ''} ${titleOnly ? 'brand-title-only' : ''}`}>
-      {showLogo ? <img alt={prefs.app.name} className="brand-mark" height={31} src="/favicon.svg" width={31} /> : null}
-      {showTitle ? <strong>{prefs.app.name}</strong> : null}
+      {showLogo ? <img alt={name} className="brand-mark" height={31} src="/favicon.svg" width={31} /> : null}
+      {showTitle ? <strong>{name}</strong> : null}
     </div>
   );
 }
@@ -579,7 +580,8 @@ export function AdminLayout() {
         prefs.tabbar.maxCount,
       );
     }
-    document.title = prefs.app.dynamicTitle ? `${title} - ${prefs.app.name}` : prefs.app.name;
+    const brand = localizeBrandName(prefs.app.name, prefs.app.locale);
+    document.title = prefs.app.dynamicTitle ? `${title} - ${brand}` : brand;
 
     // First enter of a route counts as PV; KeepAlive / open-tab switches do not.
     // After a hard refresh reportedOpenPaths is empty so the active route still
@@ -941,7 +943,7 @@ export function AdminLayout() {
     </Layout>
   );
 
-  const watermarkContent = (prefs.app.watermarkContent || '').trim() || userInfo?.nickname || userInfo?.username || prefs.app.name;
+  const watermarkContent = (prefs.app.watermarkContent || '').trim() || userInfo?.nickname || userInfo?.username || localizeBrandName(prefs.app.name, prefs.app.locale);
   const shell = (
     <Layout
       className={`admin-layout layout-${prefs.app.layout}`}

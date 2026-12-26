@@ -315,6 +315,13 @@ func configValueErrorKey(metadata store.ConfigItem, key, value string) string {
 			return "errors.captcha_type_invalid"
 		}
 	}
+	if key == passwordResetModeConfigKey {
+		switch strings.TrimSpace(value) {
+		case "off", "sms", "email":
+		default:
+			return "errors.password_reset_mode_invalid"
+		}
+	}
 	minValue, maxValue, bounded := 0, 0, false
 	switch key {
 	case "security.inviteTtlHours":

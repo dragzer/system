@@ -138,7 +138,7 @@ describe('InvitePage', () => {
     render(<InvitePage />);
     await waitFor(() => expect(apiMocks.listInvites).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('邀请邮箱或邀请人'), {
+    fireEvent.change(screen.getByPlaceholderText('邮箱 / 邀请人'), {
       target: { value: 'probe b' },
     });
     fireEvent.click(screen.getByRole('button', { name: '查询' }));

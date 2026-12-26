@@ -151,9 +151,8 @@ describe('LoginLogPage', () => {
 
     const resultCombobox = screen.getByRole('combobox', { name: '结果' });
     const resultSelect = resultCombobox.closest('.ant-select') as HTMLElement;
-    // The range picker mirrors the field label into both placeholders; the label
-    // is 登录时间段 (it was 登录时间 before the wording was made explicit).
-    const dateInputs = screen.getAllByPlaceholderText('登录时间段');
+    // The range picker mirrors the field label into both placeholders.
+    const dateInputs = screen.getAllByPlaceholderText('登录时间');
     expect(dateInputs).toHaveLength(2);
     const startDate = dateInputs[0];
     // DataTablePage derives select placeholders via allFieldPlaceholder("结果"),

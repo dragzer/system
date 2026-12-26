@@ -1,6 +1,7 @@
 package pluginapi
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -50,4 +51,42 @@ func copyDir(src, dst string) error {
 		}
 		return copyFile(path, target)
 	})
+}
+
+// resolvePageSource locates a plugin page under pagesRoot for a component's
+// pageRel. A page is either a directory (pages/<rel>/index.tsx, the default
+// layout) or a flat module file (pages/<rel>.tsx). It returns the source path
+// and whether the source is a flat module file.
+func resolvePageSource(pagesRoot, pageRel string) (string, bool, error) {
+	dir := filepath.Join(pagesRoot, filepath.FromSlash(pageRel))
+	if info, err := os.Stat(dir); err == nil {
+		if info.IsDir() {
+			return dir, false, nil
+		}
+	} else if !os.IsNotExist(err) {
+		return "", false, err
+	}
+	file := dir + ".tsx"
+	if info, err := os.Stat(file); err == nil && !info.IsDir() {
+		return file, true, nil
+	} else if err != nil && !os.IsNotExist(err) {
+		return "", false, err
+	}
+	return "", false, fmt.Errorf("no page directory or .tsx module at %s", filepath.ToSlash(pageRel))
+}
+
+// copyFlatPage copies a flat page module (pages/<rel>.tsx) and its sibling
+// test file (pages/<rel>.test.tsx) when present.
+func copyFlatPage(srcPagesRoot, dstPagesRoot, pageRel string) error {
+	rel := filepath.FromSlash(pageRel)
+	if err := copyFile(filepath.Join(srcPagesRoot, rel+".tsx"), filepath.Join(dstPagesRoot, rel+".tsx")); err != nil {
+		return err
+	}
+	testSrc := filepath.Join(srcPagesRoot, rel+".test.tsx")
+	if info, err := os.Stat(testSrc); err == nil && !info.IsDir() {
+		if err := copyFile(testSrc, filepath.Join(dstPagesRoot, rel+".test.tsx")); err != nil {
+			return err
+		}
+	}
+	return nil
 }

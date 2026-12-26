@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Form, Input } from 'antd';
 import type { AxiosError } from 'axios';
-import { ArrowRight, Check, LayoutDashboard, LoaderCircle, LogIn, UserRound, X } from 'lucide-react';
+import { Check, LayoutDashboard, LoaderCircle, LogIn, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { bindOAuthApi, exchangeOAuthApi, type OAuthExchangeIdentity } from '@/api/auth';
@@ -51,6 +51,13 @@ type OAuthCallbackResult = {
   target: string;
   identity?: OAuthExchangeIdentity;
 };
+
+/** Button destination: page icon + page title, following the reset-password result button. */
+const OAUTH_RESULT_DESTINATIONS = {
+  profile: { icon: UserRound, titleKey: 'auth.oauthResultDestProfile' },
+  login: { icon: LogIn, titleKey: 'auth.oauthResultDestLogin' },
+  workspace: { icon: LayoutDashboard, titleKey: 'auth.oauthResultDestWorkspace' },
+} as const;
 
 /** Same rule as the invite page: show username and nickname when distinct. */
 function localAccountLabel(username: string, nickname?: string) {
@@ -132,10 +139,11 @@ function OAuthExchangeCard() {
 
   const destination =
     result?.target === '/profile'
-      ? { icon: <UserRound size={14} />, label: t('auth.oauthResultDestProfile') }
+      ? OAUTH_RESULT_DESTINATIONS.profile
       : result?.target === '/auth/login'
-        ? { icon: <LogIn size={14} />, label: t('auth.oauthResultDestLogin') }
-        : { icon: <LayoutDashboard size={14} />, label: t('auth.oauthResultDestWorkspace') };
+        ? OAUTH_RESULT_DESTINATIONS.login
+        : OAUTH_RESULT_DESTINATIONS.workspace;
+  const DestinationIcon = destination.icon;
 
   const identity = state === 'success' ? result?.identity : undefined;
   const social = identity ? socialAccountLabel(identity, t) : undefined;
@@ -184,13 +192,6 @@ function OAuthExchangeCard() {
                   )}
                 </dd>
               </div>
-              <div className="auth-oauth-result-detail-row auth-oauth-result-destination">
-                <dt>{t('auth.oauthResultDestination')}</dt>
-                <dd className="auth-oauth-result-destination-value">
-                  {destination.icon}
-                  {destination.label}
-                </dd>
-              </div>
             </dl>
           ) : (
             <div aria-hidden className="auth-oauth-result-progress">
@@ -208,8 +209,9 @@ function OAuthExchangeCard() {
               type="primary"
             >
               <span className="auth-login-submit-inner">
-                {t('auth.oauthResultConfirm')}
-                <ArrowRight aria-hidden size={16} />
+                {t('auth.passwordReset.goToPrefix')}
+                <DestinationIcon aria-hidden size={16} />
+                {t(destination.titleKey)}
               </span>
             </Button>
           </AuthLoginActionSurface>

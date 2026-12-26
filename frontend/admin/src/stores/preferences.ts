@@ -77,6 +77,13 @@ export const TIMEZONE_OPTIONS = [
   { value: 'Asia/Seoul' },
 ] as const;
 
+// Product brand names are data (persisted defaults and legacy-name migration
+// needles), not translatable UI copy.
+/* i18n-exempt-start: brand constants are product data */
+const BRAND_ZH = '知序管理后台';
+const BRAND_EN = 'Dragz Admin';
+/* i18n-exempt-end */
+
 export const defaultPreferences: Preferences = {
   app: {
     authPageLayout: 'panel-center',
@@ -95,14 +102,14 @@ export const defaultPreferences: Preferences = {
     layout: 'sidebar-nav',
     locale: 'zh-CN',
     loginExpiredMode: 'page',
-    name: import.meta.env.VITE_APP_TITLE || 'Dragz Admin',
+    name: import.meta.env.VITE_APP_TITLE || BRAND_ZH,
     preferencesButtonPosition: 'auto',
     timezone: 'Asia/Shanghai',
     watermark: false,
     watermarkContent: '',
   },
   breadcrumb: { enable: true, hideOnlyOne: false, showHome: false, showIcon: true, styleType: 'normal' },
-  copyright: { companyName: 'Dragz Admin', companySiteLink: '', date: '', enable: true, icp: '', icpLink: '', settingShow: true },
+  copyright: { companyName: BRAND_ZH, companySiteLink: '', date: '', enable: true, icp: '', icpLink: '', settingShow: true },
   footer: { enable: false, fixed: false, height: 32 },
   header: { enable: true, height: 50, hidden: false, menuAlign: 'start', mode: 'fixed' },
   navigation: { accordion: true, split: true, styleType: 'rounded' },
@@ -178,6 +185,42 @@ function mergePreferences(base: Preferences, next: Partial<Preferences>): Prefer
   return merged;
 }
 
+/**
+ * Historical default brand names. A stored value equal to one of these means
+ * the user never customised it, so a rename refreshes it to the current
+ * default instead of pinning the old name in localStorage forever.
+ */
+/* i18n-exempt-start: historical/built-in brand names are data, not UI copy */
+const LEGACY_BRAND_NAMES = new Set([
+  'Dragz Admin',
+  'Dragz Admin Dev',
+  '插座管理后台',
+  '达构管理后台',
+]);
+
+/** Built-in brand names across languages / envs / renames (never user-customised). */
+const BUILT_IN_BRAND_NAMES = new Set([
+  BRAND_ZH,
+  BRAND_EN,
+  `${BRAND_ZH} Dev`,
+  `${BRAND_EN} Dev`,
+  'Dragz Admin Dev',
+  '插座管理后台',
+  '达构管理后台',
+]);
+/* i18n-exempt-end */
+
+/**
+ * Locale-aware display of the built-in brand; a customised name stays verbatim.
+ * `app.name` itself is a single persisted string, so localisation happens here
+ * rather than in the stored value.
+ */
+export function localizeBrandName(name: string, locale: string): string {
+  if (!BUILT_IN_BRAND_NAMES.has(name)) return name;
+  const suffix = name.endsWith(' Dev') ? ' Dev' : '';
+  return locale === 'en-US' ? `${BRAND_EN}${suffix}` : `${BRAND_ZH}${suffix}`;
+}
+
 export function migrateStoredPreferences(value: unknown): Preferences {
   const stored = value && typeof value === 'object'
     ? ((value as { preferences?: Partial<Preferences> }).preferences ?? value as Partial<Preferences>)
@@ -186,6 +229,12 @@ export function migrateStoredPreferences(value: unknown): Preferences {
   const migrated: Partial<Preferences> = { ...legacy };
   if (!migrated.shortcut && legacy.shortcutKeys) migrated.shortcut = legacy.shortcutKeys as Preferences['shortcut'];
   delete (migrated as { shortcutKeys?: unknown }).shortcutKeys;
+  if (migrated.app && LEGACY_BRAND_NAMES.has(migrated.app.name)) {
+    migrated.app = { ...migrated.app, name: defaultPreferences.app.name };
+  }
+  if (migrated.copyright && LEGACY_BRAND_NAMES.has(migrated.copyright.companyName)) {
+    migrated.copyright = { ...migrated.copyright, companyName: defaultPreferences.copyright.companyName };
+  }
   if ((migrated.app as { layout?: string } | undefined)?.layout === 'full-content') {
     migrated.app = { ...migrated.app, layout: 'sidebar-nav' } as Preferences['app'];
   }

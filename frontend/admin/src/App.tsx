@@ -10,13 +10,14 @@ import { AdminLayout } from '@/layout/AdminLayout';
 import { LoginPage, OAuthCallbackPage } from '@/pages/auth/AuthPages';
 import { InvitePage } from '@/pages/auth/InvitePage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { NoWorkspacePage } from '@/pages/auth/NoWorkspacePage';
 import { ComingSoonPage, ForbiddenPage, InternalErrorPage, NotFoundPage, OfflinePage } from '@/pages/fallback/FallbackPages';
 import { needsWorkspace, workspaceHomePath } from '@/utils/workspace';
 import { useAccessStore } from '@/stores/access';
 import { LOGOUT_REDIRECT_FLAG, useAuthStore } from '@/stores/auth';
 import { useLocaleStore } from '@/stores/locale';
-import { cssColorToHex, effectiveDark, resolveThemePrimaryColor, usePreferencesStore } from '@/stores/preferences';
+import { cssColorToHex, effectiveDark, localizeBrandName, resolveThemePrimaryColor, usePreferencesStore } from '@/stores/preferences';
 import { antdBorderRadius, applyThemeCssVariables } from '@/utils/theme-css';
 import { safeRedirectPath } from '@/utils/redirect';
 
@@ -162,6 +163,11 @@ function AuthGuest({ children }: { children: React.ReactNode }) {
   const user = useAccessStore((state) => state.userInfo);
   const prefs = usePreferencesStore((state) => state.preferences);
   const location = useLocation();
+  // Guest pages (e.g. after logout) live outside AdminLayout, which is the
+  // only other place that writes document.title; keep it on the app name.
+  useEffect(() => {
+    document.title = localizeBrandName(prefs.app.name, prefs.app.locale);
+  }, [prefs.app.name, prefs.app.locale]);
   if (token) {
     sessionStorage.removeItem(LOGOUT_REDIRECT_FLAG);
     const fallback = workspaceHomePath(user, prefs.app.defaultHomePath || '/analytics');
@@ -262,10 +268,12 @@ function PreferencesVisualPreview() {
 
   return (
     <div className="preferences-preview-stage">
+      {/* i18n-exempt-start: brand name is product data */}
       <div className="brand">
-        <img alt="Dragz Admin" className="brand-mark" height={31} src="/favicon.svg" width={31} />
-        <strong>Dragz Admin</strong>
+        <img alt="知序管理后台" className="brand-mark" height={31} src="/favicon.svg" width={31} />
+        <strong>知序管理后台</strong>
       </div>
+      {/* i18n-exempt-end */}
       <PreferencesDrawer initialTab={tab} open onClose={() => undefined} />
     </div>
   );
@@ -294,6 +302,14 @@ function AppRoutes() {
             </AuthGuest>
           }
           path="/auth/register"
+        />
+        <Route
+          element={
+            <AuthGuest>
+              <ForgotPasswordPage />
+            </AuthGuest>
+          }
+          path="/auth/forgot-password"
         />
         {/* Public: a signed-out visitor can read who invited them. Accepted in
             place when a session exists, otherwise the page routes to login and

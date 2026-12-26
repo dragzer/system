@@ -4,6 +4,7 @@ import {
   PALETTE_THEME_PRESETS,
   defaultPreferences,
   effectiveDark,
+  localizeBrandName,
   resolveThemePrimaryColor,
   migrateStoredPreferences,
   usePreferencesStore,
@@ -114,6 +115,23 @@ describe('preferences store', () => {
   it('migrates the removed full-content layout to sidebar-nav', () => {
     const migrated = migrateStoredPreferences({ preferences: { app: { layout: 'full-content' } } });
     expect(migrated.app.layout).toBe('sidebar-nav');
+  });
+
+  it('refreshes legacy default brand names but keeps customised ones', () => {
+    const legacy = migrateStoredPreferences({ preferences: { app: { name: '插座管理后台' }, copyright: { companyName: 'Dragz Admin' } } });
+    expect(legacy.app.name).toBe(defaultPreferences.app.name);
+    expect(legacy.copyright.companyName).toBe(defaultPreferences.copyright.companyName);
+    const custom = migrateStoredPreferences({ preferences: { app: { name: '我的后台' }, copyright: { companyName: '我的后台' } } });
+    expect(custom.app.name).toBe('我的后台');
+    expect(custom.copyright.companyName).toBe('我的后台');
+  });
+
+  it('localizes the built-in brand name per UI locale and keeps custom names', () => {
+    expect(localizeBrandName('知序管理后台', 'en-US')).toBe('Dragz Admin');
+    expect(localizeBrandName('知序管理后台', 'zh-CN')).toBe('知序管理后台');
+    expect(localizeBrandName('Dragz Admin', 'zh-CN')).toBe('知序管理后台');
+    expect(localizeBrandName('知序管理后台 Dev', 'en-US')).toBe('Dragz Admin Dev');
+    expect(localizeBrandName('我的后台', 'en-US')).toBe('我的后台');
   });
 
   it('migrates auto header modes to fixed', () => {

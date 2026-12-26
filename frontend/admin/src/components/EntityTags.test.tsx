@@ -1,9 +1,13 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as tagOverflow from '@/hooks/useTagOverflow';
 import { EntityTags } from './EntityTags';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** Tags actually shown (the measuring mirror is aria-hidden). */
 function visibleTags(container: HTMLElement): string[] {
@@ -57,5 +61,31 @@ describe('EntityTags', () => {
     expect(container.querySelector('.list-tag-cell-expand')).not.toBeNull();
     expect(container.querySelector('.list-tag-measure')).toBeNull();
     expect(container.querySelector('.list-tag-overflow')).toBeNull();
+  });
+
+  it('collapses only the hidden tags into +N and tips only those hidden tags', async () => {
+    vi.spyOn(tagOverflow, 'useTagOverflow').mockReturnValue({
+      visibleCount: 2,
+      containerRef: { current: null },
+      measureRef: { current: null },
+    });
+
+    const { container } = render(
+      <EntityTags
+        items={[
+          { name: '管理员' },
+          { name: '审计员' },
+          { name: '运营' },
+          { name: '财务' },
+        ]}
+      />,
+    );
+    expect(visibleTags(container)).toEqual(['管理员', '审计员', '+2']);
+
+    fireEvent.mouseEnter(container.querySelector('.list-tag-overflow') as HTMLElement);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(
+      Array.from(tooltip.querySelectorAll('.ant-tag')).map((node) => node.textContent),
+    ).toEqual(['运营', '财务']);
   });
 });

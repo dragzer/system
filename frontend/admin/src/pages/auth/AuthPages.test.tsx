@@ -46,6 +46,9 @@ vi.mock('@/layout/AuthLayout', () => ({
 }));
 
 vi.mock('react-router-dom', () => ({
+  Link: ({ to, children, className }: { to: string; children?: React.ReactNode; className?: string }) => (
+    <a className={className} href={to}>{children}</a>
+  ),
   useLocation: () => ({ search: '' }),
   useNavigate: () => mocks.navigate,
 }));
@@ -86,8 +89,8 @@ function rotateCaptchaResult() {
 }
 
 async function fillCredentials() {
-  fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'admin' } });
-  fireEvent.change(screen.getByPlaceholderText('请输入密码'), { target: { value: 'pass1234' } });
+  fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'admin' } });
+  fireEvent.change(screen.getByPlaceholderText('密码'), { target: { value: 'pass1234' } });
 }
 
 // When captcha is enabled the page shows a Login button; pressing it validates
@@ -148,7 +151,7 @@ describe('LoginPage 滑块验证', () => {
     await renderLogin();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('slider')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('请输入密码')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('密码')).toBeInTheDocument();
     expect(screen.getByText('安全验证')).toBeInTheDocument();
     expect(screen.queryByText('Dragz 安全验证')).not.toBeInTheDocument();
     expect(document.querySelector('.auth-slide-captcha-handle svg')).toBeInTheDocument();
@@ -164,7 +167,7 @@ describe('LoginPage 滑块验证', () => {
     drag(screen.getByRole('slider'), 0, 60);
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('用户名或密码错误'));
     await waitFor(() => expect(screen.queryByRole('slider')).not.toBeInTheDocument());
-    expect(screen.getByPlaceholderText('请输入密码')).toHaveValue('pass1234');
+    expect(screen.getByPlaceholderText('密码')).toHaveValue('pass1234');
   });
 
   it('网络错误不伪装成锁定倒计时，也不写入会话锁定状态', async () => {
@@ -238,8 +241,8 @@ describe('LoginPage 滑块验证', () => {
 
   it('用户名与密码输入会过滤中文等非 ASCII 字符', async () => {
     render(<LoginPage />);
-    const username = screen.getByPlaceholderText('请输入用户名');
-    const password = screen.getByPlaceholderText('请输入密码');
+    const username = screen.getByPlaceholderText('用户名');
+    const password = screen.getByPlaceholderText('密码');
     fireEvent.change(username, { target: { value: 'admin用户' } });
     fireEvent.change(password, { target: { value: 'pass密码123' } });
     await waitFor(() => expect(username).toHaveValue('admin'));
@@ -249,7 +252,7 @@ describe('LoginPage 滑块验证', () => {
   it('验证码模式下点「登录」且用户名为空则聚焦用户名且不弹 toast', async () => {
     render(<LoginPage />);
     fireEvent.click(await screen.findByRole('button', { name: /登\s*录/ }));
-    const username = screen.getByPlaceholderText('请输入用户名');
+    const username = screen.getByPlaceholderText('用户名');
     await waitFor(() => expect(document.activeElement).toBe(username));
     expect(username.closest('.ant-form-item')).toHaveClass('is-shake-error');
     expect(mocks.error).not.toHaveBeenCalled();
@@ -258,9 +261,9 @@ describe('LoginPage 滑块验证', () => {
 
   it('验证码模式下点「登录」且密码为空则聚焦密码且不弹 toast', async () => {
     render(<LoginPage />);
-    fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'admin' } });
     fireEvent.click(await screen.findByRole('button', { name: /登\s*录/ }));
-    const password = screen.getByPlaceholderText('请输入密码');
+    const password = screen.getByPlaceholderText('密码');
     await waitFor(() => expect(document.activeElement).toBe(password));
     expect(password.closest('.ant-form-item')).toHaveClass('is-shake-error');
     expect(mocks.error).not.toHaveBeenCalled();
@@ -270,8 +273,8 @@ describe('LoginPage 滑块验证', () => {
   it('验证码模式下点「登录」且用户名与密码均为空则两项均抖动', async () => {
     render(<LoginPage />);
     fireEvent.click(await screen.findByRole('button', { name: /登\s*录/ }));
-    const username = screen.getByPlaceholderText('请输入用户名');
-    const password = screen.getByPlaceholderText('请输入密码');
+    const username = screen.getByPlaceholderText('用户名');
+    const password = screen.getByPlaceholderText('密码');
     await waitFor(() => expect(document.activeElement).toBe(username));
     expect(username.closest('.ant-form-item')).toHaveClass('is-shake-error');
     expect(password.closest('.ant-form-item')).toHaveClass('is-shake-error');
@@ -298,7 +301,7 @@ describe('LoginPage 滑块验证', () => {
     render(<LoginPage />);
     const slider = await screen.findByRole('slider');
     drag(slider, 0, 260);
-    const username = screen.getByPlaceholderText('请输入用户名');
+    const username = screen.getByPlaceholderText('用户名');
     await waitFor(() => expect(document.activeElement).toBe(username));
     expect(username.closest('.ant-form-item')).toHaveClass('is-shake-error');
     expect(mocks.error).not.toHaveBeenCalled();
@@ -309,9 +312,9 @@ describe('LoginPage 滑块验证', () => {
     mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false });
     render(<LoginPage />);
     await screen.findByRole('slider');
-    fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'admin' } });
     drag(screen.getByRole('slider'), 0, 260);
-    const password = screen.getByPlaceholderText('请输入密码');
+    const password = screen.getByPlaceholderText('密码');
     await waitFor(() => expect(document.activeElement).toBe(password));
     expect(mocks.error).not.toHaveBeenCalled();
     expect(mocks.login).not.toHaveBeenCalled();
@@ -425,7 +428,7 @@ describe('LoginPage 滑块验证', () => {
       JSON.stringify({ lockUntil, lockTotalMs: totalMs, lockedUsername: 'admin' }),
     );
     render(<LoginPage />);
-    await waitFor(() => expect(screen.getByPlaceholderText('请输入用户名')).toHaveValue('admin'));
+    await waitFor(() => expect(screen.getByPlaceholderText('用户名')).toHaveValue('admin'));
     await waitFor(() => expect(document.querySelector('.auth-login-lock-progress')).not.toBeNull());
     const bar = document.querySelector('.auth-login-lock-progress') as HTMLElement;
     expect(parseFloat(bar.style.transform.replace('scaleX(', '').replace(')', ''))).toBeCloseTo(0.5, 1);
@@ -444,7 +447,7 @@ describe('LoginPage 滑块验证', () => {
     await renderLogin();
     drag(screen.getByRole('slider'), 0, 60);
     await waitFor(() => expect(screen.getByTestId('login-submit')).toBeDisabled());
-    expect(screen.getByPlaceholderText('请输入密码')).toHaveValue('pass1234');
+    expect(screen.getByPlaceholderText('密码')).toHaveValue('pass1234');
     // 锁定态由倒计时面板承载，不再叠加会遮挡它的红色 toast
     expect(mocks.error).not.toHaveBeenCalled();
     expect(screen.getByTestId('login-lock-countdown')).toHaveTextContent(/\d{2}:\d{2}/);
@@ -511,11 +514,11 @@ describe('LoginPage 滑块验证', () => {
     await waitFor(() => expect(screen.getByTestId('login-submit')).toBeDisabled());
 
     // Switching to a different account must lift the per-account lock.
-    fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'another_user' } });
+    fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'another_user' } });
     await waitFor(() => expect(screen.getByTestId('login-submit')).not.toBeDisabled());
 
     // Switching back to the locked account restores the lock.
-    fireEvent.change(screen.getByPlaceholderText('请输入用户名'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('用户名'), { target: { value: 'admin' } });
     await waitFor(() => expect(screen.getByTestId('login-submit')).toBeDisabled());
   });
 
@@ -667,5 +670,44 @@ describe('LoginPage 社交账号登录图标', () => {
     expect(buttons[1]).toHaveAccessibleName('微信扫码');
     expect(buttons[1].textContent).toBe('');
     expect(buttons[1].querySelector('.auth-oauth-provider-icon svg')).not.toBeNull();
+  });
+});
+
+describe('登录页忘记密码入口显隐', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    mocks.issueCaptchaApi.mockResolvedValue(captchaResult());
+    mocks.publicAuthProvidersApi.mockResolvedValue([]);
+    mocks.getTenantContextApi.mockResolvedValue({ resolved: false, tenantId: 0, slug: '', name: '' });
+    mocks.login.mockResolvedValue('/analytics');
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it.each(['sms', 'email'] as const)('passwordResetChannel=%s 时显示忘记密码链接并指向 /auth/forgot-password', async (channel) => {
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false, lockMinutes: 30, passwordResetChannel: channel });
+    render(<LoginPage />);
+    const link = await screen.findByRole('link', { name: '忘记密码' });
+    expect(link).toHaveAttribute('href', '/auth/forgot-password');
+  });
+
+  it('passwordResetChannel 为空字符串时不显示忘记密码链接', async () => {
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false, lockMinutes: 30, passwordResetChannel: '' });
+    render(<LoginPage />);
+    await waitFor(() => expect(mocks.loginChallengeApi).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('link', { name: '忘记密码' })).not.toBeInTheDocument();
+  });
+
+  it('login-challenge 接口失败时不显示忘记密码链接（fail-closed）', async () => {
+    mocks.loginChallengeApi.mockRejectedValue(new Error('network down'));
+    render(<LoginPage />);
+    await waitFor(() => expect(mocks.loginChallengeApi).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.queryByRole('link', { name: '忘记密码' })).not.toBeInTheDocument();
   });
 });

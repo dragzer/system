@@ -58,7 +58,7 @@ pnpm build:prod      # tsc -b && vite build --mode production
 - `VITE_GLOB_API_URL`：Axios `baseURL`（默认 `'/api'`）。开发时一般保持 `'/api'`，由 Vite dev server 代理。
 - `VITE_API_TARGET`：可选，覆盖 `/api` 代理目标（默认 `http://127.0.0.1:5280`）。`vite.config.ts` 会自动探测 Windows 本机 `localhost` 与 WSL 发行版 IP，方便「前端在 Windows 跑、后端在 WSL2 跑」的混合开发模式；代理同时开启 WebSocket 转发（`ws: true`）。
 - `VITE_APP_NAMESPACE`（默认 `dragz-admin`）、`VITE_APP_VERSION`（默认 `1.0.0`）、`import.meta.env.MODE` 共同组成前端本地存储键前缀（见下节）。
-- `VITE_APP_TITLE`：偏好设置中应用名称 `app.name` 的默认值（默认 `'Dragz Admin'`）。
+- `VITE_APP_TITLE`：偏好设置中应用名称 `app.name` 的默认值（默认 `'知序管理后台'`）。
 
 ## 5. 本地存储隔离与持久化策略
 

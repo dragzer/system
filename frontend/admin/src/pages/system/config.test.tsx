@@ -282,3 +282,36 @@ describe('ConfigPage form layout', () => {
   });
 
 });
+
+describe('网站配置 - 密码找回方式', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('在安全策略小节渲染三选下拉框并仅保存修改值', async () => {
+    apiMocks.updateConfigApi.mockResolvedValue(undefined);
+    apiMocks.listConfigsApi.mockImplementation(async (group?: string) =>
+      group === 'security'
+        ? [{ id: 21, group: 'security', name: '密码找回方式', key: 'password.reset.mode', value: 'off', valueType: 'string' }]
+        : [],
+    );
+
+    render(<StrictMode><ConfigPage /></StrictMode>);
+
+    const securitySection = (await screen.findByText('安全策略')).closest('section')!;
+    expect(securitySection).not.toBeNull();
+    const combo = await screen.findByRole('combobox', { name: '密码找回方式' });
+    expect(securitySection.contains(combo)).toBe(true);
+    expect(combo.closest('.ant-select')).not.toHaveClass('ant-select-show-search');
+    const extraText = screen.getByText(/所选发送渠道未启用时/);
+    expect(extraText).toBeInTheDocument();
+    expect(extraText.textContent).not.toContain('右上角保存');
+
+    fireEvent.mouseDown(combo);
+    fireEvent.click(await screen.findByText('短信找回', { selector: '.ant-select-item-option-content' }));
+    fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }));
+
+    await waitFor(() => expect(apiMocks.updateConfigApi).toHaveBeenCalledWith('password.reset.mode', 'sms'));
+  });
+});

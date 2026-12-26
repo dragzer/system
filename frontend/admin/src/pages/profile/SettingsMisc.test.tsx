@@ -95,12 +95,30 @@ describe('profile account security settings', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '修改手机号' })).not.toBeDisabled());
   });
 
+  it('renders each item as the same card row used by social bindings', async () => {
+    const { container } = render(<PasswordSettings user={user} />);
+
+    const rows = container.querySelectorAll('.settings-security-item');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].querySelector('.settings-security-name')).toHaveTextContent('邮箱');
+    expect(rows[0].querySelector('.settings-security-status')).toHaveTextContent('已绑定');
+    expect(rows[0].querySelector('.settings-security-meta')).toHaveTextContent('a***e@example.com');
+    expect(rows[1].querySelector('.settings-security-status')).toHaveTextContent('已绑定');
+    expect(rows[2].querySelector('.settings-security-name')).toHaveTextContent('密码');
+    expect(rows[2].querySelector('.settings-security-status')).toHaveTextContent('已设置');
+    rows.forEach((row) => {
+      expect(row.querySelector('.settings-security-icon')).not.toBeNull();
+      expect(row.querySelector('.settings-security-action.ant-btn')).not.toBeNull();
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: '修改手机号' })).not.toBeDisabled());
+  });
+
   it('opens the email edit dialog from the pencil control', async () => {
     render(<PasswordSettings user={user} />);
 
     fireEvent.click(screen.getByRole('button', { name: '修改邮箱' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByLabelText('新邮箱')).toBeInTheDocument();
+    expect(screen.getByLabelText('新邮箱')).toHaveValue('');
     expect(screen.queryByText('name@company.com')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '获取验证码' })).toBeInTheDocument();
   });
@@ -114,6 +132,20 @@ describe('profile account security settings', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '获取验证码' }));
 
     expect(await within(dialog).findByText('请输入新邮件')).toBeInTheDocument();
+  });
+
+  it('validates the new email format before sending a code or submitting', async () => {
+    render(<PasswordSettings user={user} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '修改邮箱' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('新邮箱'), { target: { value: 'not-an-email' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '获取验证码' }));
+
+    expect(await within(dialog).findByText('请输入正确的邮箱地址')).toBeInTheDocument();
+    expect(mocks.sendContactCodeApi).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: '确 定' }));
+    expect(mocks.updateEmailApi).not.toHaveBeenCalled();
   });
 
   it('disables the email edit button when mail is unconfigured', async () => {
@@ -170,7 +202,7 @@ describe('profile account security settings', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('修改手机号')).toBeInTheDocument();
     const newMobile = within(dialog).getByLabelText('新手机号');
-    expect(newMobile).toHaveValue('13800138000');
+    expect(newMobile).toHaveValue('');
 
     fireEvent.change(newMobile, { target: { value: '13900139000' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '获取验证码' }));
@@ -193,6 +225,20 @@ describe('profile account security settings', () => {
 
     expect(await within(dialog).findByText('请输入新手机号')).toBeInTheDocument();
     expect(mocks.sendContactCodeApi).not.toHaveBeenCalled();
+  });
+
+  it('validates the new mobile format before sending a code or submitting', async () => {
+    render(<PasswordSettings user={user} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '修改手机号' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('新手机号'), { target: { value: '12345' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '获取验证码' }));
+
+    expect(await within(dialog).findByText('请输入 11 位中国大陆手机号')).toBeInTheDocument();
+    expect(mocks.sendContactCodeApi).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: '确 定' }));
+    expect(mocks.updateMobileApi).not.toHaveBeenCalled();
   });
 
   it('submits the mobile update with the verification code', async () => {

@@ -2,9 +2,12 @@ package httpapi
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"dragz-admin/backend/internal/pkg/ctxkey"
+	pkgi18n "dragz-admin/backend/internal/pkg/i18n"
 	"dragz-admin/backend/internal/store"
 )
 
@@ -53,6 +56,36 @@ type fakeOperationLabelLoader struct {
 
 func (f *fakeOperationLabelLoader) RouteLabels(context.Context) ([]store.RouteLabel, error) {
 	return f.routes, nil
+}
+
+// Every registered plugin has zh/en name+description entries, so the plugin
+// center never falls back to Chinese seed metadata for English readers.
+func TestLocalizePluginMetaCoversAllPlugins(t *testing.T) {
+	translator, err := pkgi18n.NewTranslator()
+	if err != nil {
+		t.Fatalf("NewTranslator: %v", err)
+	}
+	request := func(lang string) *http.Request {
+		r := httptest.NewRequest("GET", "/api/system/plugins", nil)
+		r.Header.Set("Accept-Language", lang)
+		return r.WithContext(context.WithValue(r.Context(), ctxkey.Translator, translator))
+	}
+	en, zh := request("en"), request("zh")
+
+	for _, id := range []string{"system", "notice", "member"} {
+		for _, name := range []bool{true, false} {
+			kind := "description"
+			if name {
+				kind = "name"
+			}
+			raw := "中文兜底文案"
+			english := localizePluginMeta(en, id, raw, name)
+			chinese := localizePluginMeta(zh, id, raw, name)
+			if english == raw || english == chinese {
+				t.Errorf("plugin %s %s missing English translation: en=%q zh=%q", id, kind, english, chinese)
+			}
+		}
+	}
 }
 
 func TestLocalizeOperationLogRowsShowsSourcePermissionText(t *testing.T) {

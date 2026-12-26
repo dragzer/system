@@ -19,6 +19,7 @@ import {
   publicAuthProvidersApi,
   startOAuthApi,
   type CaptchaKind,
+  type PasswordResetChannel,
 } from '@/api/auth';
 import { getSignupStatus } from '@/api/lifecycle';
 import { AuthLoginActionSurface, authToast } from '@/components/auth/AuthToast';
@@ -105,6 +106,7 @@ export function LoginFormPanel() {
   const [feedback, setFeedback] = useState<SlideFeedback>('idle');
   const [tenantName, setTenantName] = useState('');
   const [signupEnabled, setSignupEnabled] = useState(false);
+  const [passwordResetChannel, setPasswordResetChannel] = useState<PasswordResetChannel>('');
   const [, forceScaleRefresh] = useState(0);
   const [shakeFields, setShakeFields] = useState({ username: false, password: false });
 
@@ -647,11 +649,15 @@ export function LoginFormPanel() {
     void loginChallengeApi(saved)
       .then((result) => {
         setCaptchaRequired(result.captchaRequired);
+        setPasswordResetChannel(result.passwordResetChannel === 'sms' || result.passwordResetChannel === 'email' ? result.passwordResetChannel : '');
         if (typeof result.lockMinutes === 'number' && result.lockMinutes > 0) {
           setConfiguredAccountLockMs(accountLockDurationMs(result.lockMinutes));
         }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // Fail closed: when login-challenge cannot be read, keep the entry hidden.
+        setPasswordResetChannel('');
+      });
   }, [form]);
 
   useEffect(() => {
@@ -995,6 +1001,9 @@ export function LoginFormPanel() {
           <Checkbox checked={remember} onChange={(event) => setRemember(event.target.checked)}>
             {t('auth.rememberMe')}
           </Checkbox>
+          {passwordResetChannel && !verifying ? (
+            <Link className="auth-forgot-password-link" to="/auth/forgot-password">{t('auth.forgotPassword')}</Link>
+          ) : null}
         </div>
         <div className="auth-login-action">
           {!captchaRequired ? slideCaptcha : null}

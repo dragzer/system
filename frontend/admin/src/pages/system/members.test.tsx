@@ -52,14 +52,40 @@ vi.mock('@/components/ListPagePanel', () => ({
   ),
 }));
 
+const captured = vi.hoisted(() => ({
+  columns: [] as Array<{ key?: string; dataIndex?: string; width?: number }>,
+}));
+
 vi.mock('@/components/TablePanel', () => ({
-  TablePanel: () => <div data-testid="member-table" />,
+  TablePanel: ({ columns }: { columns?: typeof captured.columns }) => {
+    captured.columns = columns ?? [];
+    return <div data-testid="member-table" />;
+  },
 }));
 
 import { MemberPage } from './members';
 
 describe('MemberPage invite form', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    captured.columns = [];
+  });
+
+  it('keeps the role, department and post columns the same width', async () => {
+    render(
+      <StrictMode>
+        <MemberPage />
+      </StrictMode>,
+    );
+
+    await waitFor(() => expect(captured.columns.length).toBeGreaterThan(0));
+    const column = (key: string) =>
+      captured.columns.find((col) => col.key === key || col.dataIndex === key);
+    const departmentWidth = column('deptName')?.width;
+    expect(departmentWidth).toBeDefined();
+    expect(column('roles')?.width).toBe(departmentWidth);
+    expect(column('post')?.width).toBe(departmentWidth);
+  });
 
   it('shows 有效期 with the hour unit after the input', async () => {
     render(

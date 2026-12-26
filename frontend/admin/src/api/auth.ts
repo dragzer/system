@@ -23,7 +23,7 @@ export interface OAuthExchangeResult extends TokenResult {
   identity?: OAuthExchangeIdentity;
 }
 export type CaptchaKind = 'slide' | 'click' | 'rotate';
-interface CaptchaIssueResult {
+export interface CaptchaIssueResult {
   captchaId: string;
   captchaType: CaptchaKind;
   imageBase64: string;
@@ -36,8 +36,34 @@ interface CaptchaIssueResult {
   challengeLen?: number;
   expiresIn: number;
 }
+export type PasswordResetChannel = 'sms' | 'email' | '';
 /** Public login policy from GET /auth/login-challenge (includes security.login.lockMinutes). */
-interface LoginChallengeResult { captchaRequired: boolean; lockMinutes?: number }
+export interface LoginChallengeResult {
+  captchaRequired: boolean;
+  lockMinutes?: number;
+  /** Effective password-recovery channel from 网站配置 → 密码找回; '' means hidden. */
+  passwordResetChannel?: PasswordResetChannel;
+  passwordMinLength?: number;
+}
+
+export interface PasswordResetSendResult {
+  success: boolean;
+  cooldownSeconds?: number;
+  expiresIn?: number;
+}
+
+export interface PasswordResetConfirmResult {
+  success: boolean;
+  reloginRequired?: boolean;
+  username?: string;
+}
+
+// silent: the forgot-password page renders field-level alerts itself.
+export const sendPasswordResetCodeApi = (data: { target: string; captchaId?: string; captchaCode?: string }) =>
+  apiPost<PasswordResetSendResult>('/auth/password-reset/send-code', data, { silent: true });
+
+export const confirmPasswordResetApi = (data: { target: string; code: string; newPassword: string }) =>
+  apiPost<PasswordResetConfirmResult>('/auth/password-reset/confirm', data, { silent: true });
 
 export const loginApi = (data: LoginInput) => apiPost<TokenResult>('/auth/login', data);
 export const switchTenantApi = (tenantId: number) => apiPost<TokenResult>('/auth/switch-tenant', { tenantId });

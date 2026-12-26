@@ -138,25 +138,60 @@ func assembleOne(opts AssembleOptions, st *assembleState) (AssembleResult, error
 		return AssembleResult{}, err
 	}
 
+	pkgPagesRoot := filepath.Join(pkgRoot, FrontendPagesDir)
+	hostPagesRoot := filepath.Join(opts.Host.RepoRoot, "frontend", "admin", "src", "pages")
 	for _, component := range manifest.Components {
 		pageRel, err := componentToPageDir(component)
 		if err != nil {
 			return AssembleResult{}, err
 		}
-		src := filepath.Join(pkgRoot, FrontendPagesDir, filepath.FromSlash(pageRel))
-		dst := filepath.Join(opts.Host.RepoRoot, "frontend", "admin", "src", "pages", filepath.FromSlash(pageRel))
-		if _, err := os.Stat(src); err != nil {
-			return AssembleResult{}, fmt.Errorf("assemble: package missing frontend page for %q: %w", component, err)
+		srcDir := filepath.Join(pkgPagesRoot, filepath.FromSlash(pageRel))
+		srcFile := srcDir + ".tsx"
+		dstDir := filepath.Join(hostPagesRoot, filepath.FromSlash(pageRel))
+		dstFile := dstDir + ".tsx"
+		srcInfo, srcErr := os.Stat(srcDir)
+		_, fileErr := os.Stat(srcFile)
+		if srcErr == nil && srcInfo.IsDir() {
+			if !opts.Force {
+				if _, err := os.Stat(dstDir); err == nil {
+					return AssembleResult{}, fmt.Errorf("assemble: frontend page %s already exists (pass -force)", pageRel)
+				}
+				if _, err := os.Stat(dstFile); err == nil {
+					return AssembleResult{}, fmt.Errorf("assemble: frontend page %s already exists (pass -force)", pageRel)
+				}
+			}
+			if err := os.RemoveAll(dstDir); err != nil && !os.IsNotExist(err) {
+				return AssembleResult{}, err
+			}
+			if err := os.Remove(dstFile); err != nil && !os.IsNotExist(err) {
+				return AssembleResult{}, err
+			}
+			if err := copyDir(srcDir, dstDir); err != nil {
+				return AssembleResult{}, fmt.Errorf("assemble frontend: %w", err)
+			}
+			continue
 		}
-		if _, err := os.Stat(dst); err == nil && !opts.Force {
-			return AssembleResult{}, fmt.Errorf("assemble: frontend page %s already exists (pass -force)", pageRel)
+		if fileErr == nil {
+			if !opts.Force {
+				if _, err := os.Stat(dstDir); err == nil {
+					return AssembleResult{}, fmt.Errorf("assemble: frontend page %s already exists (pass -force)", pageRel)
+				}
+				if _, err := os.Stat(dstFile); err == nil {
+					return AssembleResult{}, fmt.Errorf("assemble: frontend page %s already exists (pass -force)", pageRel)
+				}
+			}
+			if err := os.RemoveAll(dstDir); err != nil && !os.IsNotExist(err) {
+				return AssembleResult{}, err
+			}
+			if err := copyFlatPage(pkgPagesRoot, hostPagesRoot, pageRel); err != nil {
+				return AssembleResult{}, fmt.Errorf("assemble frontend: %w", err)
+			}
+			continue
 		}
-		if err := os.RemoveAll(dst); err != nil && !os.IsNotExist(err) {
-			return AssembleResult{}, err
+		if srcErr != nil {
+			return AssembleResult{}, fmt.Errorf("assemble: package missing frontend page for %q: %w", component, srcErr)
 		}
-		if err := copyDir(src, dst); err != nil {
-			return AssembleResult{}, fmt.Errorf("assemble frontend: %w", err)
-		}
+		return AssembleResult{}, fmt.Errorf("assemble: package missing frontend page for %q: %w", component, os.ErrNotExist)
 	}
 
 	for _, loc := range []string{"en.json", "zh.json"} {

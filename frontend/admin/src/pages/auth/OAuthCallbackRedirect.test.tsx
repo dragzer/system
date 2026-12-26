@@ -48,7 +48,7 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.navigate,
 }));
 
-describe('OAuthCallbackPage 授权结果需确认后返回', () => {
+describe('OAuthCallbackPage 授权结果点击返回按钮后跳转', () => {
   beforeEach(() => {
     mocks.exchangeOAuthApi.mockReset().mockResolvedValue({ accessToken: 'token' });
     mocks.loadAccess.mockReset().mockResolvedValue(undefined);
@@ -67,21 +67,22 @@ describe('OAuthCallbackPage 授权结果需确认后返回', () => {
     expect(screen.getByText('正在完成授权，请稍候…')).toBeInTheDocument();
     expect(container.querySelector('.auth-oauth-result-card.is-processing')).not.toBeNull();
     expect(container.querySelector('.auth-oauth-result-progress')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: '确认返回' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /前往/ })).toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it('个人中心发起的绑定（from=profile）成功后停留在结果页，展示去向并确认后跳回个人中心', async () => {
+  it('个人中心发起的绑定（from=profile）成功后停留在结果页，按钮合并去向并跳回个人中心', async () => {
     mocks.search = '?from=profile&code=exchange-code';
     const { container } = render(<OAuthCallbackPage />);
     await waitFor(() => expect(mocks.exchangeOAuthApi).toHaveBeenCalledWith('exchange-code'));
     expect(await screen.findByText('授权成功')).toBeInTheDocument();
-    expect(screen.getByText('社交账号授权已完成，点击下方按钮继续。')).toBeInTheDocument();
-    expect(screen.getByText('个人中心')).toBeInTheDocument();
+    expect(screen.getByText('社交账号授权已完成，点击下方按钮返回。')).toBeInTheDocument();
     expect(container.querySelector('.auth-oauth-result-card.is-success')).not.toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '确认返回' }));
+    const returnButton = screen.getByRole('button', { name: '前往个人中心' });
+    expect(returnButton.querySelector('.lucide-user-round')).not.toBeNull();
+    fireEvent.click(returnButton);
     expect(mocks.navigate).toHaveBeenCalledWith('/profile', { replace: true });
   });
 
@@ -105,11 +106,12 @@ describe('OAuthCallbackPage 授权结果需确认后返回', () => {
     expect(screen.getByText('octocat')).toBeInTheDocument();
     expect(screen.getByText('登录账号')).toBeInTheDocument();
     expect(screen.getByText('admin（Admin）')).toBeInTheDocument();
-    expect(screen.getByText('工作台')).toBeInTheDocument();
     expect(container.querySelector('.auth-oauth-result-card.is-success')).not.toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '确认返回' }));
+    const returnButton = screen.getByRole('button', { name: '前往工作台' });
+    expect(returnButton.querySelector('.lucide-layout-dashboard')).not.toBeNull();
+    fireEvent.click(returnButton);
     expect(mocks.navigate).toHaveBeenCalledWith('/analytics', { replace: true });
   });
 
@@ -131,41 +133,43 @@ describe('OAuthCallbackPage 授权结果需确认后返回', () => {
     expect(screen.queryByText('alice（alice）')).toBeNull();
   });
 
-  it('结果中没有身份摘要时身份行显示占位，仍保留三行结构', async () => {
+  it('结果中没有身份摘要时身份行显示占位，仍保留两行结构，去向合并在按钮上', async () => {
     mocks.search = '?code=exchange-code';
     const { container } = render(<OAuthCallbackPage />);
     expect(await screen.findByText('授权成功')).toBeInTheDocument();
-    expect(container.querySelectorAll('.auth-oauth-result-detail-row')).toHaveLength(3);
+    expect(container.querySelectorAll('.auth-oauth-result-detail-row')).toHaveLength(2);
     expect(container.querySelectorAll('.auth-oauth-result-identity-placeholder')).toHaveLength(2);
-    expect(container.querySelector('.auth-oauth-result-destination')).not.toBeNull();
+    expect(container.querySelector('.auth-oauth-result-destination')).toBeNull();
+    expect(screen.getByRole('button', { name: '前往工作台' })).toBeInTheDocument();
   });
 
-  it('校验失败时展示服务端消息，确认后返回登录页', async () => {
+  it('校验失败时展示服务端消息，按钮指向登录页', async () => {
     mocks.exchangeOAuthApi.mockRejectedValueOnce({
       response: { data: { code: 40112, message: '授权已过期，请重新登录' } },
     });
     mocks.search = '?code=expired-code';
     const { container } = render(<OAuthCallbackPage />);
     expect(await screen.findByText('授权已过期，请重新登录')).toBeInTheDocument();
-    expect(screen.getByText('授权未完成，确认返回后可重新尝试。')).toBeInTheDocument();
-    expect(screen.getByText('登录页')).toBeInTheDocument();
+    expect(screen.getByText('授权未完成，返回后可重新尝试。')).toBeInTheDocument();
     expect(container.querySelector('.auth-oauth-result-card.is-error')).not.toBeNull();
-    // Success and error share the same 3-row skeleton so the panel never jumps.
-    expect(container.querySelectorAll('.auth-oauth-result-detail-row')).toHaveLength(3);
+    // Success and error share the same 2-row skeleton so the panel never jumps.
+    expect(container.querySelectorAll('.auth-oauth-result-detail-row')).toHaveLength(2);
     expect(container.querySelectorAll('.auth-oauth-result-identity-placeholder')).toHaveLength(2);
     expect(mocks.navigate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '确认返回' }));
+    const returnButton = screen.getByRole('button', { name: '前往登录页' });
+    expect(returnButton.querySelector('.lucide-log-in')).not.toBeNull();
+    fireEvent.click(returnButton);
     expect(mocks.navigate).toHaveBeenCalledWith('/auth/login', { replace: true });
   });
 
-  it('缺少授权码时展示错误并可确认返回个人中心', async () => {
+  it('缺少授权码时展示错误并可返回个人中心', async () => {
     mocks.search = '?from=profile';
     render(<OAuthCallbackPage />);
     expect(await screen.findByText('缺少授权码')).toBeInTheDocument();
     expect(mocks.exchangeOAuthApi).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '确认返回' }));
+    fireEvent.click(screen.getByRole('button', { name: '前往个人中心' }));
     expect(mocks.navigate).toHaveBeenCalledWith('/profile', { replace: true });
   });
 });

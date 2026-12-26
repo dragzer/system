@@ -1,4 +1,5 @@
-# routes.golden - P0 路由基线（225 条 = 21 公开 + 204 受保护）
+# routes.golden - P0 路由基线（227 条 = 23 公开 + 204 受保护）
+# 2026-12-26: 新增自助找回密码 2 条公开路由：POST /api/auth/password-reset/send-code（关闭路由审计，仅写邮件/短信发送记录）与 POST /api/auth/password-reset/confirm（审计归属 auth.password；金样 AUDIT 列只记权限码归属故为 -），公开路由 21→23。
 # 2026-12-25: 绑定日志与登录日志职责收敛——登录日志只记登录（含 OAuth 成功/失败），绑定日志只记 bind/unbind；保留独立 GET /api/system/logs/oauth（system:oauth-audit:query）。
 # 2026-12-23: 通知公告模块剥离为 plugins/notice 插件——15 条 notices/notice-targets/my-notices/my-notifications/notifications-test 路由从 system 插件移入 notice 插件（顺序后移，总数不变）。
 # 2026-12-23: 社交用户并入用户管理——删除 GET /api/system/social-users 与 DELETE /api/system/social-users/:id；新增 DELETE /api/system/users/:id/social-bindings/:bindingId（platform，权限 system:user:social-unbind，继承旧 system:social-user:unbind 授权，净 -1 受保护）。
@@ -75,6 +76,8 @@
 # 2026-12-16: 邮件模板系统（migrations/100）
 # 2026-12-16: preview 为只读渲染，改用 query 权限并移除审计；test 发送增加 RateLimit=5。
 POST|/api/auth/login|-|-|public
+POST|/api/auth/password-reset/send-code|-|-|public
+POST|/api/auth/password-reset/confirm|-|-|public
 GET|/api/auth/captcha|-|-|public
 GET|/api/auth/login-challenge|-|-|public
 POST|/api/auth/refresh|-|-|public

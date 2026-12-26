@@ -20,7 +20,7 @@ const (
 	CategorySecurity  = "security"
 	CategoryMember    = "member"
 	SourceLang        = "zh"
-	DefaultSiteNameZh = "Dragz 管理后台"
+	DefaultSiteNameZh = "知序管理后台"
 	DefaultSiteNameEn = "Dragz Admin Console"
 )
 

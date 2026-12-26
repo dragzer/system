@@ -1560,7 +1560,7 @@
 }
 
 /* Social sign-in result confirmation: one status hero (processing / success /
-   error) with a clear return destination, then the single confirm action.
+   error) with the return destination folded into the single confirm action.
    Accent follows antd's semantic success/error tokens so custom themes work. */
 .auth-oauth-result-card {
   --oauth-result-accent: var(--primary);
@@ -1742,16 +1742,6 @@
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 400;
-}
-
-.auth-oauth-result-destination-value {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.auth-oauth-result-destination-value svg {
-  flex: 0 0 auto;
-  color: var(--oauth-result-accent);
 }
 
 .auth-oauth-result-progress {
@@ -2598,4 +2588,103 @@
   .auth-center-intro p {
     font-size: 0.8125rem;
   }
+}
+
+.auth-forgot-password-link {
+  font-size: 0.875rem;
+  color: var(--primary);
+}
+
+.auth-forgot-password-link:hover {
+  text-decoration: underline;
+}
+
+.auth-reset-card {
+  overflow-wrap: anywhere;
+}
+
+.auth-reset-card .ant-form-item-extra {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.auth-reset-code-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.auth-reset-code-row > .ant-form-item,
+.auth-reset-code-row > .ant-form-item-with-help,
+.auth-reset-code-row > .ant-form-item-has-error,
+.auth-reset-code-row > .ant-form-item-has-warning {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* Float the code field's inline error just below the input, inside the row's
+   24px bottom gutter, so it never creates an extra layout line that pushes the
+   button out of alignment or shifts the fields below. */
+.auth-reset-code-row > .ant-form-item .ant-form-item-explain,
+.auth-reset-code-row > .ant-form-item .ant-form-item-additional {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.auth-reset-code-row > .ant-btn {
+  flex: 0 0 124px;
+  width: 124px;
+  min-width: 124px;
+  padding-inline: 8px;
+}
+
+.reset-captcha-body {
+  min-height: 180px;
+}
+
+.reset-captcha-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.reset-captcha-stage {
+  margin: 0 auto 12px;
+  text-align: center;
+}
+
+.reset-captcha-stage--state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+}
+
+.reset-captcha-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }

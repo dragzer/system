@@ -1,7 +1,7 @@
 .settings-page {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 32px;
   align-items: stretch;
   min-height: 0;
@@ -142,13 +142,20 @@
 }
 
 .settings-page .settings-fact dd {
+  /* Use the whole space left by the label: positions/roles fit as many tags
+     as possible, collapsing into +N only when the row truly runs out. */
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  max-width: 62%;
   overflow: hidden;
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
+}
+
+.settings-page .settings-fact dd:has(.list-tag-cell) {
+  overflow: visible;
 }
 
 .settings-page .settings-nav {
@@ -272,92 +279,9 @@
   min-width: 0;
 }
 
-.settings-page .settings-security-list {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.settings-page .settings-security-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.settings-page .settings-security-item:last-child {
-  border-bottom: 0;
-}
-
-.settings-page .settings-security-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--surface-soft);
-  color: var(--muted);
-}
-
-.settings-page .settings-security-copy {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.settings-page .settings-security-label {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.settings-page .settings-security-value {
-  overflow: hidden;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-page .settings-security-edit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.settings-page .settings-security-edit:hover {
-  background: var(--surface-soft);
-  color: var(--primary);
-}
-
-.settings-page .settings-security-edit.is-disabled,
-.settings-page .settings-security-edit:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.settings-page .settings-security-edit.is-disabled:hover,
-.settings-page .settings-security-edit:disabled:hover {
-  background: transparent;
-  color: var(--muted);
-}
-
+/* 账号安全 items share the exact card layout defined with 社交绑定 below. */
 .settings-page .settings-security-hint {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
@@ -554,9 +478,13 @@
   }
 }
 
-/* ---- 社交绑定 (connections) ---- */
+/* ---- 账号安全 & 社交绑定：共用行卡片 ----
+   Both panels render the same card row: a tinted icon, a title with a status
+   badge, a meta line, and a 32px trailing icon action. Keeping one rule set
+   guarantees the two sections stay visually identical. */
 
-.settings-connections {
+.settings-connections,
+.settings-page .settings-security-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -567,9 +495,8 @@
   list-style: none;
 }
 
-/* Each provider is a card: a header row (vendor, status, action) followed by
-   a divided detail block with bound / last-login timestamps side by side. */
-.settings-connection-row {
+.settings-connection-row,
+.settings-page .settings-security-item {
   padding: 14px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -577,18 +504,21 @@
   transition: border-color 0.15s ease;
 }
 
-.settings-connection-row:hover {
+.settings-connection-row:hover,
+.settings-page .settings-security-item:hover {
   border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
 }
 
-.settings-connection-head {
+.settings-connection-head,
+.settings-page .settings-security-head {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 40px;
 }
 
-.settings-connection-icon {
+.settings-connection-icon,
+.settings-page .settings-security-icon {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -601,12 +531,14 @@
   line-height: 1;
 }
 
-.settings-connection-main {
+.settings-connection-main,
+.settings-page .settings-security-main {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.settings-connection-title {
+.settings-connection-title,
+.settings-page .settings-security-title {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -614,7 +546,8 @@
   height: 22px;
 }
 
-.settings-connection-name {
+.settings-connection-name,
+.settings-page .settings-security-name {
   overflow: hidden;
   color: var(--text);
   font-size: 15px;
@@ -622,10 +555,14 @@
   line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.settings-connection-name {
   cursor: help;
 }
 
-.settings-connection-status {
+.settings-connection-status,
+.settings-page .settings-security-status {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -640,22 +577,26 @@
   white-space: nowrap;
 }
 
-.settings-connection-status-idle {
+.settings-connection-status-idle,
+.settings-page .settings-security-status-idle {
   background: var(--surface-soft);
   color: var(--muted);
 }
 
-[data-theme='dark'] .settings-connection-status {
+[data-theme='dark'] .settings-connection-status,
+[data-theme='dark'] .settings-page .settings-security-status {
   background: rgba(46, 158, 91, 0.16);
   color: #5fd493;
 }
 
-[data-theme='dark'] .settings-connection-status-idle {
+[data-theme='dark'] .settings-connection-status-idle,
+[data-theme='dark'] .settings-page .settings-security-status-idle {
   background: var(--surface-soft);
   color: var(--muted);
 }
 
-.settings-connection-meta {
+.settings-connection-meta,
+.settings-page .settings-security-meta {
   margin-top: 2px;
   overflow: hidden;
   color: var(--muted);
@@ -669,7 +610,8 @@
   margin: 0 6px;
 }
 
-.settings-connection-action.ant-btn {
+.settings-connection-action.ant-btn,
+.settings-page .settings-security-action.ant-btn {
   flex: 0 0 auto;
   width: 32px;
   height: 32px;
@@ -677,11 +619,18 @@
   color: var(--muted);
 }
 
-.settings-connection-action.ant-btn:not(:disabled):hover {
+.settings-connection-action.ant-btn:not(:disabled):hover,
+.settings-page .settings-security-action.ant-btn:not(:disabled):hover {
   background: var(--surface-soft);
   color: var(--primary);
 }
 
 .settings-connection-action.ant-btn.ant-btn-dangerous:not(:disabled):hover {
   color: #dc2626;
+}
+
+.settings-page .settings-security-action.ant-btn.is-disabled,
+.settings-page .settings-security-action.ant-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }

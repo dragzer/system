@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Button, Form, Input, Modal, message } from 'antd';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Button, Form, Input, Modal, Tooltip, message } from 'antd';
 import { KeyRound, Mail, Pencil, Smartphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { sendContactCodeApi, updateEmailApi, updateMobileApi } from '@/api/auth';
@@ -23,6 +23,65 @@ function maskEmail(value: string) {
 function maskMobile(value: string) {
   if (value.length < 7) return value;
   return `${value.slice(0, 3)}****${value.slice(-4)}`;
+}
+
+/**
+ * One account-security row: the same card shell as a social-binding row
+ * (icon, title + status badge, meta line, trailing icon action).
+ */
+function SecurityRow({
+  actionDisabled = false,
+  actionLabel,
+  hint,
+  icon,
+  meta,
+  onAction,
+  status,
+  statusIdle = false,
+  title,
+}: {
+  actionDisabled?: boolean;
+  actionLabel: string;
+  hint?: string;
+  icon: ReactNode;
+  meta: string;
+  onAction: () => void;
+  status: string;
+  statusIdle?: boolean;
+  title: string;
+}) {
+  return (
+    <li className="settings-security-item">
+      <div className="settings-security-head">
+        <span aria-hidden="true" className="settings-security-icon" style={{ color: 'var(--text)' }}>
+          {icon}
+        </span>
+        <div className="settings-security-main">
+          <div className="settings-security-title">
+            <span className="settings-security-name">{title}</span>
+            <span className={`settings-security-status${statusIdle ? ' settings-security-status-idle' : ''}`}>
+              {status}
+            </span>
+          </div>
+          <div className="settings-security-meta" title={meta}>
+            {meta}
+          </div>
+          {hint ? <div className="settings-security-hint">{hint}</div> : null}
+        </div>
+        <Tooltip title={actionLabel}>
+          <Button
+            aria-label={actionLabel}
+            className={`settings-security-action${actionDisabled ? ' is-disabled' : ''}`}
+            disabled={actionDisabled}
+            icon={<Pencil size={15} strokeWidth={1.75} />}
+            onClick={onAction}
+            size="small"
+            type="text"
+          />
+        </Tooltip>
+      </div>
+    </li>
+  );
 }
 
 /**
@@ -63,8 +122,9 @@ export function PasswordSettings({ user }: { user: AdminUserInfo }) {
     setPasswordOpen(false);
     setContactOpen(channel);
     setProbeKey((value) => value + 1);
-    const current = channel === 'email' ? user.email : user.mobile;
-    form.setFieldsValue({ code: '', target: current || '' });
+    // Start blank: the new address/number has to be typed and verified by a
+    // code sent to that target, never silently reused from the current one.
+    form.setFieldsValue({ code: '', target: '' });
   };
 
   const targetError = (channel: ContactChannel, value: string) =>
@@ -124,72 +184,39 @@ export function PasswordSettings({ user }: { user: AdminUserInfo }) {
     >
       <div className="settings-security-block">
         <ul className="settings-security-list">
-          <li className="settings-security-item">
-            <span aria-hidden="true" className="settings-security-icon">
-              <Mail size={16} strokeWidth={1.75} />
-            </span>
-            <div className="settings-security-copy">
-              <div className="settings-security-label">{t('pages.profile.email')}</div>
-              <div className="settings-security-value" title={user.email || undefined}>
-                {emailText}
-              </div>
-              {!mailConfigured ? (
-                <div className="settings-security-hint">{t('pages.profile.emailMailUnconfigured')}</div>
-              ) : null}
-            </div>
-            <button
-              aria-label={t('pages.profile.editEmail')}
-              className={`settings-security-edit${mailConfigured ? '' : ' is-disabled'}`}
-              disabled={!mailConfigured}
-              onClick={() => openContact('email')}
-              type="button"
-            >
-              <Pencil size={15} strokeWidth={1.75} />
-            </button>
-          </li>
-          <li className="settings-security-item">
-            <span aria-hidden="true" className="settings-security-icon">
-              <Smartphone size={16} strokeWidth={1.75} />
-            </span>
-            <div className="settings-security-copy">
-              <div className="settings-security-label">{t('pages.profile.mobile')}</div>
-              <div className="settings-security-value" title={user.mobile || undefined}>
-                {mobileText}
-              </div>
-              {!smsConfigured ? (
-                <div className="settings-security-hint">{t('pages.profile.mobileSmsUnconfigured')}</div>
-              ) : null}
-            </div>
-            <button
-              aria-label={t('pages.profile.editMobile')}
-              className={`settings-security-edit${smsConfigured ? '' : ' is-disabled'}`}
-              disabled={!smsConfigured}
-              onClick={() => openContact('mobile')}
-              type="button"
-            >
-              <Pencil size={15} strokeWidth={1.75} />
-            </button>
-          </li>
-          <li className="settings-security-item">
-            <span aria-hidden="true" className="settings-security-icon">
-              <KeyRound size={16} strokeWidth={1.75} />
-            </span>
-            <div className="settings-security-copy">
-              <div className="settings-security-label">{t('pages.profile.changePassword')}</div>
-              <div className="settings-security-value">••••••••</div>
-            </div>
-            <button
-              aria-label={t('pages.profile.editPassword')}
-              className="settings-security-edit"
-              onClick={() => {
-                closeContact();
-                setPasswordOpen(true);
-              }}
-              type="button"
-            >
-              <Pencil size={15} strokeWidth={1.75} />
-            </button>
-          </li>
+          <SecurityRow
+            actionDisabled={!mailConfigured}
+            actionLabel={t('pages.profile.editEmail')}
+            hint={!mailConfigured ? t('pages.profile.emailMailUnconfigured') : undefined}
+            icon={<Mail size={18} strokeWidth={1.75} />}
+            meta={emailText}
+            onAction={() => openContact('email')}
+            status={user.email ? t('pages.profile.connectionsBound') : t('pages.profile.notBound')}
+            statusIdle={!user.email}
+            title={t('pages.profile.email')}
+          />
+          <SecurityRow
+            actionDisabled={!smsConfigured}
+            actionLabel={t('pages.profile.editMobile')}
+            hint={!smsConfigured ? t('pages.profile.mobileSmsUnconfigured') : undefined}
+            icon={<Smartphone size={18} strokeWidth={1.75} />}
+            meta={mobileText}
+            onAction={() => openContact('mobile')}
+            status={user.mobile ? t('pages.profile.connectionsBound') : t('pages.profile.notBound')}
+            statusIdle={!user.mobile}
+            title={t('pages.profile.mobile')}
+          />
+          <SecurityRow
+            actionLabel={t('pages.profile.editPassword')}
+            icon={<KeyRound size={18} strokeWidth={1.75} />}
+            meta="••••••••"
+            onAction={() => {
+              closeContact();
+              setPasswordOpen(true);
+            }}
+            status={t('pages.profile.securityPasswordConfigured')}
+            title={t('pages.profile.password')}
+          />
         </ul>
       </div>
 
@@ -209,6 +236,7 @@ export function PasswordSettings({ user }: { user: AdminUserInfo }) {
           <Form.Item
             label={t(contactOpen === 'mobile' ? 'pages.profile.newMobile' : 'pages.profile.newEmail')}
             name="target"
+            required
             rules={[
               {
                 validator: async (_rule, value: string) => {

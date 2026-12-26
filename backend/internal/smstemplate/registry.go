@@ -25,7 +25,7 @@ const (
 	CodeMobileChange  = "mobile_change_code"
 	CategorySecurity  = "security"
 	SourceLang        = "zh"
-	DefaultSiteNameZh = "Dragz 管理后台"
+	DefaultSiteNameZh = "知序管理后台"
 	DefaultSiteNameEn = "Dragz Admin Console"
 )
 

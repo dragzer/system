@@ -34,12 +34,20 @@ vi.mock('@/components/TablePanel', () => ({
   TablePanel: ({
     columns,
     dataSource,
+    expandable,
   }: {
     columns: Array<{
       dataIndex?: string;
       render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode;
     }>;
     dataSource: Array<Record<string, unknown>>;
+    expandable?: {
+      expandedRowKeys?: readonly string[];
+      expandedRowRender?: (row: Record<string, unknown>) => React.ReactNode;
+      rowExpandable?: (row: Record<string, unknown>) => boolean;
+      expandedRowClassName?: (row: Record<string, unknown>) => string;
+      showExpandColumn?: boolean;
+    };
   }) => (
     <div>
       {dataSource.map((row) => (
@@ -51,6 +59,13 @@ vi.mock('@/components/TablePanel', () => ({
                 : String(column.dataIndex ? row[column.dataIndex] ?? '' : '')}
             </div>
           ))}
+          {expandable?.expandedRowRender &&
+          (expandable.rowExpandable?.(row) ?? true) &&
+          (expandable.expandedRowKeys?.includes(String(row.id)) ?? false) ? (
+            <div className={expandable.expandedRowClassName?.(row)}>
+              {expandable.expandedRowRender(row)}
+            </div>
+          ) : null}
         </div>
       ))}
     </div>
@@ -184,6 +199,25 @@ describe('PluginPage', () => {
     const after = screen.getAllByRole('switch');
     expect(after[1].getAttribute('aria-checked')).toBe('false');
     expect(loadAccess).not.toHaveBeenCalled();
+  });
+
+  it('shows the last error in an extra truncated row, not as a wide column', async () => {
+    const longError =
+      'migration checksum mismatch: plugin=member version=001 (applied 9a07014d622e, current ed128dec960d)';
+    apiMocks.listPluginsApi.mockResolvedValue([
+      systemRow,
+      { ...demoRow, id: 'member', name: '会员中心', lastError: longError },
+    ]);
+
+    render(<PluginPage />);
+    await screen.findByText('会员中心');
+
+    const errorRows = document.querySelectorAll('.plugin-error-row');
+    expect(errorRows).toHaveLength(1);
+    expect(errorRows[0].textContent).toContain('最近错误');
+    expect(errorRows[0].textContent).toContain(longError);
+    // Only truncated text gets the truncated-only tooltip wrapper.
+    expect(errorRows[0].querySelector('.plugin-error-row-text.table-panel-ellipsis-tip')).toBeTruthy();
   });
 
   it('offers uninstall only for an installed disabled non-builtin plugin', async () => {

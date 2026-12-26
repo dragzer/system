@@ -205,7 +205,7 @@ describe('MemberAccountsPage', () => {
     await waitFor(() => expect(apiMocks.listResourceApi).toHaveBeenCalled());
     const callsAfterLoad = apiMocks.listResourceApi.mock.calls.length;
 
-    fireEvent.change(screen.getByPlaceholderText('昵称、手机号或邮箱'), {
+    fireEvent.change(screen.getByPlaceholderText('手机号 / 邮箱'), {
       target: { value: 'xm' },
     });
     expect(apiMocks.listResourceApi.mock.calls.length).toBe(callsAfterLoad);

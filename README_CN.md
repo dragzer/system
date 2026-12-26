@@ -1,11 +1,13 @@
-# dragz
+# 知序（dragz）
 
-[![CI](https://github.com/tianjinli/dragz/actions/workflows/ci.yml/badge.svg)](https://github.com/tianjinli/dragz/actions/workflows/ci.yml)
+[![CI](https://github.com/dragzer/system/actions/workflows/ci.yml/badge.svg)](https://github.com/dragzer/system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) | **中文**
 
 一个插件式后台底座：**Go + go-zero + PostgreSQL + React**。业务功能以编译期插件的形式接入，按插件边界组织，作为二次开发的起点。
+
+> 为什么叫「知序」：知者，认知边界；序者，各安其位——业务插件按边界接入，路由、权限、菜单、任务井然有序。
 
 - 后端：go-zero rest、pgx + sqlc、Casbin（3 元组）、asynq（定时任务）、go-i18n
 - 前端：React 19 + TypeScript + Ant Design + Vite + zustand
@@ -149,6 +151,17 @@ git config core.hooksPath .githooks
 - 跨插件通信走 `platform/eventbus`（`app.Context.Bus`）或 platform 接口，禁止互 import。
 
 写一个插件见 [backend/docs/PLUGIN_CN.md](backend/docs/PLUGIN_CN.md)。
+
+### 官方插件仓库
+
+核心宿主在本仓库（`dragzer/system`），业务插件独立托管、按需装配：
+
+| 仓库 | 插件 | 装配命令（在 `backend/` 下执行） |
+|------|------|------|
+| [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `go run ./cmd/assemble-plugin -repo dragzer/member` |
+| [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `go run ./cmd/assemble-plugin -repo dragzer/notice` |
+
+每个插件仓库自带文档（`docs/`）、独立运行/部署脚本（`deploy/run.sh`）与 CI。
 
 ## 文档索引
 

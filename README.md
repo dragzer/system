@@ -1,6 +1,6 @@
-# dragz
+# dragz（知序）
 
-[![CI](https://github.com/tianjinli/dragz/actions/workflows/ci.yml/badge.svg)](https://github.com/tianjinli/dragz/actions/workflows/ci.yml)
+[![CI](https://github.com/dragzer/system/actions/workflows/ci.yml/badge.svg)](https://github.com/dragzer/system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **English** | [中文](README_CN.md)
@@ -153,6 +153,17 @@ tenant is not the same as losing platform access.
 - A plugin's menus are declared in `Meta.Menus` and keyed by `code`; the platform assigns the id, so a plugin never writes one. Migrations live in `plugins/<id>/migrations/NNN_*.sql` (append-only, checksum-verified).
 
 Writing a plugin: [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md).
+
+### Official plugin repositories
+
+The core host lives in this repository (`dragzer/system`); business plugins are hosted separately and assembled on demand:
+
+| Repository | Plugin | Assemble command (run under `backend/`) |
+|------|------|------|
+| [dragzer/member](https://github.com/dragzer/member) | `member` membership center | `go run ./cmd/assemble-plugin -repo dragzer/member` |
+| [dragzer/notice](https://github.com/dragzer/notice) | `notice` notices & notifications | `go run ./cmd/assemble-plugin -repo dragzer/notice` |
+
+Each plugin repository ships its own docs (`docs/`), standalone run/deploy script (`deploy/run.sh`) and CI.
 
 ## Documentation index
 

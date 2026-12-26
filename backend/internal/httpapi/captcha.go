@@ -81,9 +81,13 @@ func loginChallengeHandler(ctx *app.Context) http.HandlerFunc {
 			lockMinutes = 30
 		}
 		// lockMinutes mirrors security.login.lockMinutes (账号锁定分钟数) for login UI progress.
+		// passwordResetChannel is resolved on every call so 网站配置 → 密码找回
+		// edits and mail/SMS default-account changes reflect without a restart.
 		ok(w, r, map[string]any{
-			"captchaRequired": shouldRequireCaptcha(settings.CaptchaEnabled),
-			"lockMinutes":     lockMinutes,
+			"captchaRequired":      shouldRequireCaptcha(settings.CaptchaEnabled),
+			"lockMinutes":          lockMinutes,
+			"passwordResetChannel": resolvePasswordResetChannel(r.Context(), ctx),
+			"passwordMinLength":    settings.PasswordMinLength,
 		})
 	}
 }

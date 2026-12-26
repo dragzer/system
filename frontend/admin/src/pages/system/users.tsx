@@ -49,7 +49,6 @@ function userColumns(
   onPreviewAvatar: (file: ResourceRecord) => void,
   onShowTenants: (record: ResourceRecord) => void,
   genderNumberLabelMap: Record<number, string>,
-  onShowUserDetail: (record: ResourceRecord) => void,
 ): ColumnConfig[] {
   return [
     {
@@ -114,10 +113,11 @@ function userColumns(
       title: i18n.t("system.users.socialBindings"),
       dataIndex: "socialBindings",
       width: 150,
-      render: (value, record) => (
+      // 平台用户的社交绑定标签仅展示，不链接账号详情抽屉；
+      // 详情统一通过行操作「详情」进入。
+      render: (value) => (
         <SocialBindingsCell
           bindings={Array.isArray(value) ? (value as UserSocialBinding[]) : []}
-          onShowDetail={() => onShowUserDetail(record)}
         />
       ),
     },
@@ -305,9 +305,8 @@ export function UserPage() {
         setPreviewFile,
         (record) => void openTenants(record),
         genderNumberLabelMap,
-        (record) => void openUserDetail(record),
       ),
-    [genderNumberLabelMap, openTenants, openUserDetail, i18n.language],
+    [genderNumberLabelMap, openTenants, i18n.language],
   );
   const tenantColumns = useMemo(
     () => [

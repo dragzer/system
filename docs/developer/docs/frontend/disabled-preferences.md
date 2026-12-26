@@ -61,7 +61,7 @@
 
 | 分组 | 字段 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `app` | `name` | `import.meta.env.VITE_APP_TITLE \|\| 'Dragz Admin'` | 系统标题 |
+| `app` | `name` | `import.meta.env.VITE_APP_TITLE \|\| '知序管理后台'` | 系统标题 |
 | `app` | `layout` | `'sidebar-nav'` | 整体布局模式（侧边栏导航） |
 | `app` | `authPageLayout` | `'panel-center'` | 登录/认证页布局 |
 | `app` | `defaultHomePath` | `'/analytics'` | 登录后默认首页 |
@@ -77,7 +77,7 @@
 | `app` | `colorGrayMode` / `colorWeakMode` | `false` | 灰色模式 / 色弱模式辅助滤镜 |
 | `app` | `compact` / `contentPadding` | `false` / `0` | 紧凑模式与内容内边距 |
 | `breadcrumb` | `enable` 等 | `enable: true` | 面包屑显示开关、图标显示 |
-| `copyright` | `companyName` 等 | `companyName: 'Dragz Admin'` | 底部版权信息（`system.companyName` 等后端配置也可覆盖展示） |
+| `copyright` | `companyName` 等 | `companyName: '知序管理后台'` | 底部版权信息（`system.companyName` 等后端配置也可覆盖展示） |
 | `footer` | `enable` | `false` | 底部版权栏默认关闭 |
 | `header` | `height` / `mode` | `50` / `'fixed'` | 顶栏高度与固定方式 |
 | `navigation` | `accordion` / `split` | `true` / `true` | 菜单手风琴展开、分割导航模式 |

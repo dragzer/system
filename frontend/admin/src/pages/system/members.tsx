@@ -127,6 +127,10 @@ async function loadAllPositions(): Promise<ResourceRecord[]> {
   return items;
 }
 
+// 角色、部门、岗位三列同宽，便于租户用户列表的组织信息横向对齐；
+// 标签超出列宽时由 EntityTags / PositionTags 折叠为 +N。
+const MEMBER_ORG_COLUMN_WIDTH = 150;
+
 /** True when a request failed with 403 (missing permission), not a network hiccup. */
 function isForbidden(err: unknown): boolean {
   return Boolean(err && typeof err === 'object' && (err as { response?: { status?: number } }).response?.status === 403);
@@ -620,7 +624,7 @@ export function MemberPage() {
               {
                 title: t('system.members.roles'),
                 key: 'roles',
-                width: 220,
+                width: MEMBER_ORG_COLUMN_WIDTH,
                 render: (_: unknown, row: Member) => {
                   const names = row.roleNames?.length ? row.roleNames : row.roleCodes;
                   return <EntityTags align="center" items={names.map((name) => ({ name }))} />;
@@ -629,13 +633,13 @@ export function MemberPage() {
               {
                 title: t('system.members.department'),
                 dataIndex: 'deptName',
-                width: 150,
+                width: MEMBER_ORG_COLUMN_WIDTH,
                 render: (value: string) => value || '—',
               },
               {
                 title: t('system.members.post'),
                 key: 'post',
-                width: 180,
+                width: MEMBER_ORG_COLUMN_WIDTH,
                 render: (_: unknown, row: Member) => (
                   <PositionTags align="center" items={memberPositions(row)} />
                 ),

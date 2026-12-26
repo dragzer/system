@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 )
 
-// extractPageLocale returns a minimal JSON object containing only pages.<id>
-// from a full admin locale file. Missing keys yield an empty pages object.
+// extractPageLocale returns a minimal JSON object containing the pages keys
+// owned by a plugin from a full admin locale file: pages.<id> plus any
+// prefixed page groups such as pages.<id>_list. Missing keys yield an empty
+// pages object.
 func extractPageLocale(localePath, pluginID string) ([]byte, error) {
 	raw, err := os.ReadFile(localePath)
 	if err != nil {
@@ -28,8 +31,11 @@ func extractPageLocale(localePath, pluginID string) ([]byte, error) {
 		return nil, fmt.Errorf("parse pages in %s: %w", localePath, err)
 	}
 	outPages := map[string]json.RawMessage{}
-	if entry, ok := pages[pluginID]; ok {
-		outPages[pluginID] = entry
+	prefix := pluginID + "_"
+	for key, entry := range pages {
+		if key == pluginID || strings.HasPrefix(key, prefix) {
+			outPages[key] = entry
+		}
 	}
 	out := map[string]any{"pages": outPages}
 	data, err := json.MarshalIndent(out, "", "  ")
@@ -39,8 +45,9 @@ func extractPageLocale(localePath, pluginID string) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
-// mergePageLocale merges pages.<id> from fragment into the host locale file
-// without rewriting the whole JSON tree (preserves sibling key order).
+// mergePageLocale merges the plugin-owned pages keys from fragment into the
+// host locale file without rewriting the whole JSON tree (preserves sibling
+// key order).
 func mergePageLocale(hostLocalePath string, fragment []byte, pluginID string) error {
 	var frag struct {
 		Pages map[string]json.RawMessage `json:"pages"`
@@ -48,13 +55,8 @@ func mergePageLocale(hostLocalePath string, fragment []byte, pluginID string) er
 	if err := json.Unmarshal(fragment, &frag); err != nil {
 		return fmt.Errorf("parse locale fragment: %w", err)
 	}
-	entry, ok := frag.Pages[pluginID]
-	if !ok {
+	if len(frag.Pages) == 0 {
 		return nil
-	}
-	block, err := formatLocalePageBlock(pluginID, entry)
-	if err != nil {
-		return err
 	}
 
 	raw, err := os.ReadFile(hostLocalePath)
@@ -63,32 +65,57 @@ func mergePageLocale(hostLocalePath string, fragment []byte, pluginID string) er
 	}
 	s := strings.ReplaceAll(string(raw), "\r\n", "\n")
 
-	keyMarker := fmt.Sprintf(`"%s": {`, pluginID)
-	if i := strings.Index(s, `"pages": {`); i >= 0 {
-		// If the key already exists under pages, replace that object.
-		pagesStart := i + len(`"pages": {`)
-		if idx := strings.Index(s[pagesStart:], keyMarker); idx >= 0 {
-			abs := pagesStart + idx
-			end, err := findMatchingBrace(s, abs+len(keyMarker)-1)
-			if err != nil {
-				return fmt.Errorf("%s: %w", hostLocalePath, err)
-			}
-			// Include trailing comma if present.
-			replaceEnd := end + 1
-			if replaceEnd < len(s) && s[replaceEnd] == ',' {
-				replaceEnd++
-			}
-			for replaceEnd < len(s) && (s[replaceEnd] == '\n' || s[replaceEnd] == '\r') {
-				replaceEnd++
-			}
-			s = s[:abs] + block + ",\n" + s[replaceEnd:]
-			return os.WriteFile(hostLocalePath, []byte(s), 0o644)
-		}
-		// Insert after "pages": {
-		s = s[:pagesStart] + "\n    " + block + "," + s[pagesStart:]
-		return os.WriteFile(hostLocalePath, []byte(s), 0o644)
+	keys := make([]string, 0, len(frag.Pages))
+	for key := range frag.Pages {
+		keys = append(keys, key)
 	}
-	return fmt.Errorf("%s: cannot find pages object", hostLocalePath)
+	sort.Strings(keys)
+	for _, key := range keys {
+		block, err := formatLocalePageBlock(key, frag.Pages[key])
+		if err != nil {
+			return err
+		}
+		merged, err := upsertLocalePageBlock(s, key, block)
+		if err != nil {
+			return fmt.Errorf("%s: %w", hostLocalePath, err)
+		}
+		s = merged
+	}
+	return os.WriteFile(hostLocalePath, []byte(s), 0o644)
+}
+
+// upsertLocalePageBlock replaces an existing pages.<key> object in s, or
+// inserts the block right after the opening of the pages object.
+func upsertLocalePageBlock(s, key, block string) (string, error) {
+	const pagesOpen = `"pages": {`
+	i := strings.Index(s, pagesOpen)
+	if i < 0 {
+		return "", fmt.Errorf("cannot find pages object")
+	}
+	pagesStart := i + len(pagesOpen)
+	pagesEnd, err := findMatchingBrace(s, pagesStart-1)
+	if err != nil {
+		return "", err
+	}
+	keyMarker := fmt.Sprintf(`"%s": {`, key)
+	if idx := strings.Index(s[pagesStart:pagesEnd], keyMarker); idx >= 0 {
+		abs := pagesStart + idx
+		end, err := findMatchingBrace(s, abs+len(keyMarker)-1)
+		if err != nil {
+			return "", err
+		}
+		// Include trailing comma if present.
+		replaceEnd := end + 1
+		if replaceEnd < len(s) && s[replaceEnd] == ',' {
+			replaceEnd++
+		}
+		for replaceEnd < len(s) && (s[replaceEnd] == '\n' || s[replaceEnd] == '\r') {
+			replaceEnd++
+		}
+		return s[:abs] + block + ",\n" + s[replaceEnd:], nil
+	}
+	// Insert after "pages": {
+	return s[:pagesStart] + "\n    " + block + "," + s[pagesStart:], nil
 }
 
 func formatLocalePageBlock(pluginID string, entry json.RawMessage) (string, error) {

@@ -5,7 +5,7 @@ import { AuthIntro } from '@/components/auth/AuthIntro';
 import { AuthSlogan } from '@/components/auth/AuthSlogan';
 import { AuthToolbar } from '@/components/auth/AuthToolbar';
 import { TypewriterText } from '@/components/auth/TypewriterText';
-import { usePreferencesStore } from '@/stores/preferences';
+import { localizeBrandName, usePreferencesStore } from '@/stores/preferences';
 
 function AuthFormPanel({ children, side }: { children: ReactNode; side: 'left' | 'right' }) {
   return (
@@ -52,7 +52,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       {prefs.copyright.enable ? (
         <div className="auth-page-copyright">
           <AuthCopyright
-            companyName={prefs.copyright.companyName}
+            companyName={localizeBrandName(prefs.copyright.companyName, prefs.app.locale)}
             companySiteLink={prefs.copyright.companySiteLink}
             copyright={prefs.copyright.date}
             icp={prefs.copyright.icp}

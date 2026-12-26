@@ -17,6 +17,8 @@ func Routes() []plugin.Route {
 	return []plugin.Route{
 		// ---- public ----
 		{Method: http.MethodPost, Path: "/api/auth/login", Public: true, RateLimit: loginRateLimit, AuditModule: "auth.session", AuditAction: "login", Handler: loginHandler},
+		{Method: http.MethodPost, Path: "/api/auth/password-reset/send-code", Public: true, RateLimit: sensitiveRateLimit, Audit: boolPtr(false), Handler: sendPasswordResetCodeHandler},
+		{Method: http.MethodPost, Path: "/api/auth/password-reset/confirm", Public: true, RateLimit: loginRateLimit, AuditModule: "auth.password", AuditAction: "reset_password", Handler: confirmPasswordResetHandler},
 		{Method: http.MethodGet, Path: "/api/auth/captcha", Public: true, RateLimit: loginRateLimit, Handler: captchaIssueHandler},
 		{Method: http.MethodGet, Path: "/api/auth/login-challenge", Public: true, Handler: loginChallengeHandler},
 		{Method: http.MethodPost, Path: "/api/auth/refresh", Public: true, RateLimit: 60, AuditModule: "auth.session", AuditAction: "refresh", Handler: refreshHandler},

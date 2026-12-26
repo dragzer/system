@@ -92,8 +92,8 @@
 
 ## 仓库与许可证
 
-- 开源地址：<https://github.com/tianjinli/dragz>
-- 许可证：[MIT License](https://github.com/tianjinli/dragz/blob/main/LICENSE)
+- 开源地址：<https://github.com/dragzer/system>
+- 许可证：[MIT License](https://github.com/dragzer/system/blob/main/LICENSE)
 
 ## 下一步
 

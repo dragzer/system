@@ -119,15 +119,15 @@ const highlights = [
 export default function Home(): ReactNode {
   return (
     <Layout
-      title="dragz 开发手册"
-      description="dragz 插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL RLS · React 19">
+      title="知序 开发手册"
+      description="知序（dragz）插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL RLS · React 19">
       <header className={styles.heroBanner}>
         <div className="container">
           <div className={styles.heroInner}>
             <div className={styles.heroLeft}>
               <div className={styles.badge}>官方文档 · 基于当前源码编写 · 共 65 篇专题</div>
               <Heading as="h1" className={styles.heroTitle}>
-                dragz 插件式多租户后台底座
+                知序 · 插件式多租户后台底座
               </Heading>
               <p className={styles.heroSubtitle}>
                 Go · go-zero · PostgreSQL（RLS 多租户） · React 19 · Ant Design 6
@@ -264,7 +264,7 @@ cd backend && go run ./cmd/admin-api \\
               </Link>
             </div>
             <Link to="/architecture/overview" className={styles.archImgWrap}>
-              <img src="/diagrams/overview-arch.svg" alt="dragz 总体架构图" loading="lazy" />
+              <img src="/diagrams/overview-arch.svg" alt="知序总体架构图" loading="lazy" />
             </Link>
           </div>
         </section>

@@ -3,7 +3,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 import {themes as prismThemes} from 'prism-react-renderer';
 
 const config: Config = {
-  title: 'dragz 文档',
+  title: '知序 文档',
   tagline: '插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL · React',
   favicon: 'favicon.svg',
   url: 'https://docs.dragz.local',
@@ -70,7 +70,7 @@ const config: Config = {
   themeConfig: {
     image: 'logo.svg',
     metadata: [
-      {name: 'keywords', content: 'dragz,多租户,插件化后台,go-zero,PostgreSQL RLS,React,权限系统,开发文档'},
+      {name: 'keywords', content: '知序,dragz,多租户,插件化后台,go-zero,PostgreSQL RLS,React,权限系统,开发文档'},
       {name: 'theme-color', content: '#2563eb'},
     ],
     colorMode: {
@@ -79,9 +79,9 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'dragz',
+      title: '知序',
       logo: {
-        alt: 'dragz logo',
+        alt: '知序 logo',
         src: 'logo.svg',
         srcDark: 'logo-dark.svg',
       },
@@ -97,7 +97,7 @@ const config: Config = {
         {to: '/deploy/docker', label: '部署运维', position: 'left', activeBasePath: 'deploy'},
         {to: '/faq/startup', label: '常见问题', position: 'left', activeBasePath: 'faq'},
         {
-          href: 'https://github.com/tianjinli/dragz',
+          href: 'https://github.com/dragzer/system',
           label: 'GitHub',
           position: 'right',
         },
@@ -143,7 +143,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} dragz. 本手册基于仓库源码编写 · MIT License`,
+      copyright: `Copyright © ${new Date().getFullYear()} 知序（dragz）. 本手册基于仓库源码编写 · MIT License`,
     },
     prism: {
       theme: prismThemes.github,

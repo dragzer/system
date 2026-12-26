@@ -129,8 +129,8 @@ plugin-<id>-v<semver>/
   backend/
   frontend/
     page-map.json             # page-map entries recorded at pack time (including fixed routes like /system/message/index)
-    pages/...                 # the plugin's whole page directory
-    locales/en.json|zh.json   # pages.<id> fragment only
+    pages/...                 # page dir (pages/<rel>/) or flat module (pages/<rel>.tsx) per component
+    locales/en.json|zh.json   # pages.<id> and pages.<id>_* fragments
 ```
 
 `manifest.json` fields: `id`, `name`, `version`, `dependsOn`, `engineRange` (e.g. `>=1.0.0 <2.0.0`), `components`; optional dependency fields: `dependsOnRepos`, `goRequires`, `npmDependencies` (see "Dependency handling" below). The host `pluginapi.EngineVersion` must satisfy `engineRange`.
@@ -148,6 +148,8 @@ go run ./cmd/gen-api
 
 A plugin's admin UI lives entirely under its page directory `src/pages/<dir>/` (pages, `api.ts`, stores, components, tests). The core shell contains no plugin-specific implementation:
 
+- **Page shapes**: the component path minus a trailing `/index` gives `pageRel`; both directory pages (`src/pages/<pageRel>/index.tsx`) and flat single-file pages (`src/pages/<pageRel>.tsx`, with its sibling `.test.tsx`) are supported.
+- **Locale fragments**: `pages.<id>` and prefixed groups `pages.<id>_*` (e.g. member's `pages.member_list`) belong to the plugin; pack extracts them and assemble merges them.
 - **Page entries**: at pack time `src/router/page-map.tsx` is scanned and every entry whose import points into the plugin's page directory is written to `frontend/page-map.json`; assemble restores each entry into `page-map.tsx` and `page-map.test.tsx`. A plugin may own several entries, e.g. the menu page `/system/notice/index` plus the fixed route `/system/message/index`.
 - **Shell slots**: when the page directory contains `plugin-ui.tsx` (default export implementing `PluginUI`), assemble registers it in `src/plugins/registry.tsx` at the `// scaffold:imports` and `// scaffold:insert` markers (idempotent).
 

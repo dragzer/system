@@ -105,7 +105,7 @@ export function OnlineUserPage() {
             key: "browser",
             render: (_, row) => sessionBrowser(row),
           },
-          { title: t("system.security.lastLoginAt"), dataIndex: "lastLoginAt" },
+          { title: t("system.security.loginAt"), dataIndex: "lastLoginAt" },
         ]}
         actions={[
           {

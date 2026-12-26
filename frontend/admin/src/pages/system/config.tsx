@@ -56,6 +56,11 @@ const CONFIG_UNITS: Record<string, string> = {
 
 /** Config keys rendered as a read-only Select (fixed enum, no free-text input). */
 const CONFIG_SELECT_OPTIONS: Record<string, { labelKey: string; value: string }[]> = {
+  "password.reset.mode": [
+    { labelKey: "system.settings.config.passwordResetModes.off", value: "off" },
+    { labelKey: "system.settings.config.passwordResetModes.sms", value: "sms" },
+    { labelKey: "system.settings.config.passwordResetModes.email", value: "email" },
+  ],
   // 0 = off; 1/2/3 = the three captcha styles.
   "security.captcha.type": [
     { labelKey: "system.settings.config.captchaTypes.off", value: "0" },
@@ -77,6 +82,7 @@ const CONFIG_SEGMENTED_OPTIONS: Record<string, { labelKey: string; value: string
 
 /** Short always-visible examples shown under config controls (not placeholders). */
 const CONFIG_FIELD_EXTRAS: Record<string, string> = {
+  "password.reset.mode": "system.settings.config.fieldExtras.passwordResetMode",
   "security.inviteTtlHours": "system.settings.config.fieldExtras.inviteTtlHours",
   "mail.smtp.host": "system.settings.config.mailPlaceholders.host",
   "mail.smtp.username": "system.settings.config.mailPlaceholders.username",
@@ -85,6 +91,7 @@ const CONFIG_FIELD_EXTRAS: Record<string, string> = {
 
 /** Preferred field order for platform-owned security and mail keys. */
 const CONFIG_KEY_ORDER = [
+  "password.reset.mode",
   "security.captcha.type",
   "security.password.minLength",
   "security.login.maxAttempts",

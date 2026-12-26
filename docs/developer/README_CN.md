@@ -1,6 +1,6 @@
-# dragz 文档中心
+# 知序 文档中心
 
-`docs/developer` 是 dragz 的官方文档站，采用 [Docusaurus 3](https://docusaurus.io/) 构建（与芋道文档站 doc.iocoder.cn 同类技术栈）。
+`docs/developer` 是知序（dragz）的官方文档站，采用 [Docusaurus 3](https://docusaurus.io/) 构建（与芋道文档站 doc.iocoder.cn 同类技术栈）。
 
 ## 特点
 

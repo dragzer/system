@@ -59,6 +59,7 @@ function isPublicAuthEndpoint(url?: string) {
     url.startsWith('/auth/login') ||
     url.startsWith('/auth/captcha') ||
     url.startsWith('/auth/login-challenge') ||
+    url.startsWith('/auth/password-reset') ||
     url.startsWith('/auth/refresh') ||
     url.startsWith('/auth/providers') ||
     url.startsWith('/auth/oauth/') ||

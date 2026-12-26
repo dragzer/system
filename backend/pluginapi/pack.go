@@ -101,16 +101,24 @@ func Pack(opts PackOptions) (string, error) {
 	// Prefer a clean manifest at package root; drop a nested copy if present.
 	_ = os.Remove(filepath.Join(pkgRoot, BackendDirName, ManifestFileName))
 
+	pagesRoot := filepath.Join(opts.Host.RepoRoot, "frontend", "admin", "src", "pages")
+	pkgPagesRoot := filepath.Join(pkgRoot, FrontendPagesDir)
 	for _, component := range manifest.Components {
 		pageRel, err := componentToPageDir(component)
 		if err != nil {
 			return "", err
 		}
-		src := filepath.Join(opts.Host.RepoRoot, "frontend", "admin", "src", "pages", filepath.FromSlash(pageRel))
-		dst := filepath.Join(pkgRoot, FrontendPagesDir, filepath.FromSlash(pageRel))
-		if _, err := os.Stat(src); err != nil {
+		src, flat, err := resolvePageSource(pagesRoot, pageRel)
+		if err != nil {
 			return "", fmt.Errorf("pack: frontend page for component %q: %w", component, err)
 		}
+		if flat {
+			if err := copyFlatPage(pagesRoot, pkgPagesRoot, pageRel); err != nil {
+				return "", fmt.Errorf("pack frontend pages: %w", err)
+			}
+			continue
+		}
+		dst := filepath.Join(pkgPagesRoot, filepath.FromSlash(pageRel))
 		if err := copyDir(src, dst); err != nil {
 			return "", fmt.Errorf("pack frontend pages: %w", err)
 		}

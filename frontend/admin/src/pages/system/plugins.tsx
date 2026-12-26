@@ -6,6 +6,7 @@ import { ListPagePanel } from "@/components/ListPagePanel";
 import { Page } from "@/components/Page";
 import { actionColumnWidth } from "@/components/TableActionGroup";
 import { TablePanel } from "@/components/TablePanel";
+import { TableEllipsisTip } from "@/components/TableEllipsisTip";
 import { normalizeListColumns } from "@/utils/table-columns";
 import {
   installPluginApi,
@@ -150,6 +151,30 @@ export function PluginPage() {
             loading={loading}
             pagination={false}
             dataSource={items}
+            expandable={{
+              // Long backend errors must not widen the list: show them in an
+              // extra row directly under the failing plugin, truncated to one
+              // line with a hover tip carrying the full message.
+              expandedRowKeys: items
+                .filter((item) => !!item.lastError)
+                .map((item) => item.id),
+              expandedRowClassName: () => "plugin-error-row",
+              expandedRowRender: (row) => (
+                <div className="plugin-error-row-inner">
+                  <span className="plugin-error-row-label">
+                    {t("system.plugins.lastError")}
+                  </span>
+                  <TableEllipsisTip
+                    title={row.lastError}
+                    className="plugin-error-row-text"
+                  >
+                    <Typography.Text type="danger">{row.lastError}</Typography.Text>
+                  </TableEllipsisTip>
+                </div>
+              ),
+              rowExpandable: (row) => !!row.lastError,
+              showExpandColumn: false,
+            }}
             columns={normalizeListColumns<PluginRecord>([
               { title: t("system.plugins.id"), dataIndex: "id", width: 120 },
               { title: t("common.name"), dataIndex: "name", width: 160 },
@@ -184,7 +209,7 @@ export function PluginPage() {
                           ? t("system.plugins.builtinCannotDisable")
                           : notInstalled
                             ? t("system.plugins.installFirst")
-                            : row.lastError || undefined
+                            : undefined
                       }
                     >
                       <Switch
@@ -198,16 +223,6 @@ export function PluginPage() {
                     </Tooltip>
                   );
                 },
-              },
-              {
-                title: t("system.plugins.lastError"),
-                dataIndex: "lastError",
-                render: (value: string) =>
-                  value ? (
-                    <Typography.Text type="danger">{value}</Typography.Text>
-                  ) : (
-                    null
-                  ),
               },
               {
                 title: t("common.actions"),

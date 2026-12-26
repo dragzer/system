@@ -345,6 +345,32 @@
         ]
       }
     },
+    "/api/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "post_api_auth_password-reset_confirm",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/auth/password-reset/send-code": {
+      "post": {
+        "operationId": "post_api_auth_password-reset_send-code",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/auth/plugins": {
       "get": {
         "operationId": "get_api_auth_plugins",

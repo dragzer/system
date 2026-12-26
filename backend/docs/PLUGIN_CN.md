@@ -133,8 +133,8 @@ plugin-<id>-v<semver>/
   backend/                 # 对应 plugins/<id>
   frontend/
     page-map.json            # pack 时记录的 page-map 条目（含固定路由页，如 /system/message/index）
-    pages/...                # 对应 Meta.Menus[].Component 的整个页面目录
-    locales/en.json|zh.json  # 仅含 pages.<id> 片段
+    pages/...                # 对应 Meta.Menus[].Component 的页面：目录（pages/<rel>/）或单文件（pages/<rel>.tsx）
+    locales/en.json|zh.json  # 仅含 pages.<id> 与 pages.<id>_* 片段
 ```
 
 `manifest.json` 字段：`id`、`name`、`version`、`dependsOn`、`engineRange`（如 `>=1.0.0 <2.0.0`）、`components`（管理端页面路径列表）；可选依赖字段：`dependsOnRepos`、`goRequires`、`npmDependencies`（见下文「依赖处理」）。`engineRange` 必须被宿主 `pluginapi.EngineVersion` 满足。
@@ -156,6 +156,8 @@ go run ./cmd/gen-api
 
 插件的前端代码全部放在自己的页面目录 `src/pages/<dir>/` 下（页面、`api.ts`、store、组件、测试），核心壳层不包含任何插件专属实现：
 
+- **页面形态**：组件路径去掉末尾 `/index` 得到页面相对路径 `pageRel`；既支持目录式页面（`src/pages/<pageRel>/index.tsx`），也支持扁平单文件页面（`src/pages/<pageRel>.tsx`，其同名 `.test.tsx` 随包携带）。
+- **文案片段**：`pages.<id>` 与 `pages.<id>_*` 前缀分组（如 member 的 `pages.member_list`）都归该插件所有，pack 时提取、assemble 时合并。
 - **页面入口**：pack 时扫描 `src/router/page-map.tsx`，凡是 `import` 指向该插件页面目录的条目都会写进包内 `frontend/page-map.json`；assemble 时逐条恢复（`page-map.tsx` 与 `page-map.test.tsx`）。因此一个插件可以有多个入口，例如菜单页 `/system/notice/index` 与固定路由 `/system/message/index`。
 - **壳层插槽**：若页面目录下存在 `plugin-ui.tsx`（default export 实现 `PluginUI`），assemble 会把它注册进 `src/plugins/registry.tsx`（在 `// scaffold:imports` 与 `// scaffold:insert` 标记处插入，重复执行幂等）。
 
