@@ -246,9 +246,10 @@ func listPlanMenuIDs(ctx context.Context, tx *Tx, planID uint64) ([]uint64, erro
 }
 
 // pruneStalePlanMenus deletes plan bindings whose menu row is missing or was
-// soft deleted. Retired menus keep their role grants for revival, but a plan
-// may only bind live rows: a stale id would be rejected the next time the plan
-// is saved and would appear in version snapshots as a phantom menu.
+// soft deleted, keeping bindings for plugin-owned pages and directories that
+// are merely hidden because their plugin is absent from this binary. Retired
+// buttons and core menus are pruned; plugin pages keep their binding so a
+// full -> core -> full edition switch does not silently shrink a tenant's plan.
 func pruneStalePlanMenus(ctx context.Context, tx *Tx) error {
 	if _, err := tx.ExecContext(ctx, sqlQuery("pruneStalePlanMenusDeleteSysPlanMenu")); err != nil {
 		return fmt.Errorf("prune stale plan menus: %w", err)

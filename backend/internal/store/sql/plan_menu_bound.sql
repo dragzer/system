@@ -127,11 +127,15 @@ SELECT id FROM platform_tree WHERE id = ANY($1::bigint[])
 -- name: pruneStalePlanMenusDeleteSysPlanMenu
 -- Menu syncs soft delete retired rows (so a returning route keeps its role
 -- grants), but a plan binding may only name live menus. Drop references to
--- tombstones: keeping them makes the next plan edit fail validation and shows
--- phantom ids in version snapshots.
+-- tombstones, EXCEPT plugin-owned pages and directories: those are hidden by
+-- ConvergePluginMenus when the plugin is not compiled into the running binary
+-- (edition switch), and their binding must survive so switching back restores
+-- the plan unchanged. Retired buttons and core menus are still pruned;
+-- validatePlanMenus accepts tombstoned plugin rows for the same reason.
 DELETE FROM sys_plan_menu pm
 WHERE NOT EXISTS (
   SELECT 1 FROM sys_menu m
-  WHERE m.id = pm.menu_id AND m.deleted_at IS NULL
+  WHERE m.id = pm.menu_id
+    AND (m.deleted_at IS NULL OR (m.plugin_id <> '' AND m.type <> 'button'))
 )
 
