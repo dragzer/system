@@ -17,12 +17,50 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 
 // antd's Form debounce (useDebounce -> @rc-component/util useDelayState)
 // schedules state updates on setTimeout(<=10ms) and never cancels the pending
-// timer on unmount. React 19 commits those updates through its scheduler, which
-// uses Node's setImmediate (not cancelled by jsdom's window.close()) and reads
-// `window.event` in the passive-effect callback. When vitest tears the jsdom
-// environment down, `globalThis.window` is deleted; a scheduler tick landing
-// afterwards throws "ReferenceError: window is not defined" as an unhandled
-// error that fails the run even though every test passed.
+// timer on unmount. Other UI timers outlive their test too: antd's message
+// auto-dismiss (3s), notification and Modal.confirm lifecycle timers, upload
+// progress fallbacks. Their callbacks commit React state, which schedules work
+// on Node's setImmediate (not cancelled by jsdom's window.close()) and reads
+// `window.event`; once vitest deletes `window` at teardown, the scheduler
+// throws "ReferenceError: window is not defined" as an unhandled error and
+// fails the run even though every test passed. Track real timers created by
+// tests and cancel whatever is still pending at the end of the file.
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+const pendingIntervals = new Set<ReturnType<typeof setInterval>>();
+
+function patchTimers(target: typeof globalThis): void {
+  const nativeSetTimeout = target.setTimeout.bind(target);
+  const nativeSetInterval = target.setInterval.bind(target);
+  target.setTimeout = ((
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ) => {
+    const handle = nativeSetTimeout(() => {
+      pendingTimers.delete(handle);
+      if (typeof handler === 'function') {
+        (handler as (...callArgs: unknown[]) => void)(...args);
+      }
+    }, timeout);
+    pendingTimers.add(handle);
+    return handle;
+  }) as typeof setTimeout;
+  target.setInterval = ((
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ) => {
+    const handle = nativeSetInterval(handler, timeout, ...args);
+    pendingIntervals.add(handle);
+    return handle;
+  }) as typeof setInterval;
+}
+patchTimers(globalThis);
+if ((globalThis as { window?: unknown }).window &&
+    (globalThis as { window?: unknown }).window !== globalThis) {
+  patchTimers((globalThis as { window: typeof globalThis }).window);
+}
+
 afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 50));
 });
@@ -39,16 +77,21 @@ const nextImmediate = () =>
 // after every file-local afterEach(cleanup) and afterAll hook, immediately
 // before jsdom teardown. Drain debounce timers, React's setImmediate scheduler
 // queue and the rAF-driven rc-motion leave transitions that antd Modals and
-// Drawers start when cleanup() unmounts them; a transition frame that lands
-// after jsdom deletes `window` fails the run as an unhandled error even though
-// every test passed. Do not add these extra event-loop turns to afterEach:
-// flushing the React scheduler between tests changes antd Form validation
-// timing and makes unrelated tests (e.g. SettingsForms) flaky.
+// Drawers start when cleanup() unmounts them, then cancel any timer the tests
+// left behind so nothing can fire after `window` is deleted. Do not add these
+// extra event-loop turns to afterEach: flushing the React scheduler between
+// tests changes antd Form validation timing and makes unrelated tests (e.g.
+// SettingsForms) flaky.
 afterAll(async () => {
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 8; i++) {
     await new Promise((resolve) => setTimeout(resolve, 25));
     for (let j = 0; j < 3; j++) await nextImmediate();
   }
+  for (const handle of pendingTimers) clearTimeout(handle);
+  pendingTimers.clear();
+  for (const handle of pendingIntervals) clearInterval(handle);
+  pendingIntervals.clear();
+  for (let j = 0; j < 5; j++) await nextImmediate();
 });
 
 // antd drawers and vxe tables render slowly under jsdom; the 1s default
