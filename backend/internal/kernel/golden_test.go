@@ -29,17 +29,31 @@ func auditAttribution(route plugin.Route) string {
 	return ""
 }
 
-// TestRoutesGolden locks the route table to the P0 baseline. Any change to
-// METHOD, PATH, auth requirement or audit attribution must be reflected in
-// testdata/routes.golden together with a review note.
+// TestRoutesGolden locks the builtin (core) route table to the P0 baseline.
+// Any change to METHOD, PATH, auth requirement or audit attribution must be
+// reflected in testdata/routes.golden together with a review note.
+//
+// Business plugins assembled into a staging tree contribute additional routes
+// (covered by the per-edition OpenAPI golden in dragzer/build), so the golden
+// only pins routes owned by builtin plugins. In a clean system checkout that
+// is the whole compiled route table.
 func TestRoutesGolden(t *testing.T) {
 	registry, err := kernel.Build(all.All())
 	if err != nil {
 		t.Fatalf("build registry: %v", err)
 	}
+	builtin := make(map[string]bool)
+	for _, meta := range registry.Metas() {
+		if meta.Builtin {
+			builtin[meta.ID] = true
+		}
+	}
 
 	var got []string
 	for _, bound := range registry.Routes() {
+		if !builtin[bound.PluginID] {
+			continue
+		}
 		route := bound.Route
 		auth := "-"
 		switch {
