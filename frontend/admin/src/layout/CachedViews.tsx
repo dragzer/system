@@ -16,8 +16,11 @@ function componentFor(path: string, menus: MenuRoute[]) {
   // Workbench is the default home for every signed-in account, even when the
   // role grant tree does not include the dashboard menu row.
   if (pathname === '/analytics') return pageMap['/dashboard/analytics/index'];
-  // Inbox stays reachable from the header bell after 我的消息 left the sidebar.
   if (pathname === '/profile') return pageMap['/profile/index'];
+  // Inbox stays reachable from the header bell after 我的消息 left the sidebar.
+  // The entry only exists when the notice plugin was assembled into the build;
+  // in a clean core host this resolves to undefined and PageNode falls back to
+  // NotFoundPage while the header bell stays hidden.
   if (pathname === '/messages/mine') return pageMap['/system/message/index'];
   if (pathname === '/operations/job-logs') return pageMap['/system/job/log/index'];
   const menu = findMenu(menus, pathname);

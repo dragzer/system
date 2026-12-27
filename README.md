@@ -145,7 +145,7 @@ tenant is not the same as losing platform access.
 
 ## Plugin model (30 seconds)
 
-- Registration is **compile time**: `plugins/all/all.go` is the only switch; scaffold with `go run ./cmd/new-plugin -id ...`. There is no hot loading.
+- Registration is **compile time**: `plugins/all/all.go` is the only switch; scaffold a standalone plugin with `dragzer-build new-plugin -id ...` (see [dragzer/build](https://github.com/dragzer/build)). There is no hot loading.
 - Cross-plugin talk goes through `platform/eventbus` (`app.Context.Bus`) or platform interfaces — never plugin-to-plugin imports.
 - New plugins **ship dark**: compiled in with `enabled = false`, migrations do not run, and nothing takes effect until an administrator enables it in System Settings → Plugin Center.
 - Disabling only flips the flag — **no table is dropped** — and re-enabling is instant and lossless.
@@ -158,10 +158,12 @@ Writing a plugin: [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md).
 
 The core host lives in this repository (`dragzer/system`); business plugins are hosted separately and assembled on demand:
 
-| Repository | Plugin | Assemble command (run under `backend/`) |
+| Repository | Plugin | Assemble into a staging tree |
 |------|------|------|
-| [dragzer/member](https://github.com/dragzer/member) | `member` membership center | `go run ./cmd/assemble-plugin -repo dragzer/member` |
-| [dragzer/notice](https://github.com/dragzer/notice) | `notice` notices & notifications | `go run ./cmd/assemble-plugin -repo dragzer/notice` |
+| [dragzer/member](https://github.com/dragzer/member) | `member` membership center | `dragzer-build assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
+| [dragzer/notice](https://github.com/dragzer/notice) | `notice` notices & notifications | `dragzer-build assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+
+Prepare `<staging>` first with `dragzer-build staging -system . -workspace <staging> -force`; the build CLI comes from [dragzer/build](https://github.com/dragzer/build) releases.
 
 Each plugin repository ships its own docs (`docs/`), standalone run/deploy script (`deploy/run.sh`) and CI.
 

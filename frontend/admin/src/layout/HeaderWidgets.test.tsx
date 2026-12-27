@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TippedDropdown } from '@/components/TippedPopover';
+import { pluginUI, type PluginUI } from '@/plugins/registry';
 import { useAccessStore } from '@/stores/access';
 import { useAuthStore } from '@/stores/auth';
 import { usePluginsStore } from '@/stores/plugins';
@@ -41,8 +42,20 @@ function renderWidgets() {
   );
 }
 
+function StubBell() {
+  const position = usePreferencesStore((state) => state.preferences.widget.notificationButtonPosition);
+  return position === 'user-dropdown' ? null : <span className="widget-notification" />;
+}
+
+const notificationStub: PluginUI = {
+  id: 'stub',
+  headerWidgets: { notification: StubBell },
+  widgetActions: { notification: vi.fn() },
+};
+
 describe('HeaderWidgets user menu', () => {
   beforeEach(() => {
+    pluginUI.push(notificationStub);
     usePreferencesStore.setState({ preferences: structuredClone(defaultPreferences) });
     useAccessStore.setState({
       userInfo: {
@@ -68,13 +81,15 @@ describe('HeaderWidgets user menu', () => {
 
   afterEach(() => {
     cleanup();
+    const index = pluginUI.indexOf(notificationStub);
+    if (index >= 0) pluginUI.splice(index, 1);
     usePreferencesStore.setState({ preferences: structuredClone(defaultPreferences) });
     useAccessStore.setState({ userInfo: null });
     usePluginsStore.setState({ enabled: [] });
   });
 
-  it('hides the notice bell and user-menu entry when the notice plugin is disabled', async () => {
-    usePluginsStore.setState({ enabled: ['notice'] });
+  it('hides a plugin bell and user-menu entry when the plugin is disabled', async () => {
+    usePluginsStore.setState({ enabled: ['stub'] });
     renderWidgets();
     expect(document.querySelector('.widget-notification')).not.toBeNull();
     cleanup();
@@ -82,7 +97,7 @@ describe('HeaderWidgets user menu', () => {
     const inDropdown = structuredClone(defaultPreferences);
     inDropdown.widget.notificationButtonPosition = 'user-dropdown';
     usePreferencesStore.setState({ preferences: inDropdown });
-    usePluginsStore.setState({ enabled: ['notice'] });
+    usePluginsStore.setState({ enabled: ['stub'] });
     renderWidgets();
     expect(document.querySelector('.widget-notification')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '管理员' }));

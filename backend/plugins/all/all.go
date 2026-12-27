@@ -1,12 +1,10 @@
-// Package all registers every compiled-in plugin. Adding a plugin = adding
-// one import + one slice entry here (the new-plugin scaffold appends
-// automatically at the //scaffold:insert marker).
+// Package all registers every compiled-in plugin. The clean core host only
+// registers the builtin system plugin; dragzer-build assemble appends plugin
+// imports and entries at the //scaffold:insert marker in a staging tree.
 package all
 
 import (
 	"dragz-admin/backend/internal/plugin"
-	"dragz-admin/backend/plugins/member"
-	"dragz-admin/backend/plugins/notice"
 	"dragz-admin/backend/plugins/system"
 )
 
@@ -15,8 +13,6 @@ import (
 func All() []plugin.Plugin {
 	return []plugin.Plugin{
 		system.Plugin{},
-		notice.Plugin{},
-		member.Plugin{},
 		// scaffold:insert
 	}
 }

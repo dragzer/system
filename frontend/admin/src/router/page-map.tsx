@@ -14,7 +14,7 @@ const named = <T extends object, K extends keyof T>(
     return { default: Component };
   });
 
-export const pageMap: Record<string, LazyPage> = {
+export const pageMap: Record<string, LazyPage | undefined> = {
   '/dashboard/analytics/index': named(() => import('@/pages/dashboard/AnalyticsPage'), 'AnalyticsPage'),
   '/dashboard/index': named(() => import('@/pages/dashboard/AnalyticsPage'), 'AnalyticsPage'),
   '/system/user/index': named(() => import('@/pages/system/users'), 'UserPage'),
@@ -31,8 +31,6 @@ export const pageMap: Record<string, LazyPage> = {
   '/system/plugin/index': named(() => import('@/pages/system/plugins'), 'PluginPage'),
   '/platform/tenants/index': named(() => import('@/pages/platform/tenants'), 'PlatformTenantsPage'),
   '/platform/plans/index': named(() => import('@/pages/platform/plans'), 'PlatformPlansPage'),
-  // Inbox is opened from the header bell (/messages/mine), not a sidebar menu.
-  '/system/message/index': named(() => import('@/pages/system/notice/my-messages'), 'MyMessagesPage'),
   '/system/file/index': named(() => import('@/pages/system/files'), 'FilePage'),
   '/system/security/online-user': named(() => import('@/pages/system/online-users'), 'OnlineUserPage'),
   '/system/log/login': named(() => import('@/pages/system/login-logs'), 'LoginLogPage'),
@@ -40,9 +38,5 @@ export const pageMap: Record<string, LazyPage> = {
   '/system/log/oauth': named(() => import('@/pages/system/oauth-audit'), 'OAuthAuditPage'),
   '/system/job/index': named(() => import('@/pages/system/jobs'), 'JobPage'),
   '/system/job/log/index': named(() => import('@/pages/system/job-logs'), 'JobLogPage'),
-  '/system/notice/index': named(() => import('@/pages/system/notice'), 'NoticePage'),
-  '/member/list': named(() => import('@/pages/member/list'), 'MemberListPage'),
-  '/member/level': named(() => import('@/pages/member/level'), 'MemberLevelPage'),
-  '/member/accounts': named(() => import('@/pages/member/accounts'), 'MemberAccountsPage'),
   '/profile/index': named(() => import('@/pages/profile/ProfilePage'), 'ProfilePage'),
 };

@@ -36,38 +36,3 @@ func TestCreateUserNotificationInserts(t *testing.T) {
 		t.Fatalf("sql expectations: %v", err)
 	}
 }
-
-func TestUnreadMessageCountsSumsInboxAndNotices(t *testing.T) {
-	db, mock, err := sqlmock.New()
-	if err != nil {
-		t.Fatalf("sqlmock: %v", err)
-	}
-	defer db.Close()
-
-	mock.ExpectQuery(`FROM sys_notice n`).
-		WithArgs(uint64(7), true).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(2)))
-	mock.ExpectBegin()
-	mock.ExpectExec(`SELECT set_config\('app\.tenant_id'`).
-		WithArgs("0").
-		WillReturnResult(sqlmock.NewResult(0, 0))
-	mock.ExpectExec(`SELECT set_config\('app\.rls_bypass'`).
-		WithArgs("true").
-		WillReturnResult(sqlmock.NewResult(0, 0))
-	mock.ExpectQuery(`FROM sys_notification`).
-		WithArgs(uint64(7)).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(int64(3)))
-	mock.ExpectCommit()
-
-	repo := NewAuthRepository(&DB{DB: db})
-	counts, err := repo.UnreadMessageCounts(context.Background(), 7)
-	if err != nil {
-		t.Fatalf("UnreadMessageCounts: %v", err)
-	}
-	if counts.Notices != 2 || counts.Notifications != 3 || counts.Total != 5 {
-		t.Fatalf("counts = %+v", counts)
-	}
-	if err := mock.ExpectationsWereMet(); err != nil {
-		t.Fatalf("sql expectations: %v", err)
-	}
-}

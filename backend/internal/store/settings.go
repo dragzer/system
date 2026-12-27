@@ -307,13 +307,6 @@ func (r *AuthRepository) LoginSecuritySettings(ctx context.Context) (LoginSecuri
 	return settings, nil
 }
 
-// NoticeRevokeWindowMinutes reads the post-publish revoke window in minutes for
-// the request tenant (tenant override merged); 0 (including a missing key)
-// means revoking is never time-limited.
-func (r *AuthRepository) NoticeRevokeWindowMinutes(ctx context.Context) (int, error) {
-	return r.effectiveConfigIntValue(ctx, "notice.revokeWindowMinutes")
-}
-
 func (r *AuthRepository) configIntValue(ctx context.Context, key string) (int, error) {
 	value, err := r.queries.GetConfigValue(ctx, key)
 	if errors.Is(err, sql.ErrNoRows) {

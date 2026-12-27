@@ -143,7 +143,7 @@ git config core.hooksPath .githooks
 
 ## 插件模型（30 秒版）
 
-- 注册是**编译期**的：`plugins/all/all.go` 是唯一的开关，没有热加载。可用 `go run ./cmd/new-plugin -id ...` 生成骨架并注册。
+- 注册是**编译期**的：`plugins/all/all.go` 是唯一的开关，没有热加载。独立插件可用 `dragzer-build new-plugin -id ...` 生成骨架（见 [dragzer/build](https://github.com/dragzer/build)）。
 - 新插件**出厂即暗**：编译进来默认 `enabled = false`，迁移不跑，管理员在「系统设置 → 插件中心」打开才生效。
 - 停用只翻开关，**不 DROP 任何表**，重新启用即时无损；停用后 API **404**。
 - 卸载才删数据：只对**已停用**的插件开放，一个事务里 DROP 掉 `Meta.DropTables` 声明的表、删菜单和迁移记录，插件回到"从未安装"。
@@ -156,10 +156,12 @@ git config core.hooksPath .githooks
 
 核心宿主在本仓库（`dragzer/system`），业务插件独立托管、按需装配：
 
-| 仓库 | 插件 | 装配命令（在 `backend/` 下执行） |
+| 仓库 | 插件 | 装配到 staging 树 |
 |------|------|------|
-| [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `go run ./cmd/assemble-plugin -repo dragzer/member` |
-| [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `go run ./cmd/assemble-plugin -repo dragzer/notice` |
+| [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `dragzer-build assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
+| [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `dragzer-build assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+
+先用 `dragzer-build staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
 每个插件仓库自带文档（`docs/`）、独立运行/部署脚本（`deploy/run.sh`）与 CI。
 

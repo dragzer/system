@@ -12,79 +12,6 @@ import (
 	"github.com/sqlc-dev/pqtype"
 )
 
-type MemberLedger struct {
-	ID           int64         `json:"id"`
-	TenantID     uint64        `json:"tenant_id"`
-	MemberUserID uint64        `json:"member_user_id"`
-	BizType      string        `json:"biz_type"`
-	BizNo        string        `json:"biz_no"`
-	PointsDelta  int64         `json:"points_delta"`
-	GrowthDelta  int64         `json:"growth_delta"`
-	PointsAfter  int64         `json:"points_after"`
-	GrowthAfter  int64         `json:"growth_after"`
-	LevelIDAfter sql.NullInt64 `json:"level_id_after"`
-	Remark       string        `json:"remark"`
-	OperatorID   uint64        `json:"operator_id"`
-	CreatedAt    time.Time     `json:"created_at"`
-}
-
-type MemberLevel struct {
-	ID           int64           `json:"id"`
-	TenantID     uint64          `json:"tenant_id"`
-	Code         string          `json:"code"`
-	Name         string          `json:"name"`
-	MinGrowth    int64           `json:"min_growth"`
-	DiscountRate string          `json:"discount_rate"`
-	PointsRate   string          `json:"points_rate"`
-	Benefits     json.RawMessage `json:"benefits"`
-	IsDefault    bool            `json:"is_default"`
-	Enabled      bool            `json:"enabled"`
-	Remark       string          `json:"remark"`
-	CreatedAt    time.Time       `json:"created_at"`
-	CreatedBy    uint64          `json:"created_by"`
-	UpdatedAt    time.Time       `json:"updated_at"`
-	UpdatedBy    uint64          `json:"updated_by"`
-	DeletedAt    sql.NullTime    `json:"deleted_at"`
-}
-
-type MemberTenantMember struct {
-	TenantID      uint64       `json:"tenant_id"`
-	MemberUserID  uint64       `json:"member_user_id"`
-	LevelID       uint64       `json:"level_id"`
-	Growth        int64        `json:"growth"`
-	Points        int64        `json:"points"`
-	Source        string       `json:"source"`
-	SourceChannel string       `json:"source_channel"`
-	Enabled       bool         `json:"enabled"`
-	JoinedAt      time.Time    `json:"joined_at"`
-	LastActiveAt  sql.NullTime `json:"last_active_at"`
-	Remark        string       `json:"remark"`
-	CreatedAt     time.Time    `json:"created_at"`
-	CreatedBy     uint64       `json:"created_by"`
-	UpdatedAt     time.Time    `json:"updated_at"`
-	UpdatedBy     uint64       `json:"updated_by"`
-	DeletedAt     sql.NullTime `json:"deleted_at"`
-}
-
-type MemberUser struct {
-	ID           int64         `json:"id"`
-	Nickname     string        `json:"nickname"`
-	AvatarFileID sql.NullInt64 `json:"avatar_file_id"`
-	Mobile       string        `json:"mobile"`
-	Email        string        `json:"email"`
-	Gender       int16         `json:"gender"`
-	Birthday     sql.NullTime  `json:"birthday"`
-	Enabled      bool          `json:"enabled"`
-	RegisteredAt time.Time     `json:"registered_at"`
-	LastLoginAt  sql.NullTime  `json:"last_login_at"`
-	Remark       string        `json:"remark"`
-	CreatedAt    time.Time     `json:"created_at"`
-	CreatedBy    uint64        `json:"created_by"`
-	UpdatedAt    time.Time     `json:"updated_at"`
-	UpdatedBy    uint64        `json:"updated_by"`
-	DeletedAt    sql.NullTime  `json:"deleted_at"`
-}
-
 type SchemaMigration struct {
 	Version   string    `json:"version"`
 	Checksum  string    `json:"checksum"`
@@ -344,10 +271,10 @@ type SysNotice struct {
 }
 
 type SysNoticeRead struct {
-	TenantID uint64       `json:"tenant_id"`
-	NoticeID uint64       `json:"notice_id"`
-	UserID   uint64       `json:"user_id"`
-	ReadAt   sql.NullTime `json:"read_at"`
+	TenantID uint64    `json:"tenant_id"`
+	NoticeID uint64    `json:"notice_id"`
+	UserID   uint64    `json:"user_id"`
+	ReadAt   time.Time `json:"read_at"`
 }
 
 type SysNotification struct {

@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react';
-import noticePluginUI from '@/pages/system/notice/plugin-ui';
 import { usePluginsStore } from '@/stores/plugins';
 import type { WidgetKey } from '@/types';
 // scaffold:imports
@@ -44,7 +43,6 @@ export interface PluginUI {
 const pluginOwnedWidgetKeys: WidgetKey[] = ['notification'];
 
 export const pluginUI: PluginUI[] = [
-  noticePluginUI,
   // scaffold:insert
 ];
 

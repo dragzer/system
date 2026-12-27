@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pageMap } from './page-map';
 
-// Components referenced by live sidebar menus (001 + bootstrap) plus the
-// hard-coded inbox route used by the header bell.
+// Components referenced by live sidebar menus (001 + bootstrap). Plugin pages
+// are injected by the build CLI and covered by the staging build.
 const backendComponents = [
   '/dashboard/analytics/index',
   '/system/user/index',
@@ -16,8 +16,6 @@ const backendComponents = [
   '/system/menu/index',
   '/system/dict/index',
   '/system/config/index',
-  '/system/notice/index',
-  '/system/message/index',
   '/system/file/index',
   '/system/security/online-user',
   '/system/log/login',
@@ -27,9 +25,6 @@ const backendComponents = [
   '/system/plugin/index',
   '/platform/tenants/index',
   '/platform/plans/index',
-  '/member/list',
-  '/member/level',
-  '/member/accounts',
 ];
 
 describe('backend component map', () => {
