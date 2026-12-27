@@ -284,15 +284,9 @@ var bootstrapStatements = []string{
 	// notice.notify_due duplicated the in-process due-notice dispatcher, so it
 	// is no longer seeded and existing rows are retired on boot.
 	sqlQuery("DeleteRetiredNoticeNotifyJob"),
-	// Auto-publish: drafts with a past-due publish_at become published, then
-	// the due-notify dispatcher delivers them.
-	sqlQuery("NewPluginRepositoryInsertSysScheduledJob2"),
 	// 清理到期租户 (tenant.purge_due) is retired: no longer seeded, existing
 	// rows are removed on boot.
 	sqlQuery("DeleteRetiredTenantPurgeJob"),
-	// Daily: job attempt logs older than 30 days. sys_scheduled_job_log has one row per
-	// attempt and no other retention path, so without this job it grows forever.
-	sqlQuery("NewPluginRepositoryInsertSysScheduledJob6"),
 	// Multi-tenant schema (migrations/013_multitenant.sql).
 	// FORCE ROW LEVEL SECURITY applies to the table owner, so Bootstrap must
 	// SET app.rls_bypass=on before these statements run.
@@ -494,10 +488,6 @@ var bootstrapStatements = []string{
 	// Invite links use the tenant domain / slug host; the old baseUrl key and
 	// the retired SMTP on/off + sender fields have no consumer left.
 	sqlQuery("NewPluginRepositoryDeleteSysConfig3"),
-	// Notice revoke window (migrations/012). Seeded here so bootstrap-only
-	// repair paths still get the row and the tenant_overridable flag above.
-	sqlQuery("NewPluginRepositoryInsertSysConfig5"),
-	sqlQuery("NewPluginRepositoryUpdateSysConfig4"),
 	// The FK needs a unique key on the parent pair. Creating it here also
 	// repairs a database that predates 016 on the upgrade path.
 	sqlQuery("NewPluginRepositoryCreateUkDepartmentTenantId"),

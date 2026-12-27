@@ -1,0 +1,18 @@
+{
+  "engineVersion": "1.0.0",
+  "defaultEngineRange": ">=1.0.0 <2.0.0",
+  "manifestSchemaVersion": 1,
+  "allowedImportPrefixes": [
+    "dragz-admin/backend/internal/plugin",
+    "dragz-admin/backend/internal/app",
+    "dragz-admin/backend/internal/jobs",
+    "dragz-admin/backend/internal/store",
+    "dragz-admin/backend/internal/pluginstate",
+    "dragz-admin/backend/internal/auditlog",
+    "dragz-admin/backend/internal/pkg/ctxkey",
+    "dragz-admin/backend/internal/pkg/errors",
+    "dragz-admin/backend/migrations",
+    "dragz-admin/backend/platform/eventbus",
+    "dragz-admin/backend/platform/httpx"
+  ]
+}

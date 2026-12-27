@@ -2,7 +2,7 @@
 
 dragz 有**三套相互独立又按顺序衔接的迁移机制**，搞清它们的边界能避开 90% 的启动报错和「改 SQL 不生效」问题：
 
-1. **PostgreSQL 首次空卷初始化**：`/docker-entrypoint-initdb.d/` 直接按文件名顺序执行 `backend/migrations/*.sql`，再执行 `999_roles.sql`（`deploy/postgres-init.sql`）。
+1. **PostgreSQL 首次空卷初始化**：`/docker-entrypoint-initdb.d/` 直接按文件名顺序执行 `backend/migrations/*.sql`，再执行 `999_roles.sql`（`deploy/db/postgres-init.sql`）。
 2. **核心迁移（Core Migrations）**：`admin-api` 启动时由 `PluginRepository.Bootstrap()` → `applyCoreMigrations()` 执行 `backend/migrations/*.sql`，用 `schema_migration` 表记账。
 3. **启动引导语句（Bootstrap Statements）**：每次 `Bootstrap()` 在核心迁移后无事务台账地**幂等重放** `plugin.sql` 中约数百条 `-- name:` 命名 SQL，并做外键断言与序列校准。
 4. **插件迁移（Plugin Migrations）**：插件声明的 `[]plugin.Migration` 由 `platform/migrate.Engine` 按插件执行，用 `sys_plugin_migration` 记账，通常发生在插件启用或启动拉起插件时。

@@ -25,4 +25,4 @@ COPY backend/migrations/*.sql /docker-entrypoint-initdb.d/
 # migrations above created. As 002_ it would sort before them and the tables
 # from 003+ would stay owned by the bootstrap superuser, ungranted to
 # dragz_app, and out of reach for the app's schema-owner bootstrap.
-COPY deploy/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
+COPY deploy/db/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql

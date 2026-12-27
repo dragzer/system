@@ -2,7 +2,7 @@ package jobs
 
 import (
 	"context"
-	"time"
+	"fmt"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -20,10 +20,12 @@ type ExecutionResult struct {
 
 // Executor runs one job with its own timeout and records both the attempt row and the result. Only jobs-runner holds one.
 type Executor struct {
-	repo    *store.AuthRepository
-	db      *store.DB
-	Secrets *security.SecretBox
-	Tenants *store.TenantRepository
+	repo       *store.AuthRepository
+	db         *store.DB
+	platformDB *store.DB
+	Secrets    *security.SecretBox
+	Tenants    *store.TenantRepository
+	registry   *Registry
 }
 
 // NewExecutor binds the executor to the repository, the database handle and the secret box the storage handlers need.
@@ -37,6 +39,24 @@ func (e *Executor) WithTenants(tenants *store.TenantRepository) *Executor {
 	return e
 }
 
+// WithPlatformDB attaches the BYPASSRLS identity for handlers that request it.
+func (e *Executor) WithPlatformDB(db *store.DB) *Executor {
+	e.platformDB = db
+	return e
+}
+
+// WithRegistry attaches the compiled job registry used for dispatch.
+func (e *Executor) WithRegistry(registry *Registry) *Executor {
+	e.registry = registry
+	return e
+}
+
+func (e *Executor) jobEnv() JobEnv {
+	return JobEnv{
+		DB: e.db, PlatformDB: e.platformDB, Repo: e.repo, Secrets: e.Secrets, Tenants: e.Tenants,
+	}
+}
+
 // ExecuteOnce opens a job log, runs the handler under the job's timeout, then closes the log. Output is capped at 64 KiB and the error message at 4000 characters, so a chatty handler cannot bloat the log table.
 func (e *Executor) ExecuteOnce(parent context.Context, job store.ScheduledJob, triggerType string, attempt int) (ExecutionResult, error) {
 	result := ExecutionResult{Attempts: attempt}
@@ -44,12 +64,18 @@ func (e *Executor) ExecuteOnce(parent context.Context, job store.ScheduledJob, t
 	if err != nil {
 		return result, err
 	}
-	timeout := time.Duration(job.TimeoutSeconds) * time.Second
+	timeout := DefaultTimeout(job.TimeoutSeconds)
 	runContext, cancel := context.WithTimeout(parent, timeout)
-	output, runErr := RunHandler(runContext, HandlerEnv{
-		DB: e.db, Repo: e.repo, Secrets: e.Secrets,
-		Tenants: e.Tenants,
-	}, job)
+	def, ok := e.registry.Lookup(job.Handler)
+	var output string
+	var runErr error
+	if !ok {
+		runErr = fmt.Errorf("job handler %q is not registered in this binary", job.Handler)
+	} else {
+		output, runErr = def.Run(runContext, e.jobEnv(), JobInvocation{
+			JobID: job.ID, TriggerType: triggerType, Payload: job.Payload, Attempt: attempt,
+		})
+	}
 	cancel()
 	if len(output) > 64*1024 {
 		output = output[:64*1024]

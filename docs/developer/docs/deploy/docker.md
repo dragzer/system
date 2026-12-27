@@ -35,7 +35,7 @@
 
 ```dockerfile
 COPY backend/migrations/*.sql /docker-entrypoint-initdb.d/
-COPY deploy/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
+COPY deploy/db/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
 ```
 
 - 好处：不依赖 Docker Desktop 的宿主机目录 bind mount 文件共享（Windows 未共享路径或 CI runner 上也能直接起库）。

@@ -4,13 +4,17 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/hibiken/asynq"
 
 	"dragz-admin/backend/internal/metrics"
+	"dragz-admin/backend/internal/store"
+	"dragz-admin/backend/migrations"
 )
 
 func TestRunnerHTTPHealthAndMetrics(t *testing.T) {
@@ -73,5 +77,38 @@ func TestRunnerQueueMetricFailureIsVisible(t *testing.T) {
 	_, _ = runner.writeQueueMetrics(response, t.Context())
 	if !strings.Contains(response.Body.String(), "dragz_asynq_queue_scrape_error 1") {
 		t.Fatalf("missing scrape error metric: %s", response.Body.String())
+	}
+}
+
+func TestCheckCoreSchemaRequiresAllCoreMigrations(t *testing.T) {
+	files, err := migrations.List()
+	if err != nil {
+		t.Fatalf("list migrations: %v", err)
+	}
+	mockDB, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock: %v", err)
+	}
+	defer mockDB.Close()
+	runner := &Runner{db: &store.DB{DB: mockDB}}
+	query := regexp.QuoteMeta(`SELECT version FROM schema_migration WHERE version = ANY($1)`)
+
+	// Nothing applied yet: readiness must fail with the missing version named.
+	mock.ExpectQuery(query).WithArgs(sqlmock.AnyArg()).WillReturnRows(sqlmock.NewRows([]string{"version"}))
+	if err := runner.checkCoreSchema(t.Context()); err == nil || !strings.Contains(err.Error(), files[0].Version) {
+		t.Fatalf("expected missing migration error naming %s, got %v", files[0].Version, err)
+	}
+
+	// Every embedded migration recorded: ready.
+	rows := sqlmock.NewRows([]string{"version"})
+	for _, file := range files {
+		rows.AddRow(file.Version)
+	}
+	mock.ExpectQuery(query).WithArgs(sqlmock.AnyArg()).WillReturnRows(rows)
+	if err := runner.checkCoreSchema(t.Context()); err != nil {
+		t.Fatalf("expected ready, got %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
 	}
 }

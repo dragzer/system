@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dragzer.dev/schemas/plugin-manifest.v1.json",
+  "title": "dragzer plugin manifest",
+  "description": "On-disk contract for a compile-time plugin package (manifest.json). manifestSchemaVersion selects this schema; unknown fields are rejected by the strict decoder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version"],
+  "properties": {
+    "manifestSchemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "default": 1,
+      "description": "Manifest format version. Defaults to 1 when omitted."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{2,15}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/pluginID" },
+      "uniqueItems": true
+    },
+    "dependsOnRepos": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/pluginID" },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "engineRange": {
+      "type": "string",
+      "description": "Space-separated constraints against engineVersion, e.g. '>=1.0.0 <2.0.0'. Empty means defaultEngineRange from engine.json."
+    },
+    "components": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/adminComponent" },
+      "description": "Legacy alias for frontends.admin.components. When both are present they must normalize to the same list."
+    },
+    "frontends": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "admin": { "$ref": "#/$defs/targetComponents" },
+        "app": { "$ref": "#/$defs/targetComponents" },
+        "wxapp": { "$ref": "#/$defs/targetComponents" },
+        "aliapp": { "$ref": "#/$defs/targetComponents" }
+      }
+    },
+    "goRequires": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._~/-]*@v?[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+      },
+      "uniqueItems": true
+    },
+    "npmDependencies": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$" },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "builtin": {
+      "const": false,
+      "description": "Builtin plugins ship inside the host binary and are never delivered as packages."
+    }
+  },
+  "$defs": {
+    "pluginID": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]{2,15}$"
+    },
+    "adminComponent": {
+      "type": "string",
+      "pattern": "^/[A-Za-z0-9_./-]*$"
+    },
+    "targetComponent": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\)(?!.*:)[A-Za-z0-9_./-]+$"
+    },
+    "targetComponents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["components"],
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/targetComponent" }
+        }
+      }
+    }
+  }
+}

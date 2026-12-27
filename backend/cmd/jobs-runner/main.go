@@ -16,8 +16,10 @@ import (
 	"dragz-admin/backend/internal/config"
 	"dragz-admin/backend/internal/jobs"
 	"dragz-admin/backend/internal/jobs/runner"
+	"dragz-admin/backend/internal/kernel"
 	"dragz-admin/backend/internal/security"
 	"dragz-admin/backend/internal/store"
+	"dragz-admin/backend/plugins/all"
 )
 
 var configFile = flag.String("f", "etc/jobs-runner.yaml", "the config file")
@@ -44,13 +46,25 @@ func main() {
 		secretBox, err = security.NewSecretBox(key)
 		logx.Must(err)
 	}
+	pluginRegistry, err := kernel.Build(all.All())
+	logx.Must(err)
+	jobRegistry, err := kernel.BuildJobRegistry(pluginRegistry.Plugins(), jobs.CoreDefinitions())
+	logx.Must(err)
+	compiledPlugins := make([]string, 0, len(pluginRegistry.Metas()))
+	for _, meta := range pluginRegistry.Metas() {
+		compiledPlugins = append(compiledPlugins, meta.ID)
+	}
+	pluginState := runner.NewPluginStateLoader(db, compiledPlugins)
+
 	repo := store.NewAuthRepository(db)
 	repo.SetPlatformDB(platformDB)
 	tenants := store.NewTenantRepository(db)
 	tenants.SetPlatformDB(platformDB)
 	executor := jobs.NewExecutor(repo, db, secretBox).
-		WithTenants(tenants)
-	r, err := runner.NewRunner(c, repo, executor, db)
+		WithTenants(tenants).
+		WithPlatformDB(platformDB).
+		WithRegistry(jobRegistry)
+	r, err := runner.NewRunner(c, repo, executor, db, jobRegistry, pluginState)
 	logx.Must(err)
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

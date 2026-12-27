@@ -33,13 +33,12 @@ plugins/<id>/
 
 ## 3. 契约
 
-宿主引擎版本与允许依赖写在 `pluginapi`（当前 `EngineVersion = 1.0.0`）。组装进主仓后，插件 Go 代码应只依赖：
+宿主引擎版本与允许依赖写在纯数据契约 `backend/contracts/engine.json`（当前 `engineVersion = 1.0.0`；`pluginapi` 中的常量是过渡期镜像，由 `contract_test.go` 校验一致）。组装进主仓后，插件 Go 代码应只依赖：
 
 - `internal/plugin` — `Meta` / `Route` / `Migrator` / `Runner`
 - `internal/app` — `*app.Context`（DB、缓存、翻译、Casbin…）
 - `platform/httpx` — 与核心一致的响应封套与请求助手（`OK` / `Fail` / `FailHTTP` / `Decode` / `Localized` / `CurrentUserID` / `PathID` / `QueryInt`），插件不要自己复制一套
 - `platform/eventbus` — 跨插件异步协作
-- `pluginapi` — 可选；读取引擎版本或复用交付工具类型
 
 禁止依赖 `internal/httpapi`（唯一豁免是 `plugins/system`，P6 之后会删掉）。
 
@@ -137,7 +136,7 @@ plugin-<id>-v<semver>/
     locales/en.json|zh.json  # 仅含 pages.<id> 与 pages.<id>_* 片段
 ```
 
-`manifest.json` 字段：`id`、`name`、`version`、`dependsOn`、`engineRange`（如 `>=1.0.0 <2.0.0`）、`components`（管理端页面路径列表）；可选依赖字段：`dependsOnRepos`、`goRequires`、`npmDependencies`（见下文「依赖处理」）。`engineRange` 必须被宿主 `pluginapi.EngineVersion` 满足。
+`manifest.json` 字段：`id`、`name`、`version`、`dependsOn`、`engineRange`（如 `>=1.0.0 <2.0.0`）、`components`（管理端页面路径列表）；可选依赖字段：`dependsOnRepos`、`goRequires`、`npmDependencies`（见下文「依赖处理」）。`engineRange` 必须被 `backend/contracts/engine.json` 的 `engineVersion` 满足；该文件的 JSON Schema 为 `backend/contracts/plugin-manifest.schema.json`。
 
 ```bash
 # 从已接入主仓的插件打出交付包
@@ -418,7 +417,7 @@ func pingHandler(*app.Context) http.HandlerFunc {
 新增插件提交前：
 
 - [ ] 优先 `go run ./cmd/new-plugin ...`，或手改 `plugins/all/all.go`；`go build ./...` 通过
-- [ ] `plugins/<id>/manifest.json` 存在且 `engineRange` 覆盖当前 `pluginapi.EngineVersion`
+- [ ] `plugins/<id>/manifest.json` 存在且 `engineRange` 覆盖当前 `backend/contracts/engine.json` 的 `engineVersion`
 - [ ] `Meta.Menus[].Component` 已出现在 `frontend/admin/src/router/page-map.tsx`（`go test ./plugins/all -run TestPluginMenuComponentsMapped`）
 - [ ] `bash scripts/check-imports.sh` 通过（插件之间没有互相 import）
 - [ ] 迁移文件名是 `NNN_name.sql`，没有 `$1`

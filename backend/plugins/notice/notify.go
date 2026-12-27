@@ -32,12 +32,7 @@ func startDispatcher(appCtx *app.Context, every time.Duration) func() {
 		every = 30 * time.Second
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	enabled := func() bool {
-		if appCtx == nil || appCtx.Plugins == nil {
-			return true
-		}
-		return appCtx.Plugins.Enabled("notice")
-	}
+	enabled := func() bool { return dispatcherEnabled(appCtx) }
 	go func() {
 		backfilled := false
 		runIfEnabled := func() {
@@ -46,11 +41,13 @@ func startDispatcher(appCtx *app.Context, every time.Duration) func() {
 			}
 			if !backfilled {
 				backfilled = true
-				if err := appCtx.Auth.BackfillLegacyNoticeNotified(ctx); err != nil {
-					logx.Errorf("notice notified_at backfill: %v", err)
+				if appCtx.Auth != nil {
+					if err := appCtx.Auth.BackfillLegacyNoticeNotified(ctx); err != nil {
+						logx.Errorf("notice notified_at backfill: %v", err)
+					}
 				}
 			}
-			runOnce(ctx, appCtx, appCtx.WS)
+			runDueOnce(ctx, appCtx, appCtx.WS)
 		}
 		// First pass soon after boot so near-due notices are not waiting a full interval.
 		runIfEnabled()
@@ -68,7 +65,24 @@ func startDispatcher(appCtx *app.Context, every time.Duration) func() {
 	return cancel
 }
 
+// dispatcherEnabled gates the due-notice dispatcher on the effective plugin
+// state. A nil runtime (tests or a misconfigured binary without a plugin
+// center) is treated as disabled: an uncompiled plugin must never deliver.
+func dispatcherEnabled(appCtx *app.Context) bool {
+	if appCtx == nil || appCtx.Plugins == nil {
+		return false
+	}
+	return appCtx.Plugins.Enabled("notice")
+}
+
+// runDueOnce is a package variable so tests can observe delivery attempts
+// without a live WebSocket hub or database.
+var runDueOnce = runOnce
+
 func runOnce(ctx context.Context, appCtx *app.Context, push pusher) {
+	if appCtx == nil || appCtx.Auth == nil {
+		return
+	}
 	delivered, err := deliverDue(ctx, appCtx.Auth, push, 50)
 	if err != nil {
 		logx.Errorf("notice due dispatcher: %v", err)

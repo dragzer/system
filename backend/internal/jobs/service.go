@@ -9,6 +9,7 @@ import (
 	"github.com/hibiken/asynq"
 
 	jobasynq "dragz-admin/backend/internal/jobs/asynq"
+	"dragz-admin/backend/internal/pluginstate"
 	"dragz-admin/backend/internal/store"
 )
 
@@ -22,6 +23,10 @@ var ErrNotInitialized = errors.New("job service is not initialized")
 // ErrJobRunning is returned when a manual run is refused because the job
 // still has an attempt row without a finished_at.
 var ErrJobRunning = errors.New("a previous run of this job has not finished")
+
+// ErrHandlerUnavailable is returned when a job's handler is not compiled into
+// this binary or its owning plugin is not enabled.
+var ErrHandlerUnavailable = errors.New("job handler is not available in this binary")
 
 type jobRepo interface {
 	JobByID(ctx context.Context, jobID uint64) (store.ScheduledJob, error)
@@ -55,8 +60,10 @@ type RuntimeStatus struct {
 
 // Service is the API process's view of the scheduler: it only enqueues work and asks for a reconcile. It never executes a job.
 type Service struct {
-	repo   jobRepo
-	client jobClient
+	repo     jobRepo
+	client   jobClient
+	registry *Registry
+	plugins  pluginstate.Runtime
 }
 
 // RunNowResult is returned immediately after enqueue; execution progress
@@ -72,10 +79,63 @@ func NewService(repo *store.AuthRepository, client *jobasynq.Client) *Service {
 	return &Service{repo: repo, client: client}
 }
 
+// SetCatalog attaches the compiled job registry and plugin runtime. It is
+// called by api.RegisterRoutes once the kernel has built the registry.
+func (s *Service) SetCatalog(registry *Registry, plugins pluginstate.Runtime) {
+	if s == nil {
+		return
+	}
+	s.registry = registry
+	s.plugins = plugins
+}
+
 // CanRun reports whether a job may execute for the given trigger type. Manual
 // triggers bypass the enabled switch so operators can run a disabled job once.
 func CanRun(job store.ScheduledJob, triggerType string) bool {
 	return job.Enabled || triggerType == "manual"
+}
+
+// HandlerAvailable reports whether handler is registered in this binary and,
+// for plugin handlers, whether its owning plugin is currently enabled.
+func (s *Service) HandlerAvailable(handler string) bool {
+	if s == nil || s.registry == nil {
+		return false
+	}
+	def, ok := s.registry.Lookup(handler)
+	if !ok {
+		return false
+	}
+	if def.PluginID != "" && s.plugins != nil && !s.plugins.Enabled(def.PluginID) {
+		return false
+	}
+	return true
+}
+
+// HandlerPluginID returns the owning plugin ID for a registered handler.
+func (s *Service) HandlerPluginID(handler string) (string, bool) {
+	if s == nil || s.registry == nil {
+		return "", false
+	}
+	def, ok := s.registry.Lookup(handler)
+	if !ok {
+		return "", false
+	}
+	return def.PluginID, true
+}
+
+// AvailableHandlers lists handler names the admin UI may offer: compiled in
+// this binary and owned by an enabled plugin (core jobs are always live).
+func (s *Service) AvailableHandlers() []string {
+	if s == nil || s.registry == nil {
+		return []string{}
+	}
+	out := make([]string, 0, len(s.registry.order))
+	for _, handler := range s.registry.order {
+		if s.HandlerAvailable(handler) {
+			out = append(out, handler)
+		}
+	}
+	return out
 }
 
 // Close releases the asynq client. A nil service is tolerated so tests can skip the scheduler.
@@ -138,6 +198,11 @@ func (s *Service) RunNow(ctx context.Context, jobID uint64) (RunNowResult, error
 	job, err := s.repo.JobByID(ctx, jobID)
 	if err != nil {
 		return RunNowResult{}, err
+	}
+	// Even a disabled job may be run manually, but only when this binary can
+	// execute its handler and the owning plugin is enabled.
+	if s.registry != nil && !s.HandlerAvailable(job.Handler) {
+		return RunNowResult{}, ErrHandlerUnavailable
 	}
 	// One unfinished attempt row blocks a second concurrent run. The check
 	// races with simultaneous clicks, which is accepted for an operator

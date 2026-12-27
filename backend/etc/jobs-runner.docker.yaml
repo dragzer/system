@@ -6,7 +6,7 @@ AllowDevSecrets: true
 
 Database:
   Driver: postgres
-  # Three identities, one job each — see deploy/postgres-init.sql.
+  # Three identities, one job each — see deploy/db/postgres-init.sql.
   # DataSource must NOT be a superuser or have BYPASSRLS: either one silently
   # disables row-level security, which is the whole tenant boundary.
   DataSource: postgres://dragz_app:dragz_app@postgres:5432/dragz_admin?sslmode=disable
@@ -34,11 +34,6 @@ Auth:
   RefreshCookieName: ua_refresh_token
   CookieSecure: false
   CookieDomain: ""
-
-Bootstrap:
-  AdminUsername: admin
-  # Must equal the password hashed in migrations/001_system_init.sql (Dragz123).
-  AdminPassword: Dragz123
 
 Security:
   ConfigMasterKey: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=

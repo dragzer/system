@@ -1,14 +1,25 @@
 // Command gen-api regenerates api/openapi/openapi.json from the compiled route
 // table, which is the only source of truth for the documented API. Run
 // `go run ./cmd/gen-api` after any route change and commit the result.
+//
+// For assembled edition builds (dragzer/build), pass explicit paths:
+//
+//	go run ./cmd/gen-api -out /tmp/openapi.json
+//	go run ./cmd/gen-api -edition full -golden-dir ../build/golden/openapi -update-golden
+//	go run ./cmd/gen-api -edition full -golden-dir ../build/golden/openapi
+//
+// The last form compares the generated document with the golden file and exits
+// non-zero on drift; it never writes into the system tree's api/openapi path.
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"dragz-admin/backend/internal/kernel"
@@ -17,6 +28,10 @@ import (
 
 func main() {
 	out := flag.String("o", "api/openapi/openapi.json", "output file path")
+	outExplicit := flag.String("out", "", "explicit output file path (overrides -o)")
+	goldenDir := flag.String("golden-dir", "", "build repo golden/openapi directory")
+	updateGolden := flag.Bool("update-golden", false, "with -golden-dir: write the generated document into the golden directory")
+	edition := flag.String("edition", "full", "edition name used for the golden file name (<edition>.json)")
 	flag.Parse()
 
 	registry, err := kernel.Build(all.All())
@@ -38,10 +53,42 @@ func main() {
 	if err != nil {
 		log.Fatalf("marshal: %v", err)
 	}
-	if err := os.WriteFile(*out, append(data, '\n'), 0o644); err != nil {
-		log.Fatalf("write %s: %v", *out, err)
+	data = append(data, '\n')
+
+	if dir := strings.TrimSpace(*goldenDir); dir != "" {
+		target := filepath.Join(dir, strings.TrimSpace(*edition)+".json")
+		if *updateGolden {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				log.Fatalf("mkdir %s: %v", dir, err)
+			}
+			if err := os.WriteFile(target, data, 0o644); err != nil {
+				log.Fatalf("write %s: %v", target, err)
+			}
+			fmt.Printf("gen-api: updated golden %s (%d paths)\n", target, len(doc["paths"].(map[string]any)))
+			return
+		}
+		want, err := os.ReadFile(target)
+		if err != nil {
+			log.Fatalf("read golden %s: %v (run with -update-golden in the build repo)", target, err)
+		}
+		if !bytes.Equal(want, data) {
+			log.Fatalf("openapi golden drift for edition %s: %s differs from generated output", *edition, target)
+		}
+		fmt.Printf("gen-api: %s matches golden (%d paths)\n", target, len(doc["paths"].(map[string]any)))
+		return
 	}
-	fmt.Printf("gen-api: wrote %s (%d paths)\n", *out, len(doc["paths"].(map[string]any)))
+
+	target := *out
+	if strings.TrimSpace(*outExplicit) != "" {
+		target = *outExplicit
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil && filepath.Dir(target) != "." {
+		log.Fatalf("mkdir for %s: %v", target, err)
+	}
+	if err := os.WriteFile(target, data, 0o644); err != nil {
+		log.Fatalf("write %s: %v", target, err)
+	}
+	fmt.Printf("gen-api: wrote %s (%d paths)\n", target, len(doc["paths"].(map[string]any)))
 }
 
 func buildPaths(registry *kernel.Registry) map[string]any {

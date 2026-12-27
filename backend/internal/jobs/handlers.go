@@ -28,7 +28,6 @@ var AllowedHandlers = []string{
 	"cleanup.storage_test_files",
 	"cleanup.orphan_files",
 	"cleanup.job_logs",
-	"notice.publish_due",
 }
 
 // HandlerAllowed reports whether a handler name is in the allowlist. A job row is data, so the handler name it carries must never reach arbitrary code.
@@ -136,35 +135,6 @@ func RunHandler(ctx context.Context, env HandlerEnv, job store.ScheduledJob) (st
 			result, txErr = tx.ExecContext(ctx, fmt.Sprintf(sqlQuery("RunHandlerDeleteSysScheduledJobLog"), cutoff))
 			return txErr
 		})
-	case "notice.publish_due":
-		// A draft may carry a future publish_at. Promote due drafts so the
-		// due-notify dispatcher (the notice plugin's Runner, which admin-api
-		// starts in-process every 30s) delivers them in the same cycle.
-		// published_by falls back to the author: the publish is system-triggered,
-		// but recipients still expect someone in the 发布人 column.
-		// Gate on sys_plugin.enabled and the table's existence in the same
-		// transaction: jobs-runner has no in-memory plugin registry, and
-		// promoting while disabled would mark notices published without pushing
-		// them (they would then never be re-delivered after re-enable). The
-		// to_regclass guard keeps the job harmless if the plugin drops its table.
-		var publishAllowed bool
-		err = runPlatformScope(ctx, env.DB, func(tx *store.Tx) error {
-			if queryErr := tx.QueryRowContext(ctx, sqlQuery("RunHandlerNoticePublishAllowed"), "notice").Scan(&publishAllowed); queryErr != nil {
-				return queryErr
-			}
-			if !publishAllowed {
-				return nil
-			}
-			var txErr error
-			result, txErr = tx.ExecContext(ctx, sqlQuery("RunHandlerUpdateSysNotice"))
-			return txErr
-		})
-		if err != nil {
-			return "", err
-		}
-		if !publishAllowed {
-			return "notice plugin unavailable, skipped", nil
-		}
 	default:
 		return "", errors.New("job handler is not allowlisted")
 	}

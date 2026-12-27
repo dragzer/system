@@ -6,9 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/hibiken/asynq"
+	"github.com/lib/pq"
+
+	"dragz-admin/backend/migrations"
 )
 
 type queueInspector interface {
@@ -56,6 +60,14 @@ func (r *Runner) httpMux(metricsEnabled bool) *http.ServeMux {
 			writeRunnerJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
 			return
 		}
+		if r.coreSchemaCheck != nil {
+			if err := r.coreSchemaCheck(req.Context()); err != nil {
+				writeRunnerJSON(w, http.StatusServiceUnavailable, map[string]string{
+					"status": "not_ready", "reason": "core_schema", "detail": err.Error(),
+				})
+				return
+			}
+		}
 		writeRunnerJSON(w, http.StatusOK, map[string]any{
 			"status": "ready", "schedulerLeader": r.leader.Load(), "timezone": r.location.String(),
 		})
@@ -71,6 +83,49 @@ func (r *Runner) httpMux(metricsEnabled bool) *http.ServeMux {
 		_, _ = r.writeQueueMetrics(w, req.Context())
 	})
 	return mux
+}
+
+// checkCoreSchema reports whether every core migration embedded in this binary
+// is recorded in schema_migration. jobs-runner does not run DDL; readiness must
+// stay false until admin-api has applied the schema this binary expects.
+func (r *Runner) checkCoreSchema(ctx context.Context) error {
+	files, err := migrations.List()
+	if err != nil {
+		return err
+	}
+	versions := make([]string, 0, len(files))
+	for _, file := range files {
+		versions = append(versions, file.Version)
+	}
+	if len(versions) == 0 {
+		return nil
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT version FROM schema_migration WHERE version = ANY($1)`, pq.Array(versions))
+	if err != nil {
+		return fmt.Errorf("read schema_migration: %w", err)
+	}
+	defer rows.Close()
+	applied := make(map[string]bool, len(versions))
+	for rows.Next() {
+		var version string
+		if err := rows.Scan(&version); err != nil {
+			return err
+		}
+		applied[version] = true
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	var missing []string
+	for _, version := range versions {
+		if !applied[version] {
+			missing = append(missing, version)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("core migrations not applied: %s", strings.Join(missing, ", "))
+	}
+	return nil
 }
 
 func writeRunnerJSON(w http.ResponseWriter, status int, value any) {

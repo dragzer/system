@@ -79,7 +79,7 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 
 :::caution 注意 `local.yaml` 与 Compose 初始化库名不一致！
 `docker-compose.yml` 和 `docker-compose.infra.yml` 里 `POSTGRES_DB` 是 **`dragz_admin`**，而 `admin-api.local.yaml` 里的 DSN 默认指向 **`dragz_clean_local`**！直接用 `infra.sh` 起容器再 `go run -f etc/admin-api.local.yaml` 时，需要：
-1. 在 `postgres` 容器里手动 `CREATE DATABASE dragz_clean_local` 并执行 `deploy/postgres-init.sql` 对该库授权，或
+1. 在 `postgres` 容器里手动 `CREATE DATABASE dragz_clean_local` 并执行 `deploy/db/postgres-init.sql` 对该库授权，或
 2. 把 `etc/admin-api.local.yaml`（不提交个人修改，或复制一份个人 yaml）里的 DSN 数据库名改为 `dragz_admin`，并确保本机 5432 连的是这套容器而不是另一个本地原生 Postgres。
 :::
 
@@ -95,7 +95,7 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 
 ```bash
 docker compose --project-directory deploy -f deploy/compose/docker-compose.infra.yml \
-  exec -T postgres psql -U dragz_admin -d dragz_admin < deploy/postgres-init.sql
+  exec -T postgres psql -U dragz_admin -d dragz_admin < deploy/db/postgres-init.sql
 ```
 
 若超级用户密码不是默认的，把命令里的用户名替换为实际 `POSTGRES_USER`。

@@ -26,7 +26,7 @@ func TestValidatePlanMenusGrandfathersPreservedDisabledMenu(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	// Existence check covers both the preserved disabled menu and the new one.
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id FROM sys_menu
-WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL`)).
+WHERE id = ANY($1::bigint[]) AND (deleted_at IS NULL OR plugin_id <> '')`)).
 		WithArgs(pq.Array([]uint64{7, 9})).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uint64(7)).AddRow(uint64(9)))
 	mock.ExpectQuery(`WITH RECURSIVE platform_tree`).
@@ -72,7 +72,7 @@ func TestValidatePlanMenusRefusesNewDisabledMenu(t *testing.T) {
 		WithArgs("false").
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id FROM sys_menu
-WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL`)).
+WHERE id = ANY($1::bigint[]) AND (deleted_at IS NULL OR plugin_id <> '')`)).
 		WithArgs(pq.Array([]uint64{9})).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uint64(9)))
 	mock.ExpectQuery(`WITH RECURSIVE platform_tree`).
@@ -118,7 +118,7 @@ func TestValidatePlanMenusDropsRetiredPreservedMenu(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	// 7 is the retired preserved row; only 9 still exists.
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id FROM sys_menu
-WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL`)).
+WHERE id = ANY($1::bigint[]) AND (deleted_at IS NULL OR plugin_id <> '')`)).
 		WithArgs(pq.Array([]uint64{7, 9})).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uint64(9)))
 	mock.ExpectQuery(`WITH RECURSIVE platform_tree`).
@@ -164,7 +164,7 @@ func TestValidatePlanMenusRefusesUnknownNewMenu(t *testing.T) {
 		WithArgs("false").
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(regexp.QuoteMeta(`SELECT id FROM sys_menu
-WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL`)).
+WHERE id = ANY($1::bigint[]) AND (deleted_at IS NULL OR plugin_id <> '')`)).
 		WithArgs(pq.Array([]uint64{8})).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectRollback()

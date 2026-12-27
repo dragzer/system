@@ -84,5 +84,5 @@ if [ "$API_ONLY" != "1" ]; then
   ok "admin web  -> http://127.0.0.1:$WEB_PORT"
 fi
 ok "admin api  -> http://127.0.0.1:$API_PORT/api/health"
-note "login: admin / Dragz123  (password seeded by 001_system_init.sql, change on first login)"
+note "login: admin / DragzDev2026!  (compose dev password; the public default Dragz123 is rotated on startup and a password change is forced)"
 note "logs: bash deploy/scripts/logs.sh   stop: bash deploy/scripts/down.sh"

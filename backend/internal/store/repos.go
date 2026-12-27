@@ -132,6 +132,9 @@ type PluginStore interface {
 	// retires the ones a plugin stopped declaring. Ids are allocated by the
 	// sequence, never written by a plugin.
 	SyncPluginMenus(ctx context.Context, pluginIDs []string, nodes []menuperm.MenuNode) error
+	// ConvergePluginMenus hides menus of plugins not compiled into this binary
+	// (and adopts legacy core-seeded rows) without pruning plan bindings.
+	ConvergePluginMenus(ctx context.Context, compiled []string, legacy map[string]string) error
 }
 
 // Ensure AuthRepository satisfies the expanded store interfaces.

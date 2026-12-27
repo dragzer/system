@@ -61,7 +61,7 @@ cp deploy/.env.prod.example deploy/.env.prod
 - `ALIDNS_ACCESS_KEY_ID` / `ALIDNS_ACCESS_KEY_SECRET`：用于 cert-manager DNS-01 签发证书的阿里云 RAM 凭据（需目标域名的 DNS 管理权限）。
 
 :::warning 关于生产改密与 SQL 初始密码
-`deploy/postgres-init.sql` 在空卷首次执行时会创建开发默认密码（`dragz_app` 等）的角色，`deploy-app.sh` 每次部署也会用 `docker exec -i dragz-postgres psql ... < deploy/postgres-init.sql` 幂等重跑该脚本（重跑不会改已有角色密码，但脚本 `ALTER ROLE` 属性部分会重设）。首次初始化后、应用启动前，务必手动把数据库里三个业务角色的密码改成 `.env.prod` 里的值：
+`deploy/db/postgres-init.sql` 在空卷首次执行时会创建开发默认密码（`dragz_app` 等）的角色，`deploy-app.sh` 每次部署也会用 `docker exec -i dragz-postgres psql ... < deploy/db/postgres-init.sql` 幂等重跑该脚本（重跑不会改已有角色密码，但脚本 `ALTER ROLE` 属性部分会重设）。首次初始化后、应用启动前，务必手动把数据库里三个业务角色的密码改成 `.env.prod` 里的值：
 
 ```bash
 docker exec -i dragz-postgres psql -U "$PG_USER" -d "$PG_DATABASE" <<'SQL'
@@ -120,7 +120,7 @@ bash deploy/k3s/deploy.sh \
 
 1. 严格校验 `.env.prod` 中的密钥（上文 `require_secret` 表）。
 2. 启动宿主机 `docker-compose.prod-infra.yml`（Postgres + Redis，`/data/dragz/pg` 与 `/data/dragz/redis` 绑定目录持久化，配置 json-file 日志单文件 20MB、保留 5 个）。
-3. 幂等执行 `deploy/postgres-init.sql` 确保 RLS 角色存在。
+3. 幂等执行 `deploy/db/postgres-init.sql` 确保 RLS 角色存在。
 4. `kubectl apply` `namespace.yaml`；生成/更新 ConfigMap `dragz-config`、Secret `dragz-app-secrets`（自动拼好 `ADMIN_DB_DSN`/`ADMIN_MIGRATE_DSN`/`ADMIN_PLATFORM_DSN` 与 `JOBS_*` 三个 DSN，host 指向 `dragz-postgres.dragz-prod.svc.cluster.local`）、拉镜像 Secret `hub-registry`；若配置了 AliDNS Key 则生成 `alidns-secret`。
 5. 用节点内网 IP 替换 `external-db.yaml.tpl` 里的 `__NODE_IP__` 后 apply（无 selector Service `dragz-postgres`/`dragz-redis` 指向节点内网 IP 的 Endpoints）。
 6. apply `tls.yaml`（`letsencrypt-prod` ClusterIssuer + `dragz-tls` Certificate）。

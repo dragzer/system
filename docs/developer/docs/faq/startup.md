@@ -70,7 +70,7 @@ WHERE p.code = 'operations' AND p.deleted_at IS NULL
      MigrateDataSource: postgres://dragz_migrate:...@127.0.0.1:5432/dragz_admin?sslmode=disable
      PlatformDataSource: postgres://dragz_platform:...@127.0.0.1:5432/dragz_admin?sslmode=disable
    ```
-2. 如果数据库角色还不存在（老卷升级），用初始化超级用户执行 `deploy/postgres-init.sql` 创建角色、移交表所有权并授权（生产执行后记得改默认密码）。详见 [权限与租户表结构](/database/tables-core)。
+2. 如果数据库角色还不存在（老卷升级），用初始化超级用户执行 `deploy/db/postgres-init.sql` 创建角色、移交表所有权并授权（生产执行后记得改默认密码）。详见 [权限与租户表结构](/database/tables-core)。
 
 ## 4. 启动报 `database application role ... is a superuser or has BYPASSRLS`
 

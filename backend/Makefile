@@ -19,7 +19,7 @@ test-race:
 # 租户隔离验收：一次性容器 + 三角色 + 全量迁移，用普通应用角色跑两条隔离测试。
 # 需要 Docker；这是唯一能真正验证 RLS 谓词的入口（超级用户会绕过 RLS）。
 verify-rls:
-	bash ../deploy/scripts/verify-rls.sh
+	bash scripts/verify-rls.sh
 
 # 从插件注册表重新生成 openapi 文档（注册表是唯一真源）
 gen-api:

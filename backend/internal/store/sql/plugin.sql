@@ -700,33 +700,11 @@ END $$
 -- existing databases stop scheduling a handler that is no longer allowlisted.
 DELETE FROM sys_scheduled_job WHERE handler = 'notice.notify_due'
 
--- name: NewPluginRepositoryInsertSysScheduledJob2
-INSERT INTO sys_scheduled_job
-  (name, handler, cron_expression, payload, timeout_seconds, max_retries, enabled, next_run_at)
-SELECT
-  '自动发布到期公告', 'notice.publish_due',
-  '* * * * *', '{}'::jsonb, 60, 1, TRUE, NOW() + INTERVAL '1 minute'
-WHERE NOT EXISTS (
-  SELECT 1 FROM sys_scheduled_job
-  WHERE handler = 'notice.publish_due' AND deleted_at IS NULL
-)
-
 -- name: DeleteRetiredTenantPurgeJob
 -- 清理到期租户 (tenant.purge_due) was retired together with its handler.
 -- Delete the row on boot so existing databases stop scheduling a handler
 -- that is no longer allowlisted.
 DELETE FROM sys_scheduled_job WHERE handler = 'tenant.purge_due'
-
--- name: NewPluginRepositoryInsertSysScheduledJob6
-INSERT INTO sys_scheduled_job
-  (name, handler, cron_expression, payload, timeout_seconds, max_retries, enabled, next_run_at)
-SELECT
-  '清理任务执行日志', 'cleanup.job_logs',
-  '40 3 * * *', '{"retentionDays": 30}'::jsonb, 120, 1, TRUE, NOW() + INTERVAL '1 day'
-WHERE NOT EXISTS (
-  SELECT 1 FROM sys_scheduled_job
-  WHERE handler = 'cleanup.job_logs' AND deleted_at IS NULL
-)
 
 -- name: NewPluginRepositoryCreateAppCurrentTenantId
 CREATE OR REPLACE FUNCTION app_current_tenant_id()
@@ -1484,20 +1462,6 @@ WHERE NOT EXISTS (
 DELETE FROM sys_config WHERE config_key IN (
   'mail.smtp.enabled', 'mail.smtp.from', 'mail.smtp.fromName', 'mail.invite.baseUrl'
 )
-
--- name: NewPluginRepositoryInsertSysConfig5
-INSERT INTO sys_config
-  (config_group, config_key, name, value_type, config_value, default_value, remark)
-SELECT
-  'notice', 'notice.revokeWindowMinutes', 'config.label.notice_revokeWindowMinutes', 'number',
-  '5', '5', 'config.desc.notice_revokeWindowMinutes'
-WHERE NOT EXISTS (
-  SELECT 1 FROM sys_config WHERE config_key = 'notice.revokeWindowMinutes'
-)
-
--- name: NewPluginRepositoryUpdateSysConfig4
-UPDATE sys_config SET tenant_overridable = TRUE
-WHERE config_key = 'notice.revokeWindowMinutes' AND tenant_overridable = FALSE
 
 -- name: NewPluginRepositoryCreateUkDepartmentTenantId
 CREATE UNIQUE INDEX IF NOT EXISTS uk_department_tenant_id ON sys_department (tenant_id, id)

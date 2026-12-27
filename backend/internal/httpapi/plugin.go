@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -103,6 +104,7 @@ func installPluginHandler(ctx *app.Context) http.HandlerFunc {
 		err := ctx.Plugins.Install(r.Context(), pluginID)
 		switch {
 		case err == nil:
+			requestJobReconcile(ctx, r.Context())
 			ok(w, r, map[string]bool{"success": true})
 		case errors.Is(err, pluginstate.ErrNotFound):
 			fail(w, r, http.StatusNotFound, apierrors.CodeNotFound, "errors.plugin.not_found")
@@ -164,6 +166,7 @@ func uninstallPluginHandler(ctx *app.Context) http.HandlerFunc {
 			if reloadErr := ctx.ReloadAuthorization(r.Context()); reloadErr != nil {
 				logx.WithContext(r.Context()).Errorf("reload authorization after uninstalling plugin %q: %v", pluginID, reloadErr)
 			}
+			requestJobReconcile(ctx, r.Context())
 			ok(w, r, map[string]bool{"success": true})
 		case errors.Is(err, pluginstate.ErrNotFound):
 			fail(w, r, http.StatusNotFound, apierrors.CodeNotFound, "errors.plugin.not_found")
@@ -220,6 +223,9 @@ func updatePluginStatusHandler(ctx *app.Context) http.HandlerFunc {
 			if reloadErr := ctx.ReloadAuthorization(r.Context()); reloadErr != nil {
 				logx.WithContext(r.Context()).Errorf("reload authorization after toggling plugin %q: %v", pluginID, reloadErr)
 			}
+			// A plugin toggle changes which job handlers are live; bump the
+			// scheduler epoch so jobs-runner re-filters within its 2s tick.
+			requestJobReconcile(ctx, r.Context())
 			ok(w, r, map[string]bool{"success": true})
 		case errors.Is(err, pluginstate.ErrNotFound):
 			fail(w, r, http.StatusNotFound, apierrors.CodeNotFound, "errors.plugin.not_found")
@@ -238,5 +244,16 @@ func updatePluginStatusHandler(ctx *app.Context) http.HandlerFunc {
 			logx.WithContext(r.Context()).Errorf("toggle plugin %q: %v", pluginID, err)
 			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.internal")
 		}
+	}
+}
+
+// requestJobReconcile is best-effort: the plugin change already committed and
+// jobs-runner's 60s full reconcile corrects a missed signal.
+func requestJobReconcile(ctx *app.Context, rctx context.Context) {
+	if ctx == nil || ctx.Jobs == nil {
+		return
+	}
+	if err := ctx.Jobs.RequestReconcile(rctx); err != nil {
+		logx.WithContext(rctx).Errorf("request job reconcile after plugin change: %v", err)
 	}
 }

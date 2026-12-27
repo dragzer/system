@@ -12,6 +12,7 @@ import (
 
 	"dragz-admin/backend/internal/app"
 	"dragz-admin/backend/internal/httpapi"
+	"dragz-admin/backend/internal/jobs"
 	"dragz-admin/backend/internal/kernel"
 	"dragz-admin/backend/internal/pkg/ctxkey"
 	"dragz-admin/backend/internal/plugin"
@@ -30,6 +31,8 @@ import (
 func RegisterRoutes(server *rest.Server, ctx *app.Context) {
 	registry, err := kernel.Build(all.All())
 	logx.Must(err)
+	jobRegistry, err := kernel.BuildJobRegistry(registry.Plugins(), jobs.CoreDefinitions())
+	logx.Must(err)
 
 	schemaDB := ctx.SchemaDB
 	if schemaDB == nil {
@@ -42,6 +45,38 @@ func RegisterRoutes(server *rest.Server, ctx *app.Context) {
 		registry.Routes(),
 	)
 	logx.Must(err)
+	// The API's job catalog comes from the same registry jobs-runner builds:
+	// the handler picker, RunNow validation and list availability all read it.
+	ctx.Jobs.SetCatalog(jobRegistry, plugins)
+	// The initial administrator is reconciled after core migrations (which
+	// create sys_user) and while RunStartup holds the migration lock.
+	plugins.SetBootstrapAdmin(ctx.EnsureBootstrapAdmin)
+	plugins.SetJobSeeder(func(seedCtx context.Context, enabledPlugins []string) error {
+		enabled := make(map[string]bool, len(enabledPlugins))
+		for _, id := range enabledPlugins {
+			enabled[id] = true
+		}
+		seeds := make([]store.ScheduledJobSeed, 0, len(jobRegistry.Handlers()))
+		for _, def := range jobRegistry.Definitions() {
+			if def.PluginID != "" && !enabled[def.PluginID] {
+				continue
+			}
+			name := def.NameZH
+			if name == "" {
+				name = def.NameEN
+			}
+			if name == "" {
+				name = def.Handler
+			}
+			seeds = append(seeds, store.ScheduledJobSeed{
+				Handler: def.Handler, PluginID: def.PluginID, Name: name,
+				CronExpression: def.Cron, Payload: def.Payload,
+				TimeoutSeconds: def.TimeoutSeconds, MaxRetries: def.MaxRetries,
+				EnabledByDefault: def.EnabledByDefault,
+			})
+		}
+		return store.NewPluginRepository(schemaDB).SyncScheduledJobSeeds(seedCtx, seeds)
+	})
 	// Plugin bootstrap seeds menu grants for the built-in default tenant. A
 	// non-zero tenant is explicit: app_fill_tenant_id no longer defaults to 1.
 	startupCtx := ctxkey.WithTenantID(ctxkey.WithRLSBypass(context.Background(), true), 1)

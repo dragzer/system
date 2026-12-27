@@ -258,6 +258,7 @@
   "errors.job_update_conflict": "任务不存在、编码重复或保存失败",
   "errors.job_not_found": "任务不存在",
   "errors.job_run_failed": "任务执行失败",
+  "errors.job_handler_unavailable": "该任务处理器在当前版本未编译或所属插件未启用",
   "errors.job_runner_unavailable": "任务运行器未启动，请先启动 jobs-runner",
   "errors.job_running": "任务上一次执行尚未结束，请稍后再试",
   "errors.job_logs_failed": "任务执行日志加载失败",

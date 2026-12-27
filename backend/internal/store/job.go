@@ -14,24 +14,31 @@ import (
 // ScheduledJob is one sys_scheduled_job row. The database stays the source of truth for the admin UI; jobs-runner mirrors it into asynq.
 // Jobs are a platform catalog: there is no tenant_id.
 type ScheduledJob struct {
-	ID             uint64          `json:"id"`
-	Name           string          `json:"name"`
-	Handler        string          `json:"handler"`
-	CronExpression string          `json:"cronExpression"`
-	Payload        json.RawMessage `json:"payload"`
-	TimeoutSeconds int             `json:"timeoutSeconds"`
-	MaxRetries     int             `json:"maxRetries"`
-	Enabled        bool            `json:"enabled"`
-	LastRunAt      *time.Time      `json:"lastRunAt"`
-	NextRunAt      *time.Time      `json:"nextRunAt"`
-	CreatedAt      time.Time       `json:"createdAt"`
-	UpdatedAt      time.Time       `json:"updatedAt"`
+	ID       uint64 `json:"id"`
+	Name     string `json:"name"`
+	Handler  string `json:"handler"`
+	PluginID string `json:"pluginId"`
+	// HandlerAvailable is computed by the API from the compiled job registry
+	// and the plugin runtime; it is never stored. False means the current
+	// binary does not provide this handler (or its plugin is not enabled), so
+	// the row is kept but neither scheduled nor manually runnable.
+	HandlerAvailable bool            `json:"handlerAvailable"`
+	CronExpression   string          `json:"cronExpression"`
+	Payload          json.RawMessage `json:"payload"`
+	TimeoutSeconds   int             `json:"timeoutSeconds"`
+	MaxRetries       int             `json:"maxRetries"`
+	Enabled          bool            `json:"enabled"`
+	LastRunAt        *time.Time      `json:"lastRunAt"`
+	NextRunAt        *time.Time      `json:"nextRunAt"`
+	CreatedAt        time.Time       `json:"createdAt"`
+	UpdatedAt        time.Time       `json:"updatedAt"`
 }
 
 // SaveJobInput is the payload shared by create and update.
 type SaveJobInput struct {
 	Name           string
 	Handler        string
+	PluginID       string
 	CronExpression string
 	Payload        json.RawMessage
 	TimeoutSeconds int
@@ -64,7 +71,7 @@ type JobLogFilter struct {
 
 func mapJobFromList(row sqlcstore.ListJobsRow) ScheduledJob {
 	return ScheduledJob{
-		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler,
+		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler, PluginID: row.PluginID,
 		CronExpression: row.CronExpression, Payload: rawFromNull(row.Payload),
 		TimeoutSeconds: int(row.TimeoutSeconds), MaxRetries: int(row.MaxRetries),
 		Enabled: row.Enabled, LastRunAt: nullTimePtr(row.LastRunAt), NextRunAt: nullTimePtr(row.NextRunAt),
@@ -74,7 +81,7 @@ func mapJobFromList(row sqlcstore.ListJobsRow) ScheduledJob {
 
 func mapJobFromEnabled(row sqlcstore.ListEnabledJobsRow) ScheduledJob {
 	return ScheduledJob{
-		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler,
+		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler, PluginID: row.PluginID,
 		CronExpression: row.CronExpression, Payload: rawFromNull(row.Payload),
 		TimeoutSeconds: int(row.TimeoutSeconds), MaxRetries: int(row.MaxRetries),
 		Enabled: row.Enabled, LastRunAt: nullTimePtr(row.LastRunAt), NextRunAt: nullTimePtr(row.NextRunAt),
@@ -84,7 +91,7 @@ func mapJobFromEnabled(row sqlcstore.ListEnabledJobsRow) ScheduledJob {
 
 func mapJobFromGet(row sqlcstore.GetJobByIDRow) ScheduledJob {
 	return ScheduledJob{
-		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler,
+		ID: uint64(row.ID), Name: row.Name, Handler: row.Handler, PluginID: row.PluginID,
 		CronExpression: row.CronExpression, Payload: rawFromNull(row.Payload),
 		TimeoutSeconds: int(row.TimeoutSeconds), MaxRetries: int(row.MaxRetries),
 		Enabled: row.Enabled, LastRunAt: nullTimePtr(row.LastRunAt), NextRunAt: nullTimePtr(row.NextRunAt),
@@ -142,7 +149,7 @@ func jobPayload(value json.RawMessage) pqtype.NullRawMessage {
 // CreateJob inserts a scheduled job.
 func (r *AuthRepository) CreateJob(ctx context.Context, input SaveJobInput) (uint64, error) {
 	id, err := r.queries.CreateJob(ctx, sqlcstore.CreateJobParams{
-		Name: input.Name, Handler: input.Handler, CronExpression: input.CronExpression,
+		Name: input.Name, Handler: input.Handler, PluginID: input.PluginID, CronExpression: input.CronExpression,
 		Payload: jobPayload(input.Payload), TimeoutSeconds: int32(input.TimeoutSeconds),
 		MaxRetries: int32(input.MaxRetries), Enabled: input.Enabled, NextRunAt: nullTimeFromPtr(input.NextRunAt),
 		CreatedBy: actorID(ctx),
@@ -153,7 +160,7 @@ func (r *AuthRepository) CreateJob(ctx context.Context, input SaveJobInput) (uin
 // UpdateJob rewrites a scheduled job.
 func (r *AuthRepository) UpdateJob(ctx context.Context, jobID uint64, input SaveJobInput) error {
 	affected, err := r.queries.UpdateJob(ctx, sqlcstore.UpdateJobParams{
-		Name: input.Name, Handler: input.Handler, CronExpression: input.CronExpression,
+		Name: input.Name, Handler: input.Handler, PluginID: input.PluginID, CronExpression: input.CronExpression,
 		Payload: jobPayload(input.Payload), TimeoutSeconds: int32(input.TimeoutSeconds),
 		MaxRetries: int32(input.MaxRetries), Enabled: input.Enabled,
 		NextRunAt: nullTimeFromPtr(input.NextRunAt), ID: int64(jobID), UpdatedBy: actorID(ctx),

@@ -258,6 +258,7 @@
   "errors.job_update_conflict": "Job not found, code duplicated, or save failed",
   "errors.job_not_found": "Job not found",
   "errors.job_run_failed": "Job execution failed",
+  "errors.job_handler_unavailable": "This job handler is not compiled into this build or its plugin is disabled",
   "errors.job_runner_unavailable": "Job runner is not running; start jobs-runner first",
   "errors.job_running": "A previous run of this job is still in progress; try again later",
   "errors.job_logs_failed": "Failed to load job logs",

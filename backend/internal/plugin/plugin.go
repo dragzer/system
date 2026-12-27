@@ -10,6 +10,7 @@ import (
 	"regexp"
 
 	"dragz-admin/backend/internal/app"
+	"dragz-admin/backend/internal/jobs"
 )
 
 var idPattern = regexp.MustCompile(`^[a-z][a-z0-9]{2,15}$`)
@@ -220,6 +221,14 @@ type Migrator interface {
 // app.Context.Defer (nil means nothing to stop).
 type Runner interface {
 	Start(ctx *app.Context) func()
+}
+
+// Jobber is the optional capability for plugins that declare scheduled jobs.
+// Definitions are plain values in internal/jobs; the kernel fills PluginID
+// from Meta.ID and validates handler prefixes, cron and bounds. jobs-runner
+// and admin-api share the same registry built from this interface.
+type Jobber interface {
+	Jobs() []jobs.JobDefinition
 }
 
 // Hooks carries the middleware implementations the kernel wires into the two

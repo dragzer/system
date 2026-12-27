@@ -380,7 +380,7 @@ function MemberAccountsConsole() {
         onClose={() => setPreviewFile(null)}
       />
       <UserDetailDrawer
-        detail={detail}
+        detail={detail as unknown as ResourceRecord | null}
         loading={detailLoading}
         open={detail !== null}
         onClose={closeDetail}

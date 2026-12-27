@@ -108,7 +108,7 @@ jobs:
       # role, plain application role — applies every migration to an empty
       # database and runs the isolation tests as the application role.
       - name: Verify row-level security
-        run: bash deploy/scripts/verify-rls.sh
+        run: bash backend/scripts/verify-rls.sh
 
   frontend:
     name: Frontend (admin)

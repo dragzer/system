@@ -58,7 +58,7 @@ func setupMemberPG(t *testing.T) (*app.Context, func()) {
 	t.Cleanup(cancel)
 	// A disposable server (CI service container, fresh cluster) only has the
 	// bootstrap superuser; the three runtime identities come from
-	// deploy/postgres-init.sql. Create any missing role here so the suite is
+	// deploy/db/postgres-init.sql. Create any missing role here so the suite is
 	// self-contained. Existing roles are left untouched.
 	if _, err := admin.ExecContext(ctx, `
 DO $$
@@ -87,7 +87,7 @@ $$;`); err != nil {
 	}
 	t.Cleanup(cleanup)
 
-	// Mirror deploy/postgres-init.sql for this disposable database: hand the
+	// Mirror deploy/db/postgres-init.sql for this disposable database: hand the
 	// public schema to dragz_migrate and pre-grant runtime privileges so
 	// objects created by migrations are reachable by dragz_app/platform.
 	ownerDB, err := store.OpenPostgres(withIdentity(adminUser, password, pgTestDB))

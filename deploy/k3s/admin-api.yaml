@@ -38,7 +38,7 @@ spec:
               mountPath: /app/data/uploads
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /api/ready
               port: 5280
             initialDelaySeconds: 5
             periodSeconds: 10

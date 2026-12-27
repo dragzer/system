@@ -5,7 +5,6 @@ import {
   type ResourceRecord,
   type UserSocialBinding,
 } from "@/api/system";
-import type { MemberAccountDetail } from "@/api/member";
 import { RecordDetailDrawer } from "@/components/RecordDetailDrawer";
 import { UserAvatarCell } from "@/components/UserAvatar";
 import { formatDateTime } from "@/utils/format-time";
@@ -21,7 +20,7 @@ export function UserDetailDrawer({
   open,
   onClose,
 }: {
-  detail: ResourceRecord | MemberAccountDetail | null;
+  detail: ResourceRecord | null;
   genderNumberLabelMap?: Record<number, string>;
   loading: boolean;
   open: boolean;

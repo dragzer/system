@@ -29,7 +29,10 @@ func listJobsHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.job_list_failed")
 			return
 		}
-		ok(w, r, map[string]any{"items": items, "handlers": jobs.AllowedHandlers})
+		for i := range items {
+			items[i].HandlerAvailable = ctx.Jobs.HandlerAvailable(items[i].Handler)
+		}
+		ok(w, r, map[string]any{"items": items, "handlers": ctx.Jobs.AvailableHandlers()})
 	}
 }
 
@@ -45,7 +48,7 @@ func createJobHandler(ctx *app.Context) http.HandlerFunc {
 		if !decode(w, r, &req) {
 			return
 		}
-		input, valid := validateJob(w, r, req, ctx.Config.SchedulerLocation)
+		input, valid := validateJob(w, r, ctx, req, ctx.Config.SchedulerLocation)
 		if !valid {
 			return
 		}
@@ -70,7 +73,7 @@ func updateJobHandler(ctx *app.Context) http.HandlerFunc {
 		if !decode(w, r, &req) {
 			return
 		}
-		input, valid := validateJob(w, r, req, ctx.Config.SchedulerLocation)
+		input, valid := validateJob(w, r, ctx, req, ctx.Config.SchedulerLocation)
 		if !valid {
 			return
 		}
@@ -114,6 +117,10 @@ func runJobHandler(ctx *app.Context) http.HandlerFunc {
 			}
 			if errors.Is(err, jobs.ErrJobRunning) {
 				fail(w, r, http.StatusConflict, 40902, "errors.job_running")
+				return
+			}
+			if errors.Is(err, jobs.ErrHandlerUnavailable) {
+				fail(w, r, http.StatusConflict, 40903, "errors.job_handler_unavailable")
 				return
 			}
 			fail(w, r, http.StatusConflict, 40901, "errors.job_run_failed")
@@ -160,12 +167,13 @@ func listJobLogsHandler(ctx *app.Context) http.HandlerFunc {
 	}
 }
 
-func validateJob(w http.ResponseWriter, r *http.Request, req saveJobRequest, location *time.Location) (store.SaveJobInput, bool) {
+func validateJob(w http.ResponseWriter, r *http.Request, ctx *app.Context, req saveJobRequest, location *time.Location) (store.SaveJobInput, bool) {
 	req.Name, req.Handler = strings.TrimSpace(req.Name), strings.TrimSpace(req.Handler)
-	if req.Name == "" || len(req.Name) > 128 || !jobs.HandlerAllowed(req.Handler) {
+	if req.Name == "" || len(req.Name) > 128 || !ctx.Jobs.HandlerAvailable(req.Handler) {
 		fail(w, r, http.StatusBadRequest, 40001, "errors.job_fields_invalid")
 		return store.SaveJobInput{}, false
 	}
+	pluginID, _ := ctx.Jobs.HandlerPluginID(req.Handler)
 	schedule, err := jobs.ParseSchedule(strings.TrimSpace(req.CronExpression))
 	if err != nil {
 		fail(w, r, http.StatusBadRequest, 40002, "errors.job_cron_invalid")
@@ -195,7 +203,7 @@ func validateJob(w http.ResponseWriter, r *http.Request, req saveJobRequest, loc
 		nextRunAt = &value
 	}
 	return store.SaveJobInput{
-		Name: req.Name, Handler: req.Handler,
+		Name: req.Name, Handler: req.Handler, PluginID: pluginID,
 		CronExpression: strings.TrimSpace(req.CronExpression), Payload: req.Payload,
 		TimeoutSeconds: req.TimeoutSeconds, MaxRetries: req.MaxRetries,
 		Enabled: req.Enabled, NextRunAt: nextRunAt,

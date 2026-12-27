@@ -153,7 +153,7 @@ func (q *Queries) CountUsersFiltered(ctx context.Context, arg CountUsersFiltered
 const createBootstrapAdmin = `-- name: CreateBootstrapAdmin :one
 INSERT INTO sys_user
   (username, password_hash, nickname, enabled, is_super_admin, must_change_password)
-VALUES ($1, $2, 'Administrator', TRUE, TRUE, FALSE)
+VALUES ($1, $2, 'Administrator', TRUE, TRUE, TRUE)
 RETURNING id
 `
 
@@ -162,6 +162,8 @@ type CreateBootstrapAdminParams struct {
 	PasswordHash string `json:"password_hash"`
 }
 
+// The bootstrap account always starts with must_change_password=TRUE: its
+// password comes from configuration and may have been exposed in a template.
 func (q *Queries) CreateBootstrapAdmin(ctx context.Context, arg CreateBootstrapAdminParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, createBootstrapAdmin, arg.Username, arg.PasswordHash)
 	var id int64
@@ -253,6 +255,34 @@ func (q *Queries) FindUserIDByMobile(ctx context.Context, mobile string) (int64,
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getBootstrapAdmin = `-- name: GetBootstrapAdmin :one
+SELECT id, username, password_hash, token_version
+FROM sys_user
+WHERE lower(username) = lower($1) AND deleted_at IS NULL
+LIMIT 1
+`
+
+type GetBootstrapAdminRow struct {
+	ID           int64  `json:"id"`
+	Username     string `json:"username"`
+	PasswordHash string `json:"password_hash"`
+	TokenVersion uint64 `json:"token_version"`
+}
+
+// The bootstrap administrator is looked up by the configured username so a
+// startup can detect that it still uses the public default password.
+func (q *Queries) GetBootstrapAdmin(ctx context.Context, username string) (GetBootstrapAdminRow, error) {
+	row := q.db.QueryRowContext(ctx, getBootstrapAdmin, username)
+	var i GetBootstrapAdminRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.PasswordHash,
+		&i.TokenVersion,
+	)
+	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
@@ -1128,6 +1158,32 @@ type ResetUserPasswordParams struct {
 
 func (q *Queries) ResetUserPassword(ctx context.Context, arg ResetUserPasswordParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, resetUserPassword, arg.PasswordHash, arg.MustChangePassword, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const rotateBootstrapAdminPassword = `-- name: RotateBootstrapAdminPassword :execrows
+UPDATE sys_user
+SET password_hash = $1, must_change_password = TRUE, password_usable = TRUE,
+  password_changed_at = NOW(), failed_login_count = 0, locked_until = NULL,
+  token_version = token_version + 1, updated_at = NOW()
+WHERE id = $2 AND password_hash = $3 AND deleted_at IS NULL
+`
+
+type RotateBootstrapAdminPasswordParams struct {
+	PasswordHash   string `json:"password_hash"`
+	ID             int64  `json:"id"`
+	PasswordHash_2 string `json:"password_hash_2"`
+}
+
+// Compare-and-swap on the stored hash: only the replica that still sees the
+// default hash rotates it, and a password the user has already changed is
+// never overwritten. token_version++ revokes every session issued under the
+// old password; must_change_password forces a change on the next login.
+func (q *Queries) RotateBootstrapAdminPassword(ctx context.Context, arg RotateBootstrapAdminPasswordParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, rotateBootstrapAdminPassword, arg.PasswordHash, arg.ID, arg.PasswordHash_2)
 	if err != nil {
 		return 0, err
 	}

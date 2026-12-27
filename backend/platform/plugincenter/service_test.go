@@ -38,6 +38,8 @@ type fakeRepo struct {
 	syncedAuditCatalog []store.AuditCatalogEntry
 	// syncedTenantSettings records every sys_config sync batch.
 	syncedTenantSettings [][]store.TenantSettingEntry
+	convergedCompiled    []string
+	convergedLegacy      map[string]string
 }
 
 func newFakeRepo() *fakeRepo {
@@ -62,6 +64,12 @@ func (f *fakeRepo) SyncPermissionMenus(_ context.Context, buttons []menuperm.But
 func (f *fakeRepo) SyncPluginMenus(_ context.Context, pluginIDs []string, nodes []menuperm.MenuNode) error {
 	f.syncedMenuPlugins = pluginIDs
 	f.syncedMenus = nodes
+	return nil
+}
+
+func (f *fakeRepo) ConvergePluginMenus(_ context.Context, compiled []string, legacy map[string]string) error {
+	f.convergedCompiled = append([]string(nil), compiled...)
+	f.convergedLegacy = legacy
 	return nil
 }
 
@@ -823,5 +831,47 @@ func TestRunStartupSyncsDeclaredAuditCatalog(t *testing.T) {
 	}
 	if found["module:system.user"] != "" || found["action:create"] != "" {
 		t.Fatalf("core audit contributions must have an empty owner: %v", found)
+	}
+}
+
+func TestReloadIgnoresUncompiledPluginRowsWithoutRewriting(t *testing.T) {
+	repo := &fakeRepo{records: map[string]store.PluginRecord{
+		"system": {ID: "system", Enabled: true, Builtin: true},
+		"notice": {ID: "notice", Enabled: true},
+	}}
+	service, err := New(repo, []plugin.Meta{{ID: "system", Builtin: true}}, nil, nil)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := service.reload(context.Background()); err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	if service.Enabled("notice") {
+		t.Fatal("a sys_plugin row for a plugin not compiled into this binary must not be enabled")
+	}
+	if !service.Enabled("system") {
+		t.Fatal("builtin system must always be enabled")
+	}
+	if !repo.records["notice"].Enabled {
+		t.Fatal("reload must not rewrite the stored enabled preference of an uncompiled plugin")
+	}
+}
+
+func TestRunStartupConvergesMenusForCompiledPluginSet(t *testing.T) {
+	repo := &fakeRepo{records: map[string]store.PluginRecord{
+		"system": {ID: "system", Enabled: true, Builtin: true},
+	}}
+	service, err := New(repo, []plugin.Meta{{ID: "system", Builtin: true}}, nil, nil)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if err := service.RunStartup(context.Background()); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+	if len(repo.convergedCompiled) != 1 || repo.convergedCompiled[0] != "system" {
+		t.Fatalf("converged compiled set = %v", repo.convergedCompiled)
+	}
+	if repo.convergedLegacy["system_notice"] != "notice" {
+		t.Fatalf("legacy compat map = %v", repo.convergedLegacy)
 	}
 }

@@ -9,7 +9,7 @@ AllowDevSecrets: true
 
 Database:
   Driver: postgres
-  # Three identities, one job each — see deploy/postgres-init.sql.
+  # Three identities, one job each — see deploy/db/postgres-init.sql.
   # DataSource must NOT be a superuser or have BYPASSRLS: either one silently
   # disables row-level security, which is the whole tenant boundary.
   DataSource: postgres://dragz_app:dragz_app@postgres:5432/dragz_admin?sslmode=disable
@@ -36,10 +36,10 @@ Auth:
 
 Bootstrap:
   AdminUsername: admin
-  # Must equal the password hashed in migrations/001_system_init.sql, which is
-  # what actually seeds the account (Dragz123). Keep in sync with
-  # jobs-runner.docker.yaml so both processes agree.
-  AdminPassword: Dragz123
+  # Development-only password. Startup rotates the public default Dragz123
+  # seeded by 001_system_init.sql to this value and forces a password change;
+  # a password the user already changed is never overwritten.
+  AdminPassword: DragzDev2026!
 
 Security:
   ConfigMasterKey: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=

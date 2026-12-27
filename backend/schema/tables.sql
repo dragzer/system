@@ -705,6 +705,7 @@ CREATE TABLE sys_scheduled_job (
   id BIGSERIAL,
   name VARCHAR(128) NOT NULL,
   handler VARCHAR(128) NOT NULL,
+  plugin_id VARCHAR(16) NOT NULL DEFAULT '',
   cron_expression VARCHAR(128) NOT NULL,
   payload JSONB NULL,
   timeout_seconds INT NOT NULL DEFAULT 60,

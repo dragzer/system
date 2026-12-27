@@ -109,6 +109,9 @@ var (
 	defaultAccessSecret  = "development-only-replace-before-production-123456"
 	defaultConfigMaster  = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 	defaultBootstrapPass = "Admin12345!"
+	// legacyDefaultBootstrapPass is the bcrypt-hashed seed in
+	// migrations/001_system_init.sql; it is public and rejected in production.
+	legacyDefaultBootstrapPass = "Dragz123"
 )
 
 // SchedulerLocation resolves the IANA timezone that cron expressions are
@@ -151,8 +154,49 @@ func (c Config) Validate() error {
 	if c.Security.ConfigMasterKey == "" || c.Security.ConfigMasterKey == defaultConfigMaster {
 		return fmt.Errorf("Security.ConfigMasterKey must be set to a non-default value (or set AllowDevSecrets: true for local dev)")
 	}
-	if c.Bootstrap.AdminPassword == defaultBootstrapPass {
-		return fmt.Errorf("Bootstrap.AdminPassword must not use the development default (or set AllowDevSecrets: true for local dev)")
+	return nil
+}
+
+// ValidateBootstrapAdmin checks the initial-administrator credentials for the
+// admin-api process. jobs-runner never bootstraps users and does not call it.
+// Production (AllowDevSecrets=false) requires a strong non-default password;
+// the public default seeded in migrations/001_system_init.sql is always
+// rejected there.
+func (c Config) ValidateBootstrapAdmin() error {
+	if c.AllowDevSecrets {
+		return nil
+	}
+	password := c.Bootstrap.AdminPassword
+	if password == "" {
+		return fmt.Errorf("Bootstrap.AdminPassword is required (or set AllowDevSecrets: true for local dev)")
+	}
+	if password == defaultBootstrapPass || password == legacyDefaultBootstrapPass {
+		return fmt.Errorf("Bootstrap.AdminPassword must not use a public development default (or set AllowDevSecrets: true for local dev)")
+	}
+	if len(password) < 12 {
+		return fmt.Errorf("Bootstrap.AdminPassword must be at least 12 characters")
+	}
+	var upper, lower, digit, symbol bool
+	for _, r := range password {
+		switch {
+		case r >= 'A' && r <= 'Z':
+			upper = true
+		case r >= 'a' && r <= 'z':
+			lower = true
+		case r >= '0' && r <= '9':
+			digit = true
+		default:
+			symbol = true
+		}
+	}
+	classes := 0
+	for _, ok := range []bool{upper, lower, digit, symbol} {
+		if ok {
+			classes++
+		}
+	}
+	if classes < 3 {
+		return fmt.Errorf("Bootstrap.AdminPassword must combine at least 3 of uppercase, lowercase, digits and symbols")
 	}
 	return nil
 }

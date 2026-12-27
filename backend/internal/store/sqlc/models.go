@@ -533,6 +533,7 @@ type SysScheduledJob struct {
 	ID             int64                 `json:"id"`
 	Name           string                `json:"name"`
 	Handler        string                `json:"handler"`
+	PluginID       string                `json:"plugin_id"`
 	CronExpression string                `json:"cron_expression"`
 	Payload        pqtype.NullRawMessage `json:"payload"`
 	TimeoutSeconds int32                 `json:"timeout_seconds"`

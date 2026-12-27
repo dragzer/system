@@ -36,7 +36,7 @@ note "cd backend && go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml"
 echo
 # The API connects as dragz_app (no BYPASSRLS) so row-level security is
 # enforced; dragz_admin is the initdb superuser and is only used to
-# administer the database. See deploy/postgres-init.sql.
+# administer the database. See deploy/db/postgres-init.sql.
 note "app:      postgres://dragz_app:dragz_app@127.0.0.1:5432/dragz_admin"
 note "migrate:  postgres://dragz_migrate:dragz_migrate@127.0.0.1:5432/dragz_admin"
 note "platform: postgres://dragz_platform:dragz_platform@127.0.0.1:5432/dragz_admin"
@@ -48,4 +48,4 @@ echo
 # the roles have to be created once by hand.
 note "existing volume without the three roles? run:"
 note "  docker compose --project-directory deploy -f deploy/compose/docker-compose.infra.yml exec -T postgres \\"
-note "    psql -U dragz_admin -d dragz_admin < deploy/postgres-init.sql"
+note "    psql -U dragz_admin -d dragz_admin < deploy/db/postgres-init.sql"

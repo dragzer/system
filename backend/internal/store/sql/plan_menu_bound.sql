@@ -101,8 +101,11 @@ WHERE r.id = rm.role_id
 SELECT menu_id FROM sys_plan_menu WHERE plan_id = $1 ORDER BY menu_id
 
 -- name: validatePlanMenusSelectSysMenu
+-- A plugin menu soft-hidden because its plugin is not compiled in the current
+-- binary keeps its sys_plan_menu binding; accept the tombstone so editing an
+-- unrelated part of the plan does not fail while the plugin is absent.
 SELECT id FROM sys_menu
-WHERE id = ANY($1::bigint[]) AND deleted_at IS NULL
+WHERE id = ANY($1::bigint[]) AND (deleted_at IS NULL OR plugin_id <> '')
 
 -- name: validatePlanMenusSelectSysMenu2
 SELECT m.id FROM sys_menu m

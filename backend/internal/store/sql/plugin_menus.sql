@@ -39,3 +39,22 @@ UPDATE sys_menu
 		     redirect = $5, icon = $6, updated_at = NOW()
 		 WHERE id = $1 AND deleted_at IS NULL
 
+
+-- name: convergePluginMenusAdoptLegacy
+UPDATE sys_menu
+SET plugin_id = $1, updated_at = NOW()
+WHERE code = $2 AND plugin_id = '' AND deleted_at IS NULL
+
+-- name: convergePluginMenusHideLegacy
+UPDATE sys_menu
+SET plugin_id = $1, deleted_at = NOW(), enabled = FALSE, updated_at = NOW()
+WHERE code = $2 AND (plugin_id = '' OR plugin_id = $1) AND deleted_at IS NULL
+
+-- name: convergePluginMenusListUncompiled
+SELECT id FROM sys_menu
+WHERE type <> 'button' AND deleted_at IS NULL
+  AND plugin_id <> '' AND NOT (plugin_id = ANY($1::text[]))
+
+-- name: convergePluginMenusHideRow
+UPDATE sys_menu SET deleted_at = NOW(), enabled = FALSE, updated_at = NOW()
+WHERE id = $1 AND deleted_at IS NULL

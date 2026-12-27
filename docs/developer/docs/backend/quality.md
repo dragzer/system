@@ -58,7 +58,7 @@ DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=dis
 
 ## 3. 独立 RLS 验证脚本（`verify-rls.sh`）
 
-位置：`deploy/scripts/verify-rls.sh`（仅 Linux/WSL2 环境运行，CI 中作为独立的 `Tenant isolation (real PostgreSQL)` job 执行）。
+位置：`backend/scripts/verify-rls.sh`（仅 Linux/WSL2 环境运行，CI 中作为独立的 `Tenant isolation (real PostgreSQL)` job 执行）。
 
 为什么普通 `go test` 不能替代它？
 
@@ -110,7 +110,7 @@ git config core.hooksPath .githooks
 | Job 名称 | 运行环境 | 核心步骤 |
 | --- | --- | --- |
 | `Backend (Go)` | `ubuntu-latest` + `postgres:16-alpine` 服务容器（自动设置 `DRAGZ_VERIFY_DSN` 指向 `dragz_verify` 库） | `gofmt` → `go vet ./...` → `go build ./...` → **`go test -race ./...`** → 三个 `scripts/check-*.sh` → `go run ./cmd/gen-api` 零漂移检查 |
-| `Tenant isolation (real PostgreSQL)` | `ubuntu-latest` | 执行 `bash deploy/scripts/verify-rls.sh` 做真实三种角色 RLS 隔离验证 |
+| `Tenant isolation (real PostgreSQL)` | `ubuntu-latest` | 执行 `bash backend/scripts/verify-rls.sh` 做真实三种角色 RLS 隔离验证 |
 | `Frontend (admin)` | `ubuntu-latest` + Node 22 + pnpm 12（`--frozen-lockfile` 严格按 lock 安装） | `typecheck` → `lint` → `check:i18n` → `test`（全量 Vitest） → `build` |
 
 ## 7. 推荐的日常提交流程
@@ -118,5 +118,5 @@ git config core.hooksPath .githooks
 1. 启用本地钩子：`git config core.hooksPath .githooks`。
 2. 后端改完先跑 `cd backend && gofmt -w . && go vet ./... && go run ./cmd/gen-api`。
 3. 改了路由/权限码时，跑 `go test ./internal/kernel ./internal/menuperm ./plugins/all` 检查三个金样/映射测试，预期内变更再更新 golden。
-4. 新建了带 `tenant_id` 的表时，本地跑 `bash deploy/scripts/verify-rls.sh` 验证 RLS 真的拦得住（别只靠本地属主账号手动 select 测试）。
+4. 新建了带 `tenant_id` 的表时，本地跑 `bash backend/scripts/verify-rls.sh` 验证 RLS 真的拦得住（别只靠本地属主账号手动 select 测试）。
 5. 提交前确认 `git status`，不要把未跟踪的临时 spec 文件、构建产物或 `.workbuddy` 临时文件混入提交。

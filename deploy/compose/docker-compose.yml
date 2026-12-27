@@ -51,7 +51,7 @@ services:
     volumes:
       - upload-data:/app/data/uploads
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:5280/api/health"]
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:5280/api/ready"]
       interval: 5s
       timeout: 3s
       retries: 30

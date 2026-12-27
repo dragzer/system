@@ -39,7 +39,7 @@ func TestEpochChangeReconcilesOnce(t *testing.T) {
 	runner := &Runner{
 		epoch:      epochs,
 		lock:       fakeScheduleLock{checkErr: errors.New("should not check")},
-		reconciler: NewReconciler(nil, nil, time.UTC, nil),
+		reconciler: NewReconciler(nil, nil, time.UTC, nil, nil, nil),
 		jobMetrics: metrics.NewJobRegistry(),
 	}
 	seen, err := runner.syncIfEpochChanged(context.Background(), 4)
@@ -94,7 +94,7 @@ func TestLeaderReconcilesWithoutRequeue(t *testing.T) {
 	runner := &Runner{
 		client:     enqueued,
 		lock:       fakeScheduleLock{},
-		reconciler: NewReconciler(nil, nil, time.UTC, nil),
+		reconciler: NewReconciler(nil, nil, time.UTC, nil, nil, nil),
 		jobMetrics: metrics.NewJobRegistry(),
 	}
 	runner.leader.Store(true)

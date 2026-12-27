@@ -24,7 +24,7 @@ WHERE user_id = $2 AND revoked_at IS NULL`
 const createBootstrapAdminSQL = `-- name: CreateBootstrapAdmin :one
 INSERT INTO sys_user
   (username, password_hash, nickname, enabled, is_super_admin, must_change_password)
-VALUES ($1, $2, 'Administrator', TRUE, TRUE, FALSE)
+VALUES ($1, $2, 'Administrator', TRUE, TRUE, TRUE)
 RETURNING id
 `
 

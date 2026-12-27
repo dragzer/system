@@ -1,19 +1,3 @@
--- name: RunHandlerNoticePublishAllowed
-SELECT COALESCE((SELECT enabled FROM sys_plugin WHERE plugin_id = $1), FALSE)
-       AND to_regclass('public.sys_notice') IS NOT NULL
-
--- name: RunHandlerUpdateSysNotice
-UPDATE sys_notice
-      SET status = 'published', published_by = created_by,
-          notified_at = NULL, updated_by = created_by
-      WHERE id IN (
-        SELECT id FROM sys_notice
-        WHERE deleted_at IS NULL AND status = 'draft'
-          AND publish_at IS NOT NULL AND publish_at <= NOW()
-        LIMIT 1000
-      )
-
-
 -- name: RunHandlerDeleteSysRefreshToken
 DELETE FROM sys_refresh_token
       WHERE id IN (

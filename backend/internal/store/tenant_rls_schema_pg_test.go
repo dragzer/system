@@ -19,7 +19,7 @@ import (
 //
 // Skipped unless both DRAGZ_VERIFY_DSN (application role, no BYPASSRLS) and
 // DRAGZ_VERIFY_PLATFORM_DSN (platform role, BYPASSRLS) are set and point at a
-// migrated, disposable database. `deploy/verify-rls.sh` builds exactly that.
+// migrated, disposable database. `backend/scripts/verify-rls.sh` builds exactly that.
 func TestTenantRLSIsolatesRealTables(t *testing.T) {
 	appDSN := os.Getenv("DRAGZ_VERIFY_DSN")
 	platformDSN := os.Getenv("DRAGZ_VERIFY_PLATFORM_DSN")

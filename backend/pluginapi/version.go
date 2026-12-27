@@ -6,10 +6,11 @@
 // the admin SPA at build time, then compiles one binary. Runtime enable/disable
 // stays in platform/plugincenter — there is no hot load.
 //
-// After assemble, plugin Go code may import only the packages listed in
-// AllowedImportPrefixes (plus the standard library and third-party modules).
-// Deep imports into internal/httpapi are forbidden (plugins/system is the
-// sole documented exception until P6).
+// The machine-readable contract lives in backend/contracts/engine.json and
+// backend/contracts/plugin-manifest.schema.json. Those files are shared with
+// the standalone dragzer-build CLI, which does not import this module. The
+// constants below are a transitional in-module mirror kept in sync by
+// contract_test.go; new code should read the contract files instead.
 package pluginapi
 
 // EngineVersion is the host plugin-engine version that pack/assemble and
@@ -21,6 +22,10 @@ const EngineVersion = "1.0.0"
 // pin a narrower range. It accepts any 1.x host.
 const DefaultEngineRange = ">=1.0.0 <2.0.0"
 
+// ManifestSchemaVersion is the highest manifest format version this host
+// understands. It corresponds to contracts/plugin-manifest.schema.json.
+const ManifestSchemaVersion = 1
+
 // AllowedImportPrefixes lists dragz-admin/backend import paths plugins are
 // expected to use after they are assembled into this module. The list is
 // documentation + assemble-time guidance; check-imports.sh still enforces
@@ -28,6 +33,13 @@ const DefaultEngineRange = ">=1.0.0 <2.0.0"
 var AllowedImportPrefixes = []string{
 	"dragz-admin/backend/internal/plugin",
 	"dragz-admin/backend/internal/app",
+	"dragz-admin/backend/internal/jobs",
+	"dragz-admin/backend/internal/store",
+	"dragz-admin/backend/internal/pluginstate",
+	"dragz-admin/backend/internal/auditlog",
+	"dragz-admin/backend/internal/pkg/ctxkey",
+	"dragz-admin/backend/internal/pkg/errors",
+	"dragz-admin/backend/migrations",
 	"dragz-admin/backend/platform/eventbus",
-	"dragz-admin/backend/pluginapi",
+	"dragz-admin/backend/platform/httpx",
 }

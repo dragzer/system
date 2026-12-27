@@ -31,6 +31,13 @@ import (
 	"dragz-admin/backend/platform/migrate"
 )
 
+// legacyPluginMenus maps core-seeded menu codes to the plugin that owns them.
+// The owner literal must match plugins/notice/plugin.go adoptLegacyMenuSQL
+// and the system_notice statements/seeds in internal/store/sql/plugin.sql.
+var legacyPluginMenus = map[string]string{
+	"system_notice": "notice",
+}
+
 const (
 	// startupLockTimeout is generous: a cold start may have to run many
 	// migrations while another replica finishes its own.
@@ -54,6 +61,16 @@ type Service struct {
 	// routes is the declared route table projected into permission buttons.
 	// It is static: the compiled binary defines it.
 	routes []menuperm.Route
+
+	// bootstrapAdmin reconciles the initial administrator after core migrations
+	// and before the server starts serving. It runs under the startup migration
+	// lock so replicas cannot race each other. Nil in tests that do not exercise
+	// administrator bootstrap.
+	bootstrapAdmin func(context.Context) error
+	// jobSeeder inserts default sys_scheduled_job rows for declared jobs of
+	// compiled plugins that are enabled (plus core jobs). It never overwrites an
+	// existing live row, so administrator edits survive restarts.
+	jobSeeder func(ctx context.Context, enabledPlugins []string) error
 
 	state atomic.Pointer[snapshot]
 }
@@ -180,6 +197,40 @@ func New(repo store.PluginStore, metas []plugin.Meta, sources []plugin.Migration
 	return service, nil
 }
 
+// SetBootstrapAdmin installs the administrator-bootstrap hook that RunStartup
+// invokes right after core migrations complete, while the migration lock is
+// still held.
+func (s *Service) SetBootstrapAdmin(fn func(context.Context) error) {
+	s.bootstrapAdmin = fn
+}
+
+// SetJobSeeder installs the declarative scheduled-job seed hook. RunStartup
+// and Enable call it with the currently enabled plugin IDs.
+func (s *Service) SetJobSeeder(fn func(ctx context.Context, enabledPlugins []string) error) {
+	s.jobSeeder = fn
+}
+
+// enabledPluginIDs lists compiled plugins that are live right now.
+func (s *Service) enabledPluginIDs() []string {
+	ids := make([]string, 0, len(s.order))
+	for _, id := range s.order {
+		if s.Enabled(id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+func (s *Service) seedJobs(ctx context.Context) error {
+	if s.jobSeeder == nil {
+		return nil
+	}
+	if err := s.jobSeeder(ctx, s.enabledPluginIDs()); err != nil {
+		return fmt.Errorf("seed declared jobs: %w", err)
+	}
+	return nil
+}
+
 // RunStartup brings the database and the runtime snapshot up to date.
 //
 // Order matters: DDL, then seeds, then the catalog, then migrations for the
@@ -201,6 +252,14 @@ func (s *Service) RunStartup(ctx context.Context) error {
 
 	if err := s.repo.Bootstrap(ctx); err != nil {
 		return err
+	}
+	// sys_user exists only after core migrations; reconcile the initial
+	// administrator here, under the same migration lock, so a multi-replica
+	// start rotates a default password exactly once.
+	if s.bootstrapAdmin != nil {
+		if err := s.bootstrapAdmin(ctx); err != nil {
+			return fmt.Errorf("bootstrap administrator: %w", err)
+		}
 	}
 	if err := s.repo.Seed(ctx); err != nil {
 		return err
@@ -272,6 +331,13 @@ func (s *Service) RunStartup(ctx context.Context) error {
 		}
 	}
 
+	// Hide menus owned by plugins not compiled into this binary and hand
+	// legacy core-seeded rows (system_notice -> notice) to their plugin owner
+	// BEFORE the declared-menu sync runs: the sync refuses a code owned by a
+	// different plugin, and adoption makes the owner match.
+	if err := s.repo.ConvergePluginMenus(ctx, s.order, legacyPluginMenus); err != nil {
+		return fmt.Errorf("converge plugin menus: %w", err)
+	}
 	// Declared menus come after the migrations (an older plugin may still seed
 	// its page from SQL) and before the buttons, which attach to the page rows
 	// this call creates.
@@ -283,7 +349,10 @@ func (s *Service) RunStartup(ctx context.Context) error {
 	if err := s.syncPermissionMenus(ctx); err != nil {
 		return err
 	}
-	return s.reload(ctx)
+	if err := s.reload(ctx); err != nil {
+		return err
+	}
+	return s.seedJobs(ctx)
 }
 
 // Enabled reports whether the plugin is live. Unknown plugins are treated as
@@ -521,7 +590,10 @@ func (s *Service) Enable(ctx context.Context, pluginID string) error {
 	if err := s.repo.SetPluginError(ctx, pluginID, ""); err != nil {
 		logx.Errorf("clear plugin %q error: %v", pluginID, err)
 	}
-	return s.reload(ctx)
+	if err := s.reload(ctx); err != nil {
+		return err
+	}
+	return s.seedJobs(ctx)
 }
 
 // Disable flips the flag off. It never runs DDL: tables and data stay exactly
@@ -759,20 +831,25 @@ func (s *Service) reload(ctx context.Context) error {
 		return fmt.Errorf("reload plugin state: %w", err)
 	}
 
+	byID := make(map[string]store.PluginRecord, len(records))
+	for _, record := range records {
+		byID[record.ID] = record
+	}
 	next := &snapshot{
-		enabled: make(map[string]bool, len(records)),
+		enabled: make(map[string]bool, len(s.metas)),
 		builtin: make(map[string]bool, len(s.metas)),
 	}
-	for _, record := range records {
-		next.enabled[record.ID] = record.Enabled
-	}
-	// The catalog is the source of truth for which plugins exist and which are
-	// builtin; builtins are unconditionally live.
+	// Effective state = compiled plugins ∩ DB rows. A historical sys_plugin
+	// row for a plugin absent from this binary is ignored without being
+	// rewritten, so switching editions (full -> core -> full) restores the
+	// administrator's preference when the plugin returns.
 	for _, meta := range s.metas {
 		next.builtin[meta.ID] = meta.Builtin
 		if meta.Builtin {
 			next.enabled[meta.ID] = true
+			continue
 		}
+		next.enabled[meta.ID] = byID[meta.ID].Enabled
 	}
 	s.state.Store(next)
 	return nil

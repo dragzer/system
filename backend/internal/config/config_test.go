@@ -27,3 +27,20 @@ func TestSchedulerLocationRejectsUnknownZone(t *testing.T) {
 		t.Fatal("expected an error for an unknown IANA zone")
 	}
 }
+
+func TestValidateBootstrapAdminRejectsPublicDefaults(t *testing.T) {
+	for _, password := range []string{"", "Dragz123", "Admin12345!", "short1A!", "alllowercaseonly"} {
+		c := Config{Bootstrap: BootstrapConf{AdminUsername: "admin", AdminPassword: password}}
+		if err := c.ValidateBootstrapAdmin(); err == nil {
+			t.Errorf("password %q: expected rejection", password)
+		}
+	}
+	strong := Config{Bootstrap: BootstrapConf{AdminUsername: "admin", AdminPassword: "Replace_With_Strong_Passw0rd"}}
+	if err := strong.ValidateBootstrapAdmin(); err != nil {
+		t.Fatalf("strong password rejected: %v", err)
+	}
+	dev := Config{AllowDevSecrets: true, Bootstrap: BootstrapConf{AdminUsername: "admin", AdminPassword: "Dragz123"}}
+	if err := dev.ValidateBootstrapAdmin(); err != nil {
+		t.Fatalf("AllowDevSecrets should skip production password rules: %v", err)
+	}
+}

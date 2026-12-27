@@ -3,4 +3,4 @@
 !backend/migrations/
 !backend/migrations/*.sql
 !deploy/
-!deploy/postgres-init.sql
+!deploy/db/postgres-init.sql

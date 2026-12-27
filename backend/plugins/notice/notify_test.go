@@ -2,12 +2,15 @@ package notice
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 
+	"dragz-admin/backend/internal/app"
 	"dragz-admin/backend/internal/pkg/ctxkey"
+	"dragz-admin/backend/internal/pluginstate"
 	"dragz-admin/backend/internal/store"
 )
 
@@ -82,5 +85,61 @@ func TestDeliverOneBroadcastsAllAudience(t *testing.T) {
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("sql expectations: %v", err)
+	}
+}
+
+type fakePluginRuntime struct {
+	enabled map[string]bool
+}
+
+func (f *fakePluginRuntime) Enabled(id string) bool { return f.enabled[id] }
+func (f *fakePluginRuntime) Builtin(string) bool    { return false }
+func (f *fakePluginRuntime) List(context.Context) ([]pluginstate.Info, error) {
+	return nil, nil
+}
+func (f *fakePluginRuntime) Install(context.Context, string) error   { return nil }
+func (f *fakePluginRuntime) Enable(context.Context, string) error    { return nil }
+func (f *fakePluginRuntime) Disable(context.Context, string) error   { return nil }
+func (f *fakePluginRuntime) Uninstall(context.Context, string) error { return nil }
+
+func TestDispatcherEnabledRequiresEffectivePlugin(t *testing.T) {
+	if dispatcherEnabled(nil) {
+		t.Fatal("nil app context must not deliver")
+	}
+	if dispatcherEnabled(&app.Context{}) {
+		t.Fatal("missing plugin runtime must not deliver")
+	}
+	runtime := &fakePluginRuntime{enabled: map[string]bool{"notice": false}}
+	if dispatcherEnabled(&app.Context{Plugins: runtime}) {
+		t.Fatal("disabled/uncompiled notice must not deliver")
+	}
+	runtime.enabled["notice"] = true
+	if !dispatcherEnabled(&app.Context{Plugins: runtime}) {
+		t.Fatal("enabled notice must deliver")
+	}
+}
+
+func TestDispatcherSkipsWhileUncompiledThenResumesWhenEnabled(t *testing.T) {
+	runtime := &fakePluginRuntime{enabled: map[string]bool{"notice": false}}
+	appCtx := &app.Context{Plugins: runtime}
+	var calls atomic.Int32
+	previous := runDueOnce
+	runDueOnce = func(context.Context, *app.Context, pusher) { calls.Add(1) }
+	defer func() { runDueOnce = previous }()
+
+	stop := startDispatcher(appCtx, 5*time.Millisecond)
+	defer stop()
+
+	time.Sleep(30 * time.Millisecond)
+	if calls.Load() != 0 {
+		t.Fatalf("uncompiled/disabled notice delivered %d times", calls.Load())
+	}
+	runtime.enabled["notice"] = true
+	deadline := time.Now().Add(time.Second)
+	for calls.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if calls.Load() == 0 {
+		t.Fatal("enabled notice did not resume delivery")
 	}
 }

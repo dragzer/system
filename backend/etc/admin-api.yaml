@@ -41,8 +41,10 @@ Auth:
 
 Bootstrap:
   AdminUsername: admin
-  # Must equal the password hashed in migrations/001_system_init.sql.
-  AdminPassword: Dragz123
+  # Development-only password. Startup rotates the public default Dragz123
+  # seeded by 001_system_init.sql to this value and forces a password change;
+  # a password the user already changed is never overwritten.
+  AdminPassword: DragzDev2026!
 
 Security:
   # Development-only key. Production must inject a unique random 32-byte key.

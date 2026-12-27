@@ -52,12 +52,16 @@ require_secret REDIS_PASSWORD
 require_secret ADMIN_AUTH_SECRET development-only-replace-before-production-123456
 require_secret CONFIG_MASTER_KEY MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
 require_secret BOOTSTRAP_ADMIN_PASSWORD Dragz123
+if [ "${BOOTSTRAP_ADMIN_PASSWORD}" = "Admin12345!" ]; then
+  echo "FATAL: BOOTSTRAP_ADMIN_PASSWORD still holds a public development default; set a real value in $ENV_FILE" >&2
+  exit 1
+fi
 
 APP_TAG="${APP_TAG:-v1.0.1}"
 NODE_IP="${DB_BIND_IP:-$(hostname -I | awk '{print $1}')}"
 PG_HOST="dragz-postgres.${NS}.svc.cluster.local"
 REDIS_HOST="dragz-redis.${NS}.svc.cluster.local"
-# RLS identities (see deploy/postgres-init.sql). The app must not
+# RLS identities (see deploy/db/postgres-init.sql). The app must not
 # connect as the superuser: superusers are exempt from row-level security.
 APP_DB_USER="${APP_DB_USER:-dragz_app}"
 APP_DB_PASSWORD="${APP_DB_PASSWORD:-dragz_app}"
@@ -77,7 +81,7 @@ echo "==> Ensuring RLS roles exist (postgres-init.sql is idempotent)"
 # the script is a no-op once the roles exist.
 if docker ps --format '{{.Names}}' | grep -q '^dragz-postgres$'; then
   docker exec -i dragz-postgres psql -U "${PG_USER}" -d "${PG_DATABASE}" \
-    -v ON_ERROR_STOP=1 < deploy/postgres-init.sql \
+    -v ON_ERROR_STOP=1 < deploy/db/postgres-init.sql \
     || echo "WARN: role bootstrap failed — check that the roles exist before relying on RLS"
 fi
 

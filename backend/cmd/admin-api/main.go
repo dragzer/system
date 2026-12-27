@@ -24,6 +24,7 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	logx.Must(c.Validate())
+	logx.Must(c.ValidateBootstrapAdmin())
 
 	appContext, err := app.NewContext(c)
 	logx.Must(err)

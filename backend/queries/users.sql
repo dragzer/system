@@ -18,10 +18,31 @@ LIMIT 1;
 SELECT COUNT(*) FROM sys_user WHERE deleted_at IS NULL;
 
 -- name: CreateBootstrapAdmin :one
+-- The bootstrap account always starts with must_change_password=TRUE: its
+-- password comes from configuration and may have been exposed in a template.
 INSERT INTO sys_user
   (username, password_hash, nickname, enabled, is_super_admin, must_change_password)
-VALUES ($1, $2, 'Administrator', TRUE, TRUE, FALSE)
+VALUES ($1, $2, 'Administrator', TRUE, TRUE, TRUE)
 RETURNING id;
+
+-- name: GetBootstrapAdmin :one
+-- The bootstrap administrator is looked up by the configured username so a
+-- startup can detect that it still uses the public default password.
+SELECT id, username, password_hash, token_version
+FROM sys_user
+WHERE lower(username) = lower(sqlc.arg(username)) AND deleted_at IS NULL
+LIMIT 1;
+
+-- name: RotateBootstrapAdminPassword :execrows
+-- Compare-and-swap on the stored hash: only the replica that still sees the
+-- default hash rotates it, and a password the user has already changed is
+-- never overwritten. token_version++ revokes every session issued under the
+-- old password; must_change_password forces a change on the next login.
+UPDATE sys_user
+SET password_hash = $1, must_change_password = TRUE, password_usable = TRUE,
+  password_changed_at = NOW(), failed_login_count = 0, locked_until = NULL,
+  token_version = token_version + 1, updated_at = NOW()
+WHERE id = $2 AND password_hash = $3 AND deleted_at IS NULL;
 
 -- name: InsertUserRole :exec
 INSERT INTO sys_user_role (user_id, role_id, created_by) VALUES ($1, $2, $3);

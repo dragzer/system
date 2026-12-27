@@ -66,7 +66,7 @@ CREATE POLICY tenant_isolation ON <table>
 - `Database.MigrateDataSource` → `ctx.SchemaDB`；
 - `Database.PlatformDataSource` → `ctx.PlatformDB`。
 
-### `deploy/postgres-init.sql` 做了什么
+### `deploy/db/postgres-init.sql` 做了什么
 
 为了让自定义镜像（`Dockerfile.postgres`）建出的库天然具备三角色：
 
@@ -153,7 +153,7 @@ CREATE POLICY tenant_isolation ON <table>
 
 ```bash
 # 在 Linux / WSL2 下执行：启动一次性 PG 容器 + 三角色 + 全量迁移，用普通应用角色跑隔离测试
-bash deploy/scripts/verify-rls.sh
+bash backend/scripts/verify-rls.sh
 # 或在 backend 目录执行 make verify-rls
 
 # 若手动对已有测试库跑集成测试，需显式设置 DSN（否则相关测试自动跳过）

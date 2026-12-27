@@ -29,6 +29,8 @@ type Reconciler struct {
 	scheduler  *asynq.Scheduler
 	location   *time.Location
 	jobMetrics *metrics.JobRegistry
+	registry   *jobs.Registry
+	plugins    PluginStatus
 	mu         sync.Mutex
 	entries    map[uint64]scheduledEntry // job id -> cron + asynq entryID
 }
@@ -36,14 +38,33 @@ type Reconciler struct {
 // NewReconciler builds a reconciler with an empty entry registry. jobMetrics
 // may be nil (tests); a failed registration is the signal that a cron stops
 // firing, so non-nil production registries should wire it in.
-func NewReconciler(repo *store.AuthRepository, scheduler *asynq.Scheduler, location *time.Location, jobMetrics *metrics.JobRegistry) *Reconciler {
+func NewReconciler(repo *store.AuthRepository, scheduler *asynq.Scheduler, location *time.Location, jobMetrics *metrics.JobRegistry, registry *jobs.Registry, plugins PluginStatus) *Reconciler {
 	return &Reconciler{
 		repo:       repo,
 		scheduler:  scheduler,
 		location:   location,
 		jobMetrics: jobMetrics,
+		registry:   registry,
+		plugins:    plugins,
 		entries:    make(map[uint64]scheduledEntry),
 	}
+}
+
+// HandlerAvailable reports whether this binary can execute handler right now:
+// the handler is in the compiled registry and, for a plugin job, its owning
+// plugin is compiled and enabled in the database.
+func (r *Reconciler) HandlerAvailable(handler string) bool {
+	if r.registry == nil {
+		return true
+	}
+	def, ok := r.registry.Lookup(handler)
+	if !ok {
+		return false
+	}
+	if def.PluginID != "" && r.plugins != nil && !r.plugins.Enabled(def.PluginID) {
+		return false
+	}
+	return true
 }
 
 // SyncAll diffs the desired set of enabled jobs against the registered entries and applies the difference: an unchanged cron is left alone, a changed cron is re-registered, and a removed or disabled job is unregistered.
@@ -60,6 +81,12 @@ func (r *Reconciler) SyncAll(ctx context.Context) error {
 
 	desired := make(map[uint64]store.ScheduledJob, len(jobs))
 	for _, job := range jobs {
+		// A row whose handler is not compiled into this binary, or whose owning
+		// plugin is disabled, stays in the database untouched but is not
+		// scheduled. Any previously registered entry is unregistered below.
+		if !r.HandlerAvailable(job.Handler) {
+			continue
+		}
 		desired[job.ID] = job
 	}
 

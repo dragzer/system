@@ -9,9 +9,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/zeromicro/go-zero/core/logx"
-	"golang.org/x/crypto/bcrypt"
-
 	"dragz-admin/backend/internal/config"
 	"dragz-admin/backend/internal/jobs"
 	jobasynq "dragz-admin/backend/internal/jobs/asynq"
@@ -82,6 +79,11 @@ type Context struct {
 
 	// closers holds the cleanups registered through Defer, run by Close.
 	closers []func()
+
+	// bootstrap is the configured initial-administrator identity. It is kept
+	// unexported so handlers cannot read the bootstrap password; startup
+	// consumes it in EnsureBootstrapAdmin after core migrations have run.
+	bootstrap config.BootstrapConf
 }
 
 // ConfigView is the slice of configuration the HTTP layer needs, kept separate so handlers never see the whole config tree.
@@ -107,7 +109,7 @@ type ConfigView struct {
 	SchedulerLocation *time.Location
 }
 
-// NewContext wires the application together: database, Redis, secret box, bootstrap administrator, job client, translator and enforcer. Authorization is deliberately not loaded here; see the comment at the end of the function.
+// NewContext wires the application together: database, Redis, secret box, job client, translator and enforcer. The bootstrap administrator is reconciled later by EnsureBootstrapAdmin from RunStartup, after core migrations. Authorization is deliberately not loaded here; see the comment at the end of the function.
 func NewContext(c config.Config) (*Context, error) {
 	db, err := store.Open(c.Database.Driver, c.Database.DataSource)
 	if err != nil {
@@ -171,19 +173,6 @@ func NewContext(c config.Config) (*Context, error) {
 	tenants := store.NewTenantRepository(db)
 	tenants.SetPlatformDB(platformDB)
 	tenants.SetBaseDomain(baseDomain)
-	// Seed credentials are a schema-owner operation: sys_user_role is a
-	// tenant table and an empty database has no request tenant yet.
-	if err := bootstrapAdmin(store.NewAuthRepository(schemaDB), c.Bootstrap); err != nil {
-		_ = db.Close()
-		if schemaDB != db {
-			_ = schemaDB.Close()
-		}
-		if platformDB != db && platformDB != schemaDB {
-			_ = platformDB.Close()
-		}
-		return nil, err
-	}
-
 	jobClient := jobasynq.NewClient(c.Redis)
 	jobService := jobs.NewService(authRepo, jobClient)
 
@@ -240,6 +229,7 @@ func NewContext(c config.Config) (*Context, error) {
 		Casbin:          enforcer,
 		Bus:             eventbus.New(),
 		WS:              hub,
+		bootstrap:       c.Bootstrap,
 	}
 	appCtx.Defer(hub.Close)
 	// Authorization is NOT loaded here. The policy query reads sys_plugin,
@@ -271,28 +261,6 @@ func tenantHostConfig(c config.TenantHostConf) (string, []string) {
 		add(host)
 	}
 	return store.NormalizeHost(c.BaseDomain), hosts
-}
-
-func bootstrapAdmin(repo *store.AuthRepository, c config.BootstrapConf) error {
-	count, err := repo.CountUsers()
-	if err != nil {
-		return fmt.Errorf("count bootstrap users: %w", err)
-	}
-	if count > 0 {
-		return nil
-	}
-	if c.AdminUsername == "" || c.AdminPassword == "" {
-		return fmt.Errorf("bootstrap admin credentials are required for an empty database")
-	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(c.AdminPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("hash bootstrap password: %w", err)
-	}
-	if err := repo.CreateBootstrapAdmin(c.AdminUsername, string(hash)); err != nil {
-		return fmt.Errorf("create bootstrap admin: %w", err)
-	}
-	logx.Infof("created bootstrap administrator %q; change its password immediately", c.AdminUsername)
-	return nil
 }
 
 // Defer registers a cleanup function that runs when the context is closed, in

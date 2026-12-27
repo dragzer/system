@@ -41,8 +41,16 @@ type Runner struct {
 	inspector   queueInspector
 	httpMetrics *metrics.Registry
 	jobMetrics  *metrics.JobRegistry
+	registry    *jobs.Registry
+	plugins     PluginStatus
+	loadPlugins func(context.Context) error
 	running     atomic.Bool
 	leader      atomic.Bool
+
+	// coreSchemaCheck verifies every core migration embedded in this binary is
+	// recorded in schema_migration. jobs-runner never applies DDL itself, so a
+	// missing migration means admin-api has not finished bootstrapping.
+	coreSchemaCheck func(context.Context) error
 }
 
 // taskEnqueuer is the subset of *asynq.Client the runner uses to requeue sync work.
@@ -63,7 +71,7 @@ func defaultQueues() map[string]int {
 }
 
 // NewRunner builds the server, the scheduler and the handler mux. Configuration defaults are applied here so an empty asynq block still yields a working runner.
-func NewRunner(c config.Config, repo *store.AuthRepository, executor *jobs.Executor, db *store.DB) (*Runner, error) {
+func NewRunner(c config.Config, repo *store.AuthRepository, executor *jobs.Executor, db *store.DB, registry *jobs.Registry, plugins *PluginStateLoader) (*Runner, error) {
 	if db == nil {
 		return nil, fmt.Errorf("jobs-runner database is required")
 	}
@@ -111,7 +119,7 @@ func NewRunner(c config.Config, repo *store.AuthRepository, executor *jobs.Execu
 	r := &Runner{
 		server:      server,
 		scheduler:   scheduler,
-		reconciler:  NewReconciler(repo, scheduler, location, jobMetrics),
+		reconciler:  NewReconciler(repo, scheduler, location, jobMetrics, registry, plugins),
 		mux:         asynq.NewServeMux(),
 		executor:    executor,
 		repo:        repo,
@@ -124,7 +132,13 @@ func NewRunner(c config.Config, repo *store.AuthRepository, executor *jobs.Execu
 		inspector:   asynq.NewInspector(redisOpt),
 		httpMetrics: metrics.New(),
 		jobMetrics:  jobMetrics,
+		registry:    registry,
+		plugins:     plugins,
 	}
+	if plugins != nil {
+		r.loadPlugins = plugins.Load
+	}
+	r.coreSchemaCheck = r.checkCoreSchema
 	r.mux.HandleFunc(jobasynq.TaskScheduledJob, r.handleScheduledJob)
 	r.mux.HandleFunc(jobasynq.TaskSchedulerSync, r.handleSchedulerSync)
 	return r, nil
@@ -144,6 +158,14 @@ func scheduledTaskID(task *asynq.Task, now time.Time) (string, bool) {
 // Run starts every instance as a worker, but only the advisory-lock owner runs
 // the cron scheduler. It blocks until cancellation or a component failure.
 func (r *Runner) Run(ctx context.Context) error {
+	// The enabled snapshot must be loaded before the scheduler starts: an
+	// unloaded snapshot would treat every plugin job as unavailable (or, worse,
+	// fail open) during the first reconcile.
+	if r.loadPlugins != nil {
+		if err := r.loadPlugins(ctx); err != nil {
+			return fmt.Errorf("load plugin state: %w", err)
+		}
+	}
 	r.running.Store(true)
 	defer func() {
 		r.running.Store(false)
@@ -237,10 +259,25 @@ func (r *Runner) syncIfEpochChanged(ctx context.Context, seen int64) (int64, err
 	if current == seen {
 		return seen, nil
 	}
+	// A plugin toggle bumps the same epoch, so refresh the plugin snapshot
+	// before reconciling: enable/disable takes effect within one 2s tick.
+	if err := r.reloadPluginState(ctx); err != nil {
+		return seen, err
+	}
 	if err := r.reconcileScheduler(ctx); err != nil {
 		return seen, err
 	}
 	return current, nil
+}
+
+func (r *Runner) reloadPluginState(ctx context.Context) error {
+	if r.loadPlugins == nil {
+		return nil
+	}
+	if err := r.loadPlugins(ctx); err != nil {
+		return fmt.Errorf("reload plugin state: %w", err)
+	}
+	return nil
 }
 
 func (r *Runner) reconcileScheduler(ctx context.Context) error {
@@ -293,6 +330,9 @@ func (r *Runner) reconcileLoop(ctx context.Context, seen int64, failed chan<- er
 			}
 			seen = next
 		case <-fullTick.C:
+			if err := r.reloadPluginState(ctx); err != nil {
+				logx.Errorw("reload plugin state failed", logx.Field("error", err.Error()))
+			}
 			if err := r.reconcileScheduler(ctx); err != nil {
 				logx.Errorw("scheduled job reconcile failed", logx.Field("error", err.Error()))
 				if errors.Is(err, errSchedulerLeadershipLost) {
@@ -348,6 +388,17 @@ func (r *Runner) handleScheduledJob(ctx context.Context, task *asynq.Task) error
 		return err
 	}
 	if !jobs.CanRun(job, payload.TriggerType) {
+		return nil
+	}
+	// Third filter layer: re-check right before execution. A queued task for a
+	// handler removed from this binary or a disabled plugin is skipped and
+	// acked, never retried forever.
+	if !r.reconciler.HandlerAvailable(job.Handler) {
+		reason := "skipped: handler unavailable (plugin not compiled or disabled)"
+		logx.Infow("scheduled job skipped", logx.Field("jobId", job.ID), logx.Field("handler", job.Handler), logx.Field("reason", reason))
+		if err := r.repo.RecordSkippedJobLog(ctx, job.ID, payload.TriggerType, reason); err != nil {
+			logx.Errorw("record skipped job log failed", logx.Field("jobId", job.ID), logx.Field("error", err.Error()))
+		}
 		return nil
 	}
 	// L jobs are registered as a 28-31 window because asynq's scheduler cannot

@@ -41,10 +41,5 @@ Auth:
   CookieSecure: true
   CookieDomain: diy.cszqq.top
 
-Bootstrap:
-  AdminUsername: ${BOOTSTRAP_ADMIN_USERNAME}
-  AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD}
-
 Security:
   ConfigMasterKey: ${CONFIG_MASTER_KEY}
-

@@ -16,7 +16,7 @@
 - **PostgreSQL 16** — 主库（`postgres:16-alpine`）
 - **Redis 7.4** — 缓存、权限缓存、Asynq 队列（`redis:7.4-alpine`）
 - 本地上传卷 `upload-data`（对象存储未强制；MinIO 客户端已接入，可按配置切换）
-- **Migrations**：`deploy/docker/Dockerfile.postgres` 把 `backend/migrations/*.sql` 全部烤进 postgres 镜像；仅当数据卷为空时由 initdb 执行（外加 `deploy/postgres-init.sql` 以 `999_roles.sql` 排序收尾）。应用没有核心迁移 runner，新库必须完整建表。已下线业务在存量库里残留的数据由 `store.PluginRepository.Seed` 的 `retiredModuleStatements` 在启动时幂等清理。
+- **Migrations**：`deploy/docker/Dockerfile.postgres` 把 `backend/migrations/*.sql` 全部烤进 postgres 镜像；仅当数据卷为空时由 initdb 执行（外加 `deploy/db/postgres-init.sql` 以 `999_roles.sql` 排序收尾）。应用没有核心迁移 runner，新库必须完整建表。已下线业务在存量库里残留的数据由 `store.PluginRepository.Seed` 的 `retiredModuleStatements` 在启动时幂等清理。
 
 ```mermaid
 flowchart LR

@@ -31,13 +31,12 @@ plugins/<id>/
 
 ## 3. Contract
 
-Host engine version and allowed dependencies live in `pluginapi` (currently `EngineVersion = 1.0.0`). After assemble, plugin Go code should only depend on:
+Host engine version and allowed dependencies live in the pure-data contract `backend/contracts/engine.json` (currently `engineVersion = 1.0.0`; the `pluginapi` constants are a transitional mirror verified by `contract_test.go`). After assemble, plugin Go code should only depend on:
 
 - `internal/plugin` — `Meta` / `Route` / `Migrator` / `Runner`
 - `internal/app` — `*app.Context`
 - `platform/httpx` — the core response envelope and request helpers (`OK` / `Fail` / `FailHTTP` / `Decode` / `Localized` / `CurrentUserID` / `PathID` / `QueryInt`); do not copy your own
 - `platform/eventbus` — cross-plugin async collaboration
-- `pluginapi` — optional; engine version / delivery types
 
 Do not import `internal/httpapi` (`plugins/system` is the sole exception until P6).
 
@@ -133,7 +132,7 @@ plugin-<id>-v<semver>/
     locales/en.json|zh.json   # pages.<id> and pages.<id>_* fragments
 ```
 
-`manifest.json` fields: `id`, `name`, `version`, `dependsOn`, `engineRange` (e.g. `>=1.0.0 <2.0.0`), `components`; optional dependency fields: `dependsOnRepos`, `goRequires`, `npmDependencies` (see "Dependency handling" below). The host `pluginapi.EngineVersion` must satisfy `engineRange`.
+`manifest.json` fields: `id`, `name`, `version`, `dependsOn`, `engineRange` (e.g. `>=1.0.0 <2.0.0`), `components`; optional dependency fields: `dependsOnRepos`, `goRequires`, `npmDependencies` (see "Dependency handling" below). The host `engineVersion` from `backend/contracts/engine.json` must satisfy `engineRange`. The JSON Schema for this file is `backend/contracts/plugin-manifest.schema.json`.
 
 ```bash
 go run ./cmd/pack-plugin -id demo -o dist/plugin-demo-v0.1.0.zip
@@ -344,7 +343,7 @@ When you need the database, cache or translator, take them from `*app.Context`; 
 Before committing a new plugin:
 
 - [ ] Prefer `go run ./cmd/new-plugin ...`, or hand-edit `plugins/all/all.go`; `go build ./...` passes
-- [ ] `plugins/<id>/manifest.json` exists and `engineRange` covers the current `pluginapi.EngineVersion`
+- [ ] `plugins/<id>/manifest.json` exists and `engineRange` covers the current `backend/contracts/engine.json` `engineVersion`
 - [ ] Every `Meta.Menus[].Component` is registered in `frontend/admin/src/router/page-map.tsx` (`go test ./plugins/all -run TestPluginMenuComponentsMapped`)
 - [ ] `bash scripts/check-imports.sh` passes (plugins do not import each other)
 - [ ] Migration file names are `NNN_name.sql`, with no `$1`
