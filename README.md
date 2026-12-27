@@ -15,15 +15,15 @@ A plugin-based admin foundation: **Go + go-zero + PostgreSQL + React**. Business
 
 | Sign in | Dashboard |
 | --- | --- |
-| ![Sign in](docs/screenshots/01-login.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
+| ![Sign in](screenshots/01-login.png) | ![Dashboard](screenshots/02-dashboard.png) |
 
 | Users | Menus |
 | --- | --- |
-| ![Users](docs/screenshots/03-users.png) | ![Menus](docs/screenshots/04-menu.png) |
+| ![Users](screenshots/03-users.png) | ![Menus](screenshots/04-menu.png) |
 
 | Plugin management | Scheduled jobs |
 | --- | --- |
-| ![Plugins](docs/screenshots/05-plugins.png) | ![Scheduled jobs](docs/screenshots/06-jobs.png) |
+| ![Plugins](screenshots/05-plugins.png) | ![Scheduled jobs](screenshots/06-jobs.png) |
 
 ## Layout
 
@@ -48,10 +48,12 @@ backend/
   queries/            sqlc SQL sources
   schema/             table snapshot aligned with migrations
   migrations/         bootstrap scripts that run only on an empty database
-  docs/               conventions and component docs
+  docs/               official documentation pages (zh-CN, per section)
   etc/                config samples
 deploy/               one-command deploy scripts, compose, k3s manifests
 frontend/admin/       admin frontend
+website/              Docusaurus site shell for docs/ (search, sidebars, theme)
+screenshots/          single source of truth for documentation screenshots
 ```
 
 ## Quick start
@@ -173,7 +175,7 @@ Every document exists in two languages: the plain filename is English, the `_CN.
 
 | Doc | Contents |
 |------|----------|
-| [docs/developer/README_CN.md](docs/developer/README_CN.md) | **Official docs site** (Docusaurus, Chinese, 65 guide pages + home): guides, features, architecture, backend/frontend, plugin dev, database, API reference, deployment and FAQ; run `cd docs/developer && pnpm install && pnpm dev` |
+| [website/README_CN.md](website/README_CN.md) | **Official docs site** (Docusaurus, Chinese, 65 guide pages + home): guides, features, architecture, backend/frontend, plugin dev, database, API reference, deployment and FAQ; run `cd website && pnpm install && pnpm dev` |
 | [backend/docs/CONVENTIONS.md](backend/docs/CONVENTIONS.md) | Layering, errors and i18n, sqlc, authorization, permission buttons, plugins, bootstrap DDL and migrations |
 | [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md) | Plugin development guide: layout, contract, migrations, menus, permissions, self-check list |
 | [backend/docs/COMPONENTS.md](backend/docs/COMPONENTS.md) | Components and dependency inventory |

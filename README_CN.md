@@ -17,15 +17,15 @@
 
 | 登录 | 工作台 |
 | --- | --- |
-| ![登录](docs/screenshots/01-login.png) | ![工作台](docs/screenshots/02-dashboard.png) |
+| ![登录](screenshots/01-login.png) | ![工作台](screenshots/02-dashboard.png) |
 
 | 用户管理 | 菜单管理 |
 | --- | --- |
-| ![用户管理](docs/screenshots/03-users.png) | ![菜单管理](docs/screenshots/04-menu.png) |
+| ![用户管理](screenshots/03-users.png) | ![菜单管理](screenshots/04-menu.png) |
 
 | 插件管理 | 定时任务 |
 | --- | --- |
-| ![插件管理](docs/screenshots/05-plugins.png) | ![定时任务](docs/screenshots/06-jobs.png) |
+| ![插件管理](screenshots/05-plugins.png) | ![定时任务](screenshots/06-jobs.png) |
 
 ## 目录结构
 
@@ -50,10 +50,12 @@ backend/
   queries/            sqlc 的 SQL 源
   schema/             与迁移对齐的表结构快照
   migrations/         只在空库执行的建库脚本
-  docs/               约定与组件文档
+  docs/               官方文档站正文（中文，按栏目分目录）
   etc/                配置样例
 deploy/               一键部署脚本、compose、k3s 清单
 frontend/admin/       管理后台
+website/              docs/ 的 Docusaurus 站点外壳（搜索、侧边栏、主题）
+screenshots/          文档截图的唯一来源
 ```
 
 ## 快速开始
@@ -171,7 +173,7 @@ git config core.hooksPath .githooks
 
 | 文档 | 内容 |
 |------|------|
-| [docs/developer/README_CN.md](docs/developer/README_CN.md) | **官方文档站**（Docusaurus，65 篇手册 + 首页）：新手入门、功能手册、架构设计、后端/前端手册、插件开发、数据库、接口文档、部署运维与 FAQ；`cd docs/developer && pnpm install && pnpm dev` 本地预览 |
+| [website/README_CN.md](website/README_CN.md) | **官方文档站**（Docusaurus，65 篇手册 + 首页）：新手入门、功能手册、架构设计、后端/前端手册、插件开发、数据库、接口文档、部署运维与 FAQ；`cd website && pnpm install && pnpm dev` 本地预览 |
 | [backend/docs/CONVENTIONS_CN.md](backend/docs/CONVENTIONS_CN.md) | 分层、错误与 i18n、sqlc、授权、权限按钮、插件、启动 DDL 与迁移 |
 | [backend/docs/PLUGIN_CN.md](backend/docs/PLUGIN_CN.md) | 插件开发指南：目录、契约、迁移、菜单、权限、生成器、eventbus、自检清单 |
 | [backend/docs/SYSTEM_MIGRATION_CN.md](backend/docs/SYSTEM_MIGRATION_CN.md) | system / httpapi 迁移边界与停用闸门口径 |

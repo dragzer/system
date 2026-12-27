@@ -31,8 +31,10 @@ const config: Config = {
       'classic',
       {
         docs: {
+          path: '../docs',
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
+          exclude: ['**/README*.md'],
           showLastUpdateTime: true,
           sidebarCollapsible: true,
           sidebarCollapsed: false,
@@ -59,7 +61,7 @@ const config: Config = {
         indexPages: true,
         indexBlog: false,
         docsRouteBasePath: '/',
-        docsDir: 'docs',
+        docsDir: '../docs',
         searchBarShortcut: true,
         searchBarShortcutHint: true,
         highlightSearchTermsOnTargetPage: true,
