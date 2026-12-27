@@ -50,7 +50,7 @@ backend/
   migrations/         bootstrap scripts that run only on an empty database
   docs/               official documentation pages (zh-CN, per section)
   etc/                config samples
-deploy/               one-command deploy scripts, compose, k3s manifests
+deploy/               local dev infrastructure (postgres/redis compose) and deploy/dev scripts
 frontend/admin/       admin frontend
 website/              Docusaurus site shell for docs/ (search, sidebars, theme)
 screenshots/          single source of truth for documentation screenshots
@@ -58,14 +58,13 @@ screenshots/          single source of truth for documentation screenshots
 
 ## Quick start
 
-Requires Docker Engine + Compose and Bash on Linux. On Windows, run all scripts inside WSL2; Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
+Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `deploy/dev/frontend.ps1` / `frontend.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
 
 ```bash
-bash deploy/scripts/up.sh            # full stack: build the frontend, start postgres/redis/api/web
-bash deploy/scripts/ps.sh            # status + health probes
-bash deploy/scripts/logs.sh          # follow logs
-bash deploy/scripts/down.sh          # stop, keep data volumes
-bash deploy/scripts/reset.sh         # wipe and recreate the database
+bash deploy/dev/infra.sh             # start postgres + redis (containers, dev only)
+bash deploy/dev/backend.sh           # build + start admin-api and jobs-runner on the host
+bash deploy/dev/frontend.sh          # start the admin-ui Vite dev server (5279)
+bash deploy/dev/infra.sh --stop      # stop postgres + redis
 ```
 
 After startup:
@@ -75,16 +74,16 @@ After startup:
 - Metrics (Prometheus text): <http://127.0.0.1:5280/api/metrics>, after turning on `Metrics.Enabled`
 - Default account `admin` / `Dragz123` (password change is forced on first login)
 
-If a port is taken, remap it in `deploy/compose/ports.override.yml` instead of editing the compose files in the repo. Details: [deploy/README.md](deploy/README.md).
+Production images, Compose stacks, k3s manifests and release artifacts are built and shipped from the [dragzer/build](https://github.com/dragzer/build) repository (`dragzer-build` CLI); this repository only keeps the local dev infrastructure under `deploy/`.
 
 ## Local development (backend outside containers)
 
 ```bash
-bash deploy/dev/install-infra.sh                 # start postgres + redis only
+bash deploy/dev/infra.sh                         # start postgres + redis only
 
 cd backend
-go run ./cmd/admin-api -f etc/admin-api.yaml
-go run ./cmd/jobs-runner -f etc/jobs-runner.yaml   # only when scheduled jobs are needed
+go run ./cmd/admin-api -f etc/admin-api.local.yaml
+go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml   # only when scheduled jobs are needed
 
 cd frontend/admin
 pnpm install

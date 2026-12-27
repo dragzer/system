@@ -5,7 +5,7 @@
 #   bash deploy/dev/infra.sh          # start postgres + redis
 #   bash deploy/dev/infra.sh --stop   # stop them
 set -Eeuo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/../scripts/common.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 require_docker
 
@@ -47,5 +47,5 @@ echo
 # superuser silently disables every RLS policy. initdb scripts never re-run, so
 # the roles have to be created once by hand.
 note "existing volume without the three roles? run:"
-note "  docker compose --project-directory deploy -f deploy/compose/docker-compose.infra.yml exec -T postgres \\"
+note "  docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml exec -T postgres \\"
 note "    psql -U dragz_admin -d dragz_admin < deploy/db/postgres-init.sql"

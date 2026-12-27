@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared Linux process / port / toolchain helpers for the dev scripts.
-# Source-only, never executed directly. Source AFTER scripts/common.sh so the
-# colour codes and log/ok/die helpers are already defined.
+# Source-only, never executed directly. Source AFTER deploy/dev/lib/common.sh so
+# the colour codes and log/ok/die helpers are already defined.
 #
 # Provides:
 #   stop_all / ensure_port_free / wait_http   process + port lifecycle

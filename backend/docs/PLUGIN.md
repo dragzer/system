@@ -31,7 +31,7 @@ plugins/<id>/
 
 ## 3. Contract
 
-Host engine version and allowed dependencies live in the pure-data contract `backend/contracts/engine.json` (currently `engineVersion = 1.0.0`; the `pluginapi` constants are a transitional mirror verified by `contract_test.go`). After assemble, plugin Go code should only depend on:
+Host engine version and allowed dependencies live in the pure-data contract `backend/contracts/engine.json` (currently `engineVersion = 1.0.0`; the `dragzer/build` mirror in `schemas/engine.json` and `internal/pluginpkg` is verified by `contract_test.go`). After assemble, plugin Go code should only depend on:
 
 - `internal/plugin` — `Meta` / `Route` / `Migrator` / `Runner`
 - `internal/app` — `*app.Context`
@@ -60,7 +60,7 @@ For long-running background work (pollers, due-date dispatchers) implement the o
 func (Plugin) Start(ctx *app.Context) func() { ... }
 ```
 
-`Start` is called on every boot regardless of whether the plugin is enabled, so a long-lived loop must gate its work on `ctx.Plugins.Enabled("<id>")` (see `plugins/notice`).
+`Start` is called on every boot regardless of whether the plugin is enabled, so a long-lived loop must gate its work on `ctx.Plugins.Enabled("<id>")` (see the `notice` plugin in the `dragzer/notice` repository).
 
 ```go
 type Plugin struct{}
@@ -109,7 +109,7 @@ One import + one slice element is all it takes. **Prefer the generator** (it pat
 
 ```bash
 cd backend
-go run ./cmd/new-plugin -id demo -name "Demo" -with-frontend -with-migration
+dragzer-build new-plugin -id demo -name "Demo" -with-frontend -with-migration
 ```
 
 **There is no hot reload**: enabling/disabling changes behaviour, not the binary. Disabled plugin routes must return **404** (Gate outside Authenticate).
@@ -135,8 +135,8 @@ plugin-<id>-v<semver>/
 `manifest.json` fields: `id`, `name`, `version`, `dependsOn`, `engineRange` (e.g. `>=1.0.0 <2.0.0`), `components`; optional dependency fields: `dependsOnRepos`, `goRequires`, `npmDependencies` (see "Dependency handling" below). The host `engineVersion` from `backend/contracts/engine.json` must satisfy `engineRange`. The JSON Schema for this file is `backend/contracts/plugin-manifest.schema.json`.
 
 ```bash
-go run ./cmd/pack-plugin -id demo -o dist/plugin-demo-v0.1.0.zip
-go run ./cmd/assemble-plugin -zip dist/plugin-demo-v0.1.0.zip   # add -force to overwrite
+dragzer-build pack -plugin-dir ./demo -o dist/plugin-demo-v0.1.0.zip
+dragzer-build assemble -workspace ../staging -zip dist/plugin-demo-v0.1.0.zip   # add -force to overwrite
 
 bash scripts/check-imports.sh
 go build ./...
@@ -170,16 +170,16 @@ A plugin can also live in **a separate GitHub repository** instead of the host t
 
 ```bash
 # Export an in-host plugin as a repository layout (manifest.json at the root); push it to GitHub
-go run ./cmd/pack-plugin -id demo -dir dist/repo-demo
+dragzer-build pack -plugin-dir ./demo -dir dist/repo-demo
 
 # Fetch from GitHub and assemble at build time
-go run ./cmd/assemble-plugin -repo https://github.com/acme/dragz-plugin-demo
-go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -ref v0.1.0
+dragzer-build assemble -workspace ../staging -repo https://github.com/acme/dragz-plugin-demo
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugin-demo -ref v0.1.0
 # Several plugins in one repository: point at a subdirectory
-go run ./cmd/assemble-plugin -repo acme/dragz-plugins -subdir plugins/demo
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugins -subdir plugins/demo
 # Private repositories: -token or the GITHUB_TOKEN / GH_TOKEN environment variable
 # Also fetch dependency plugins from dependsOnRepos and install missing Go/npm deps
-go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -with-deps -sync-deps
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugin-demo -with-deps -sync-deps
 ```
 
 - `-repo` accepts `https://github.com/<owner>/<repo>`, `owner/repo`, and `git@github.com:<owner>/<repo>.git`, plus `/tree/<ref>` and `/releases/tag/<tag>` URLs (the ref may then be omitted). `-ref` accepts a branch, tag, or commit; empty means the repository default branch.
@@ -189,7 +189,7 @@ go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -with-deps -sync-deps
 
 ### Dependency handling
 
-A plugin package **must not** contain `go.mod` / `go.sum` / `go.work` or `package.json` / lockfiles (both `pack-plugin` and `assemble-plugin` reject them): they would create a nested Go module or a separate npm project and break the host build. Third-party dependencies are declared in `manifest.json` and checked by `assemble-plugin`:
+A plugin package **must not** contain `go.mod` / `go.sum` / `go.work` or `package.json` / lockfiles (both `dragzer-build pack` and `dragzer-build assemble` reject them): they would create a nested Go module or a separate npm project and break the host build. Third-party dependencies are declared in `manifest.json` and checked by `dragzer-build assemble`:
 
 ```json
 {
@@ -203,7 +203,7 @@ A plugin package **must not** contain `go.mod` / `go.sum` / `go.work` or `packag
 }
 ```
 
-- **Plugin-to-plugin** (`dependsOn`): `assemble-plugin` checks whether `plugins/<id>` exists. Missing with no `dependsOnRepos` entry fails immediately; with an entry but no `-with-deps` it fails with the repository URL; with `-with-deps` it fetches and assembles dependencies recursively (supports `#subdir` for monorepos and detects cycles). Runtime enable/disable/uninstall dependency checks remain in `plugincenter` (see §7).
+- **Plugin-to-plugin** (`dependsOn`): `dragzer-build assemble` checks whether `plugins/<id>` exists. Missing with no `dependsOnRepos` entry fails immediately; with an entry but no `-with-deps` it fails with the repository URL; with `-with-deps` it fetches and assembles dependencies recursively (supports `#subdir` for monorepos and detects cycles). Runtime enable/disable/uninstall dependency checks remain in `plugincenter` (see §7).
 - **Go modules** (`goRequires`, `module@version`, semver required, one entry per module): compared with the host `backend/go.mod`; a host version equal or higher satisfies it. Missing entries fail with the exact `go get` command; `-sync-deps` runs `go get module@version`.
 - **npm packages** (`npmDependencies`, package name → version range): compared with `dependencies` / `devDependencies` in `frontend/admin/package.json`; an existing entry satisfies it (host version wins). Missing entries fail with the exact `npm install` command; `-sync-deps` merges them into `dependencies` and runs `npm install` (this modifies `package.json` and the lockfile).
 - Dependency checks and `-sync-deps` run before `plugins/<id>` is written, so a missing or failed dependency never leaves a half-installed plugin.
@@ -342,7 +342,7 @@ When you need the database, cache or translator, take them from `*app.Context`; 
 
 Before committing a new plugin:
 
-- [ ] Prefer `go run ./cmd/new-plugin ...`, or hand-edit `plugins/all/all.go`; `go build ./...` passes
+- [ ] Prefer `dragzer-build new-plugin ...`, or hand-edit `plugins/all/all.go`; `go build ./...` passes
 - [ ] `plugins/<id>/manifest.json` exists and `engineRange` covers the current `backend/contracts/engine.json` `engineVersion`
 - [ ] Every `Meta.Menus[].Component` is registered in `frontend/admin/src/router/page-map.tsx` (`go test ./plugins/all -run TestPluginMenuComponentsMapped`)
 - [ ] `bash scripts/check-imports.sh` passes (plugins do not import each other)
@@ -354,7 +354,7 @@ Before committing a new plugin:
 - [ ] The route baseline `internal/kernel/testdata/routes.golden` is updated (including the count on the first line)
 - [ ] On a fresh database, enable once, disable once, enable again; menus and permission codes are as expected
 - [ ] Uninstall once more, confirm tables, menus and migration records are gone, and that re-enabling gets back to the initial state
-- [ ] For independent delivery: `go run ./cmd/pack-plugin -id <id>` produces a zip (or `-dir` exports a repository layout) that `assemble-plugin -zip` / `-repo` can install into a clean worktree
+- [ ] For independent delivery: `dragzer-build pack -plugin-dir ./<id>` produces a zip (or `-dir` exports a repository layout) that `dragzer-build assemble -zip` / `-repo` can install into a clean worktree
 
 Uninstall performs a real `DROP TABLE`; the unit tests only cover identifier validation. To exercise real DDL, start a one-off database:
 

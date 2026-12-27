@@ -26,8 +26,8 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../scripts/common.sh"
-source "$SCRIPT_DIR/../scripts/process.sh"
+source "$SCRIPT_DIR/lib/common.sh"
+source "$SCRIPT_DIR/lib/process.sh"
 
 RUNLOGS="$ROOT_DIR/.runlogs"
 

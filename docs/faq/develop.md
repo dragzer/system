@@ -89,10 +89,10 @@ git add ../api/openapi/openapi.json
 
 ## 6. 前端二次开发问题
 
-### `page-map.tsx` 手工加条目没被识别，或 `assemble-plugin` 插入位置不对
+### `page-map.tsx` 手工加条目没被识别，或 `dragzer-build assemble` 插入位置不对
 
 - `page-map.tsx` 采用固定写法：`named(() => import('@/pages/...'), 'ExportName')`，**不要**自己改成默认导出 `lazy()` 或直接静态 import（页面懒加载依赖 `named` helper）。
-- `page-map.test.tsx` 里还有 `backendComponents` 映射列表，若手工加新组件键，`page-map` 相关单测可能要求两处同步维护（`assemble-plugin` 工具会自动同时 patch `page-map.tsx` 和 `page-map.test.tsx`）。
+- `page-map.test.tsx` 里还有 `backendComponents` 映射列表，若手工加新组件键，`page-map` 相关单测可能要求两处同步维护（`dragzer-build assemble` 工具会自动同时 patch `page-map.tsx` 和 `page-map.test.tsx`）。
 - 组装插件时 `PatchPageMap` 依赖锚点行 `  '/profile/index':` 存在；`PatchAllGo` 依赖 `// scaffold:insert` 注释锚点；`PatchPluginUI` 在页面目录存在带默认导出的 `plugin-ui.tsx` 时自动合并进 `src/plugins/registry.tsx`（锚点 `// scaffold:imports` 与 `// scaffold:insert`）。**重构时不要随手删这些锚点行**，否则插件组装工具会找不到插入点。
 
 ### `ResourceCrudPage` 字段配置不生效
@@ -110,7 +110,7 @@ git add ../api/openapi/openapi.json
 ## 7. 跨插件调用与事件总线 `eventbus` 注意事项
 
 - `platform/eventbus` 是**进程内同步内存总线**：`bus.Publish` 在当前 goroutine 按注册顺序同步执行所有订阅者，单个返回 error 不会中断后续 handler，而是把所有错误用 `"; "` 拼接后统一返回；**没有退订接口**。
-- 不同插件之间不要直接 import 对方的 `internal` 包（`AllowedImportPrefixes` 限制插件只 import `internal/plugin`、`internal/app`、`platform/eventbus` 与 `pluginapi`，CI 的 `scripts/check-imports.sh` 会做依赖方向检查）。跨插件协作优先走 `eventbus` 事件或 `pluginapi` 暴露的契约。
+- 不同插件之间不要直接 import 对方的 `internal` 包（`backend/contracts/engine.json` 的 `allowedImportPrefixes` 限定插件可依赖的白名单前缀，`scripts/check-imports.sh` 会做依赖方向检查）。跨插件协作优先走 `platform/eventbus` 事件或宿主公开契约。
 - 在事件回调里写数据库时要注意：**订阅者运行在发布者的 goroutine 里，不会自动继承你的租户事务**。像 `member` 插件的做法是：显式开启带 RLS bypass 的事务、从事件 payload 里显式传 `tenant_id` 并 `SET` 租户上下文、用 `recover()` 兜住 panic 避免订阅方异常拖垮上游主交易。
 
 ## 8. 提交前检查与 pre-commit 钩子

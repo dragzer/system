@@ -1,10 +1,12 @@
 # 插件开发快速上手
 
-本章使用官方脚手架工具 `cmd/new-plugin` 生成一个名为 `demo`（演示插件，ID 长度 4 位符合正则）的插件骨架，带一张租户隔离表和前端页面，然后启用它并验证接口与菜单。
+本章使用官方脚手架工具 `dragzer-build new-plugin` 生成一个名为 `demo`（演示插件，ID 长度 4 位符合正则）的**独立插件仓库**骨架，带一张租户隔离表和前端页面；再通过 `dragzer-build assemble` 装配进 staging 树并验证接口与菜单。
 
-## 1. 用 `new-plugin` 生成骨架
+> 本文后续的 `backend/plugins/demo/...` 等路径，均指 `dragzer-build assemble` 之后的 **staging 树**（插件仓库内的对应源码在 `backend/` 与 `frontend/` 下）。
 
-`backend/cmd/new-plugin` 会一次性生成目录、`plugin.go`、`manifest.json`、可选迁移文件和可选前端页面，并自动把插件注册进 `backend/plugins/all/all.go`。
+## 1. 用 `dragzer-build new-plugin` 生成骨架
+
+`dragzer-build new-plugin` 会一次性生成独立插件仓库目录（`manifest.json`、`backend/plugin.go`、可选迁移文件、可选前端页面与语言片段）。它不再把插件写进核心仓库的 `plugins/all/all.go`，而是由 `dragzer-build assemble` 在装配阶段插入。
 
 ### 参数说明
 
@@ -12,56 +14,62 @@
 | --- | --- | --- |
 | `-id` | （必填） | 插件 ID，必须匹配 `^[a-z][a-z0-9]{2,15}$`（3–16 位小写字母数字，字母开头，无下划线） |
 | `-name` | 由 id 派生的首字母大写名 | 插件中文/英文显示名（例如 `-name "演示插件"`） |
-| `-with-frontend` | `false` | 同时生成前端页面、`page-map.tsx` 映射项和 i18n 占位 key |
+| `-dir` | `./<id>` | 生成的独立插件仓库目录 |
+| `-with-frontend` | `false` | 同时生成前端页面、`page-map.json` 条目和 i18n 片段 |
 | `-with-migration` | `false` | 生成 `migrations/001_init.sql`（带完整 RLS 策略），并在 `plugin.go` 中实现 `Migrator` 与 `Meta.DropTables` |
+| `-in-host` | `false` | 兼容旧模式：直接把脚手架写进 system checkout 的 `plugins/`（需配合 `-workspace`） |
 
 ### 执行命令
 
-在仓库任意位置运行（内部 `findBackendRoot` 会向上查找 `plugins/all/all.go` 自动定位 backend 根目录）：
+在任意目录运行（需要已安装 `dragzer-build`，来源为 `dragzer/build` 仓库）：
 
 ```bash
-cd backend
-
-go run ./cmd/new-plugin -id demo -name "演示插件" -with-frontend -with-migration
+dragzer-build new-plugin -id demo -dir ./demo -name "演示插件" -with-frontend -with-migration
 ```
 
-执行成功后会打印：
+执行成功后会生成插件仓库目录并打印下一步提示（创建 manifest、`backend/plugin.go`、前端页面与迁移）。
 
-```text
-new-plugin: created plugins/demo (registered in plugins/all/all.go)
-new-plugin: wrote manifest.json (engine 1.0.0)
-new-plugin: frontend page + page-map + i18n placeholders for /demo/index
-new-plugin: next — go build ./... && enable the plugin in 插件管理
-new-plugin: deliver independently — go run ./cmd/pack-plugin -id demo
+### 装配进 staging 并运行
+
+```bash
+# 1. 把核心 system 仓库导出成干净 staging 树
+dragzer-build staging -system ../system -workspace ../staging -force
+
+# 2. 把插件源码装配进 staging（拷入 backend/plugins/demo、前端页面，并打补丁）
+dragzer-build assemble -workspace ../staging -dir ./demo
+
+# 3. 在 staging 中构建并运行后端（见 deploy/dev/backend.sh 或 go run ./cmd/admin-api）
+cd ../staging/backend && go build ./... && go test ./plugins/all/...
 ```
 
 :::warning 不传 `-with-frontend` 的注意事项
-`new-plugin` 无论是否传 `-with-frontend`，都会在 `Meta.Menus` 中生成一个默认页面菜单：`Code = "<id>_page"`、`RoutePath = "/<id>"`、`Component = "/<id>/index"`。
-如果只加 `-with-migration` 而不加 `-with-frontend`，脚手架会打印警告：
-`warning: Meta.Menus Component "/<id>/index" needs a page-map entry`。
-此时 `plugins/all` 包测试 `TestPluginMenuComponentsMapped` 会失败（因为声明了菜单却在前端 `pageMap` 中找不到 key）！**所以只要保留默认 `Menus` 声明，就必须加 `-with-frontend` 或手动补 `page-map.tsx` 条目**（若只想写纯后端 API 插件，可以把生成的 `Meta.Menus` 清空为 `nil`）。
+`dragzer-build new-plugin` 无论是否传 `-with-frontend`，都会在 `Meta.Menus` 中生成一个默认页面菜单：`Code = "<id>_page"`、`RoutePath = "/<id>"`、`Component = "/<id>/index"`。
+如果只加 `-with-migration` 而不加 `-with-frontend`，装配后 `plugins/all` 包测试 `TestPluginMenuComponentsMapped` 会失败（因为声明了菜单却在前端 `pageMap` 中找不到 key）！**所以只要保留默认 `Menus` 声明，就必须加 `-with-frontend` 或手动补 `page-map.json` / `page-map.tsx` 条目**（若只想写纯后端 API 插件，可以把生成的 `Meta.Menus` 清空为 `nil`）。
 :::
 
 ## 2. 脚手架生成了什么
 
-执行后目录结构如下：
+执行后插件仓库目录结构如下：
 
 ```text
-backend/plugins/demo/
-├── plugin.go              # Plugin 实现 Meta/Routes/Migrations，含 pingHandler
+demo/
 ├── manifest.json          # 独立分发元数据（id: demo, version: 0.1.0, engineRange: ">=1.0.0 <2.0.0", ...）
-└── migrations/
-    └── 001_init.sql       # demo_item 表：id, tenant_id, name, created_at + RLS + 触发器
-
-frontend/admin/src/pages/demo/
-└── index.tsx              # 默认占位页面（具名导出 DemoPage 或类似名字，以生成文件为准）
+├── backend/
+│   ├── plugin.go          # Plugin 实现 Meta/Routes/Migrations，含 pingHandler
+│   └── migrations/
+│       └── 001_init.sql   # demo_item 表：id, tenant_id, name, created_at + RLS + 触发器
+└── frontend/
+    ├── pages/demo/
+    │   └── index.tsx      # 占位页面（具名导出，以生成文件为准）
+    ├── page-map.json      # '/demo/index' 映射条目
+    └── locales/{zh,en}.json  # pages.demo 占位词条
 ```
 
-同时自动修改的文件：
+`dragzer-build assemble` 写入 staging 时自动修改的文件：
 
 - `backend/plugins/all/all.go`：在 `import` 块加入 `"dragz-admin/backend/plugins/demo"`，在切片里 `// scaffold:insert` 前插入 `demo.Plugin{},`。
-- `frontend/admin/src/router/page-map.tsx` 及 `page-map.test.tsx`：加入 `'/demo/index'` 的懒加载映射与测试清单项（由脚手架的 `scaffoldFrontend` 写入）。
-- `frontend/admin/src/locales/zh.json` 与 `en.json`：写入 `pages.demo` 占位词条。
+- `frontend/admin/src/router/page-map.tsx` 及 `page-map.test.tsx`：加入 `'/demo/index'` 的懒加载映射与测试清单项（由 `PatchPageMap` 写入）。
+- `frontend/admin/src/locales/zh.json` 与 `en.json`：合并 `pages.demo` 词条。
 
 `all.go` 中的 **`// scaffold:insert`（两个制表符缩进 `\t\t// scaffold:insert`）** 是自动注册锚点，**不要删**。手改 `all.go` 后跑 `gofmt -w plugins/all/all.go` 保证格式规整（`PatchAllGo` 依赖 `import (\n ... \n)` 块结构匹配）。
 
@@ -211,4 +219,4 @@ func listItemsHandler(ctx *app.Context) http.HandlerFunc {
   cd backend && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
   cd ../frontend/admin && pnpm test
   ```
-- **想把插件独立交付到另一个 dragz 工程**：直接执行 `go run ./cmd/pack-plugin -id demo -o ../dist/demo.zip` 即可生成标准交付包，流程详见 [独立打包与交付](/plugin/package)。
+- **想把插件交付到另一个 dragz 工程**：直接执行 `dragzer-build pack -plugin-dir ./demo -o ../dist/demo.zip` 即可生成标准交付包，流程详见 [独立打包与交付](/plugin/package)。

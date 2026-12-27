@@ -16,7 +16,7 @@
 
 ## 2. 声明迁移文件的代码模板
 
-官方标准写法（`notice`、`member`、`new-plugin` 脚手架完全一致）：
+官方标准写法（`notice`、`member` 仓库与 `dragzer-build new-plugin` 脚手架完全一致）：
 
 ```go
 import (

@@ -166,7 +166,7 @@ openssl rand -hex 24
 ```
 
 :::danger 不要把 ConfigMasterKey 当作可随意轮换的普通配置
-数据库中所有 `enc:v1:` 前缀的密文（SMTP 密码、社交 Secret、存储密钥）都用它加密。若必须更换，需先解密导出旧值，再用新密钥重新加密入库，否则会报 `encrypted secret ...` 或认证失败。`pluginapi` 打包、部署或升级 K3s 时也要确保两个进程同步更新。
+数据库中所有 `enc:v1:` 前缀的密文（SMTP 密码、社交 Secret、存储密钥）都用它加密。若必须更换，需先解密导出旧值，再用新密钥重新加密入库，否则会报 `encrypted secret ...` 或认证失败。打包、部署或升级 K3s 时也要确保两个进程（`admin-api` 与 `jobs-runner`）同步更新。
 :::
 
 ## 5. 业务运行期参数（数据库中的系统配置）

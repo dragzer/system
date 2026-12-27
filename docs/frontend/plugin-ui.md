@@ -152,12 +152,12 @@ export default crmPluginUI;
 - `registry.tsx` 的 `activePluginUI()` 已经帮你过滤了所有插槽与会话；
 - 你自己写的业务页面组件如果需要判断插件是否启用，可 `const enabled = usePluginsStore((s) => s.enabled.includes('member'))`。
 
-### 5.2 `assemble-plugin` 自动打补丁
+### 5.2 `dragzer-build assemble` 自动打补丁
 
 在「独立插件包」开发模式中（见 [独立打包与交付](/plugin/package)）：
 
 - 插件仓库包含 `frontend/pages/`（页面代码）和可选的插件前端入口；
-- 当执行 `assemble-plugin` 把插件合入宿主前端时，如果插件提供了 `plugin-ui` 默认导出文件，组装工具会自动在 `src/plugins/registry.tsx` 中插入 import 和 `pluginUI` 数组成员（利用文件里的 `// scaffold:imports` 与 `// scaffold:insert` 锚点），同时给 `page-map.tsx`、`zh.json` / `en.json` 打补丁。
+- 当执行 `dragzer-build assemble` 把插件合入宿主前端时，如果插件提供了 `plugin-ui` 默认导出文件，组装工具会自动在 `src/plugins/registry.tsx` 中插入 import 和 `pluginUI` 数组成员（利用文件里的 `// scaffold:imports` 与 `// scaffold:insert` 锚点），同时给 `page-map.tsx`、`zh.json` / `en.json` 打补丁。
 - 这就是为什么手改 `registry.tsx` 时**不要删除 `// scaffold:imports` 和 `// scaffold:insert` 两行锚点注释**——删了以后自动组装和卸载清理会找不到插入位置。
 
 ## 6. 测试建议

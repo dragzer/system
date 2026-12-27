@@ -28,7 +28,7 @@
 | `internal/httpapi` | 核心 HTTP 处理器（P0 遗留归属） | 登录鉴权、RBAC、配置、文件、平台租户等核心 Handler；新独立业务**优先写插件**，不要继续往这里堆新业务 |
 | `internal/store` | 数据访问层 | Repository、sqlc 生成代码 `sqlc/`、原生 SQL 仓库、事务封装 `Tx` |
 | `internal/app` | 运行时上下文 | `app.Context`（DB、SchemaDB、PlatformDB、Redis、Auth、Plugins、WS、Defer 等共享句柄） |
-| `cmd/` | 进程与工具入口 | `admin-api`、`jobs-runner`、`gen-api`、`gen-module`、`new-plugin`、`pack-plugin`、`assemble-plugin` |
+| `cmd/` | 进程与工具入口 | `admin-api`、`jobs-runner`、`gen-api`、`gen-module`（插件脚手架/打包/装配已迁至 `dragzer/build` 的 `dragzer-build` CLI，跨仓命令见文档站插件章节） |
 
 ## 2. go-zero 使用边界
 

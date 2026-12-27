@@ -12,17 +12,15 @@
 func All() []plugin.Plugin {
 	return []plugin.Plugin{
 		system.Plugin{},
-		notice.Plugin{},
-		member.Plugin{},
 		// scaffold:insert
 	}
 }
 ```
 
-`// scaffold:insert` 是脚手架的固定锚点：
+`// scaffold:insert` 是装配工具的固定锚点：
 
-- `cmd/new-plugin` 会自动在这一行上方插入 import 和切片元素；
-- `pluginapi` 的 `Assemble`（安装外部插件包）也会寻找并改写这个锚点；
+- 核心仓库（system）只注册内置的 `system` 插件；业务插件（`member`、`notice` 等）来自各自独立仓库。
+- 构建/装配阶段由 `dragzer/build` 仓库的 `dragzer-build assemble` 在 staging 树中改写 `plugins/all/all.go`：在 import 块加入插件包，并在这一行上方插入 `<id>.Plugin{},`。
 - **不要删掉这行注释**，否则后续自动化工具会找不到插入位置。
 
 内核本身（`internal/kernel`）是插件无关的：任何对 `all.All()` 返回切片的测试都可以直接传给 `kernel.Build` 验证，无需数据库或 Redis。

@@ -63,7 +63,7 @@ dragz 有**三套相互独立又按顺序衔接的迁移机制**，搞清它们�
 正确做法是把变更写进**新编号的增量文件**（例如 `003_social_provider_one_enabled.sql`），保持 `001_system_init.sql` 字节不变。若确实是在本地开发库上原地合并了 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
 
 ```bash
-bash deploy/scripts/reset.sh   # 会要求手动输入 yes 确认，清空 postgres-data 重建
+bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # 清空数据卷后重新初始化
 ```
 
 生产或已有数据的库**禁止**用删台账行来绕过校验和检查；若确属 break-glass 运维操作，必须先备份并用新编号迁移补齐差异。

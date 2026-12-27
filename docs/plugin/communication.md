@@ -56,7 +56,7 @@ err := bus.Publish(ctx, ev)
 
 ## 2. 在插件里实现发布与订阅的标准姿势
 
-参考内置 `member` 插件的真实写法（`plugins/member/service.go`）：
+参考官方 `member` 插件的真实写法（`dragzer/member` 仓库 `backend/service.go`）：
 
 ### 2.1 订阅：通过 `Runner.Start` 挂载
 

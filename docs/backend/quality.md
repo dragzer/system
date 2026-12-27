@@ -17,7 +17,7 @@ go test -race ./...
 
 # 只跑某个包 / 某个测试
 go test ./internal/menuperm/... -v
-go test ./plugins/member/... -v
+go test ./internal/httpapi/... -v   # 插件自身的测试在其独立仓库执行
 ```
 
 ### 1.2 真实 PostgreSQL 测试开关（`DRAGZ_VERIFY_DSN`）
@@ -29,7 +29,7 @@ go test ./plugins/member/... -v
 
 ```bash
 # 本地起一个干净 postgres 后开启数据库集成测试
-DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=disable" go test ./internal/store/... ./plugins/member/...
+DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=disable" go test ./internal/store/... ./internal/httpapi/...
 ```
 
 ### 1.3 三种「金样测试」改路由时最容易遇到

@@ -106,7 +106,7 @@
   `var bootstrapStatements = []string{ sqlQuery(...) … }`）；往清单里加语句时同步加
   `-- name:` 块。
 - `schema/tables.sql` 是 `migrations/` 跑完之后的 sqlc 快照。改列的迁移要在同一次改动里更新这个文件。
-- 表命名：`sys_*` 是核心基线拥有；编译期插件自有表用 `<插件id>_*`（如 `member_user`、`member_level`），不带 `sys_`；历史外置的 `sys_notice*` 是过渡期例外。`cmd/new-plugin` 生成的占位表也遵循 `<id>_item`。
+- 表命名：`sys_*` 是核心基线拥有；编译期插件自有表用 `<插件id>_*`（如 `member_user`、`member_level`），不带 `sys_`；历史外置的 `sys_notice*` 是过渡期例外。`dragzer-build new-plugin` 生成的占位表也遵循 `<id>_item`（脚手架与打包/装配均在 `dragzer/build` 仓库）。
 - 自由文本的「备注」列一律叫 **`remark`**，不叫 `description`（`sys_position`、`sys_department`、`sys_config`、`sys_plan`）。API/JSON 字段跟列名走。旧库由 `migrations/026_rename_description_to_remark.sql` 改名，同一条语句也放在 `bootstrapStatements` 开头，升级时不必手工 `psql`。
 - 名叫 `is_*` 的标志是 **BOOLEAN**（`DEFAULT FALSE`），不是 SMALLINT 0/1。SQL 谓词用 `TRUE`/`FALSE`。启停列（用户、角色、租户、任务等上的 `enabled`）以及其它非 `is_` 布尔（`managed`、`success`、`must_change_password` 等）也是 **BOOLEAN**；`migrations/027_is_columns_to_boolean.sql` 及后续迁移负责转换存量库。
 - `tenant_id BIGINT NOT NULL` 不设列默认值。`app_fill_tenant_id` 触发器只补 NULL/0，所以 `DEFAULT 1` 会把别的租户的写入静默送进租户 1。种子数据写明租户；`migrations/029_drop_tenant_id_default.sql`（以及插件迁移 `004`）去掉旧默认值。
@@ -245,7 +245,7 @@
 - 手写 `api/desc/all.api`；不需要 goctl 代码生成
 - 入口：`api.RegisterRoutes`
 - 存活：`GET /api/health`；就绪：`GET /api/ready`（DB + Redis）
-- **安全响应头**：所有路由都经 `kernel.securityHeaders` 包裹，连 401/404 也带 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`（同源 PDF 预览必须可用）与 `Referrer-Policy: strict-origin-when-cross-origin`。SPA 外壳的完整策略（CSP、`frame-ancestors 'none'`、`Permissions-Policy`）由 nginx 下发（`deploy/docker/nginx.admin*.conf`）；新头加在那里，不要加在 handler 里。
+- **安全响应头**：所有路由都经 `kernel.securityHeaders` 包裹，连 401/404 也带 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`（同源 PDF 预览必须可用）与 `Referrer-Policy: strict-origin-when-cross-origin`。SPA 外壳的完整策略（CSP、`frame-ancestors 'none'`、`Permissions-Policy`）由 `dragzer/build` 仓库交付的 nginx 配置（`targets/admin-web/nginx.admin*.conf`）下发；新头加在那里，不要加在 handler 里。
 - **改路由必须同步金样**：新增/删除/修改任何路由（含 `Platform` 标记、权限码、方法、路径）都要在
   `internal/kernel/testdata/routes.golden` 加/改对应行——auth 列写 `platform` / 权限码，无权限写 `-`；
   然后跑 `go test ./internal/kernel -run TestRoutesGolden`。漏同步会让 CI 的金样测试直接失败。
@@ -343,7 +343,7 @@
 
 - 插件禁止互 import（`scripts/check-imports.sh`）。
 - 异步通知用 `platform/eventbus`（挂在 `app.Context.Bus`）；同步能力走 platform / `app.Context` 共享依赖。
-- 新建官方插件可用 `go run ./cmd/new-plugin -id ...`（见 `PLUGIN_CN.md`）。
+- 新建官方插件可用 `dragzer-build new-plugin -id ...`（见 `PLUGIN_CN.md`）。
 
 ### 停用
 

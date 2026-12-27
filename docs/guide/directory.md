@@ -1,17 +1,17 @@
 # 目录结构
 
-了解目录职责是避免改错地方的第一步。dragz 采用 monorepo 组织：`backend/`、`frontend/admin/`、`deploy/`、`docs/` 各司其职。
+了解目录职责是避免改错地方的第一步。本仓库（`dragzer/system`）是核心宿主：`backend/` 只含内核与 `system` 内置插件，业务插件在各自独立仓库（`dragzer/member`、`dragzer/notice` 等），构建、装配、部署与发布由 `dragzer/build` 仓库的 `dragzer-build` CLI 负责。
 
 ## 1. 仓库根目录
 
 ```text
 dragz/
-├── backend/                 # Go 后端（go.mod 所在目录）
-├── frontend/admin/          # React 管理后台 SPA
-├── deploy/                  # Docker Compose、K3s 清单、部署与运维脚本
-├── docs/                    # 文档资源与官方文档站
-│   ├── screenshots/         # README 与文档共用的系统截图
-│   └── developer/           # Docusaurus 官方文档站（你正在看的站点）
+├── backend/                 # Go 后端（go.mod 所在目录，核心宿主）
+├── frontend/admin/          # React 管理后台 SPA（核心壳层）
+├── deploy/                  # 本地开发基础设施（dev compose + deploy/dev 脚本 + db 初始化 SQL）
+├── docs/                    # Docusaurus 官方文档站正文（按栏目分目录）
+├── website/                 # Docusaurus 站点外壳（配置、侧边栏、脚本）
+├── screenshots/             # README 与文档共用的系统截图（唯一来源）
 ├── .github/workflows/       # GitHub Actions CI 门禁
 ├── .githooks/               # 本地 pre-commit 钩子（需手动启用 core.hooksPath）
 ├── README.md                # 英文简介
@@ -25,11 +25,8 @@ backend/
 ├── cmd/
 │   ├── admin-api/           # HTTP API 进程入口（构建 app.Context，跑插件启动，监听 HTTP）
 │   ├── jobs-runner/         # 定时任务调度与消费进程入口（HTTP 探针 + 指标 + Asynq Worker）
-│   ├── gen-api/             # 从插件路由注册表生成 api/openapi/openapi.json
-│   ├── new-plugin/          # 插件脚手架生成器（支持前端页面与初始迁移）
-│   ├── gen-module/          # 根据 YAML Spec 生成带 RLS 的核心 CRUD 模块代码
-│   ├── pack-plugin/         # 把树内插件打包成独立 zip 或仓库目录布局
-│   └── assemble-plugin/     # 把 zip 或 GitHub 仓库插件组装回本 monorepo
+│   ├── gen-api/             # 从核心路由注册表生成 api/openapi/openapi.json
+│   └── gen-module/          # 根据 YAML Spec 生成带 RLS 的核心 CRUD 模块代码
 ├── api/
 │   ├── register.go          # 启动编排：内核装配、插件中心启动、Runner 启动、权限重载、挂载路由
 │   └── openapi/             # 自动生成的 openapi.json（禁止手改）
@@ -71,12 +68,9 @@ backend/
 │   ├── mailer/              # SMTP 发信接口与实现
 │   ├── migrate/             # 插件前向迁移引擎（排序、checksum 校验、单文件事务）
 │   └── plugincenter/        # 插件中心运行时：目录、安装/启停/卸载、快照 Watch、租户设置同步
-├── pluginapi/               # 独立插件包契约：manifest.json 校验、pack/assemble、page-map 补丁、前端语言包合并
 ├── plugins/
-│   ├── all/all.go           # 唯一插件注册开关（包含 //scaffold:insert 标记）
-│   ├── system/              # 系统核心插件：Meta 定义 + 重导出 internal/httpapi.Routes()
-│   ├── notice/              # 通知公告插件（含 migrations/、handlers、Runner、notify）
-│   └── member/              # 会员中心插件（含 migrations/、handlers、service、repo）
+│   ├── all/all.go           # 唯一插件注册开关（包含 // scaffold:insert 标记，业务插件由 build CLI 插入）
+│   └── system/              # 系统核心插件：Meta 定义 + 重导出 internal/httpapi.Routes()
 ├── codegen/                 # gen-module 的 YAML 解析、字段校验与代码模板
 ├── migrations/              # 核心迁移（go:embed，001_system_init.sql 基线 + 增量 NNN_*.sql）
 ├── schema/tables.sql        # 当前完整表结构快照，作为 sqlc 解析 schema 的依据
@@ -136,38 +130,41 @@ frontend/admin/
 
 ## 4. 部署目录（deploy/）
 
+本仓库只保留本地开发所需部分；生产镜像、全栈 Compose、K3s 与发布资产在 `dragzer/build` 仓库（见 [Docker Compose 全栈部署](/deploy/docker) 与 [K3s 生产环境部署](/deploy/k3s)）。
+
 | 子路径 | 用途 |
 | --- | --- |
-| `scripts/up.sh` / `down.sh` / `ps.sh` / `logs.sh` / `reset.sh` | 全栈 Docker Compose 运维入口（Linux / WSL2） |
-| `scripts/verify-rls.sh` | 起一次性 PG 容器验证 RLS 行级隔离谓词的验收脚本 |
 | `dev/infra.sh` | 仅启动 PostgreSQL + Redis 容器供宿主机源码开发使用 |
 | `dev/backend.sh` | 停止重复后端进程并重启 `admin-api` / `jobs-runner` |
 | `dev/frontend.sh` / `frontend.bat` / `frontend.ps1` | 重启 Vite 开发服务器（Linux/WSL 用 `.sh`，Windows 原生可用 `.bat`） |
-| `compose/docker-compose.yml` | 全栈编排（固定项目名 `name: dragz`） |
-| `compose/docker-compose.infra.yml` | 仅 postgres + redis |
-| `compose/docker-compose.prod-infra.yml` | 生产宿主机 PostgreSQL + Redis（持久化到 `/data/dragz/...`） |
-| `compose/ports.override.example.yml` | 端口冲突覆盖模板（使用 `!override`） |
-| `docker/Dockerfile.postgres` | 把全部 SQL 迁移与角色初始化打进自定义 Postgres 镜像 |
-| `docker/Dockerfile.admin-web*` | 前端构建与 Nginx 镜像定义 |
-| `docker/nginx.admin*.conf` | Nginx SPA 回退、`/api` 反向代理、CSP 等安全头配置 |
-| `postgres-init.sql` | 创建 `dragz_app` / `dragz_migrate` / `dragz_platform` 三角色并授权 |
-| `k3s/` | 生产 K3s 命名空间、工作负载、Ingress、TLS、构建推送与部署脚本 |
-| `.env.prod.example` | 生产环境变量模板（复制为 `.env.prod` 使用，后者已被 gitignore） |
+| `dev/lib/common.sh` / `dev/lib/process.sh` | `deploy/dev` 脚本共用的输出、compose 包装、进程/端口与工具链引导函数 |
+| `compose/docker-compose.dev-infra.yml` | 本地开发基础设施：仅 postgres + redis（固定项目名 `name: dragz`） |
+| `db/Dockerfile.postgres` | 开发用 Postgres 镜像：把核心迁移与角色初始化 SQL 打进镜像 |
+| `db/postgres-init.sql` | 创建 `dragz_app` / `dragz_migrate` / `dragz_platform` 三角色并授权 |
+
+核心 RLS 验收脚本留在后端：`backend/scripts/verify-rls.sh`（起一次性 PG 容器验证行级隔离与插件 `DBTX` 契约，build 仓库装配后也会复用）。
 
 ## 5. 单个业务插件的标准目录
 
-以 `plugins/member` 和 `plugins/notice` 为参照，一个完整插件在 monorepo 内的形态如下：
+以独立仓库 `dragzer/member`、`dragzer/notice` 为参照，一个完整插件仓库的形态如下（`dragzer-build assemble` 会把它合入 staging 树）：
 
 ```text
-backend/plugins/<id>/
-├── plugin.go              # Meta() / Routes() / 可选 Migrations() / 可选 Start()
-├── manifest.json          # 独立交付清单（id、version、engineRange、components 等）
-├── migrations/
-│   └── 001_init.sql       # 插件迁移（实现 Migrator 后通过 //go:embed 内嵌）
-├── handlers.go            # HTTP 处理器（用 platform/httpx 输出响应）
-├── service.go / repo.go   # 业务与数据访问（可选拆分，注意复用请求事务）
-└── *_test.go              # 单元测试与 PG 集成测试
-
-frontend/admin/src/pages/<页面目录>/   # 页面组件（通过 page-map.tsx 暴露）
-└── plugin-ui.tsx                        # 可选：向前端壳贡献铃铛/跑马灯/生命周期插槽
+<plugin-repo>/
+├── manifest.json          # 交付契约（id、version、engineRange、components、dependsOn 等）
+├── backend/
+│   ├── plugin.go          # Meta() / Routes() / 可选 Migrations() / 可选 Start()
+│   ├── migrations/
+│   │   └── 001_init.sql   # 插件迁移（实现 Migrator 后通过 //go:embed 内嵌）
+│   ├── handlers.go        # HTTP 处理器（用 platform/httpx 输出响应）
+│   ├── service.go / repo.go  # 业务与数据访问（插件自带 queries/ + sqlc，复用请求事务）
+│   ├── core-schema.sql    # 插件 sqlc 依赖的核心表结构快照
+│   └── *_test.go          # 单元测试与 PG 集成测试
+└── frontend/
+    ├── pages/<页面目录>/  # 页面组件（通过 page-map.json 暴露）
+    ├── shared/            # 可选：插件共享 TS 代码
+    ├── locales/{zh,en}.json  # 可选：插件词条片段
+    ├── page-map.json      # 插件拥有的 page-map 条目
+    └── plugin-ui.tsx      # 可选：向前端壳贡献铃铛/跑马灯/生命周期插槽
 ```
+
+装配后的 staging 树里，插件源码落在 `backend/plugins/<id>/`，前端页面注入宿主 `frontend/admin/src/pages/` 与 `pageMap`，由 `dragzer-build` 负责维护。

@@ -11,7 +11,7 @@
 #   bash backend/scripts/verify-rls.sh
 #
 # The script is self-contained so the build repository can run it against a
-# checkout that has no `deploy/scripts/common.sh`. Override the layout with:
+# staging tree (no helper scripts needed). Override the layout with:
 #   DRAGZ_WORKSPACE_DIR  root that contains `backend/` (default: two levels up)
 #   DRAGZ_BACKEND_DIR    Go module root (default: $DRAGZ_WORKSPACE_DIR/backend)
 #   DRAGZ_MIGRATIONS_DIR SQL migrations dir (default: $DRAGZ_BACKEND_DIR/migrations)

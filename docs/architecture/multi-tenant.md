@@ -68,7 +68,7 @@ CREATE POLICY tenant_isolation ON <table>
 
 ### `deploy/db/postgres-init.sql` 做了什么
 
-为了让自定义镜像（`Dockerfile.postgres`）建出的库天然具备三角色：
+为了让 Postgres 镜像（`deploy/db/Dockerfile.postgres`）建出的库天然具备三角色：
 
 1. 用 `DO $$ ... $$` 幂等创建缺失的三个角色（若已存在则不覆盖密码，方便改密持久化）；
 2. 用 `ALTER ROLE` **强制重新断言角色属性**（比如防止有人手动给 `dragz_app` 加了 `BYPASSRLS` 留后门）；

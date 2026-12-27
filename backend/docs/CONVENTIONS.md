@@ -269,7 +269,7 @@ membership when access must actually be blocked.
 - Hand-written `api/desc/all.api`; no goctl code generation required
 - Entry point: `api.RegisterRoutes`
 - Liveness: `GET /api/health`; readiness: `GET /api/ready` (DB + Redis)
-- **Security headers**: every route is wrapped by `kernel.securityHeaders`, so even 401/404 carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (same-origin PDF preview must keep working) and `Referrer-Policy: strict-origin-when-cross-origin`. The SPA shell gets the full policy — CSP, `frame-ancestors 'none'`, `Permissions-Policy` — from nginx (`deploy/docker/nginx.admin*.conf`); add new headers there, not in handlers.
+- **Security headers**: every route is wrapped by `kernel.securityHeaders`, so even 401/404 carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (same-origin PDF preview must keep working) and `Referrer-Policy: strict-origin-when-cross-origin`. The SPA shell gets the full policy — CSP, `frame-ancestors 'none'`, `Permissions-Policy` — from the nginx config shipped by the `dragzer/build` repository (`targets/admin-web/nginx.admin*.conf`); add new headers there, not in handlers.
 - **Any route change must update the golden file**: adding/removing/modifying a route (including the `Platform` flag, permission code, method, path) requires the matching line in
   `internal/kernel/testdata/routes.golden` — the auth column is `platform` / the permission code, or `-` when unauthenticated —
   then run `go test ./internal/kernel -run TestRoutesGolden`. A missed sync fails the golden test in CI.

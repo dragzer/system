@@ -33,7 +33,7 @@ plugins/<id>/
 
 ## 3. 契约
 
-宿主引擎版本与允许依赖写在纯数据契约 `backend/contracts/engine.json`（当前 `engineVersion = 1.0.0`；`pluginapi` 中的常量是过渡期镜像，由 `contract_test.go` 校验一致）。组装进主仓后，插件 Go 代码应只依赖：
+宿主引擎版本与允许依赖写在纯数据契约 `backend/contracts/engine.json`（当前 `engineVersion = 1.0.0`；`dragzer/build` 的 `schemas/engine.json` 与 `internal/pluginpkg` 是构建侧镜像，由 `contract_test.go` 校验一致）。组装进主仓后，插件 Go 代码应只依赖：
 
 - `internal/plugin` — `Meta` / `Route` / `Migrator` / `Runner`
 - `internal/app` — `*app.Context`（DB、缓存、翻译、Casbin…）
@@ -62,7 +62,7 @@ func (Plugin) Start(ctx *app.Context) func() { ... }
 ```
 
 `Start` 在每次启动时都会调用，与插件是否启用无关，因此常驻循环内部要用
-`ctx.Plugins.Enabled("<id>")` 判断当前是否启用（参考 `plugins/notice`）。
+`ctx.Plugins.Enabled("<id>")` 判断当前是否启用（参考 `dragzer/notice` 仓库里的插件实现）。
 
 ```go
 type Plugin struct{}
@@ -113,7 +113,7 @@ func All() []plugin.Plugin {
 
 ```bash
 cd backend
-go run ./cmd/new-plugin -id demo -name "演示" -with-frontend -with-migration
+dragzer-build new-plugin -id demo -name "演示" -with-frontend -with-migration
 ```
 
 **没有热加载**：启用/停用改变的是行为，不是二进制。停用后业务路由必须 **404**（Gate 在 Authenticate 外层），与路径不存在不可区分。
@@ -140,10 +140,10 @@ plugin-<id>-v<semver>/
 
 ```bash
 # 从已接入主仓的插件打出交付包
-go run ./cmd/pack-plugin -id demo -o dist/plugin-demo-v0.1.0.zip
+dragzer-build pack -plugin-dir ./demo -o dist/plugin-demo-v0.1.0.zip
 
 # 构建流水线选装：解包写入 plugins/、page-map、locales
-go run ./cmd/assemble-plugin -zip dist/plugin-demo-v0.1.0.zip
+dragzer-build assemble -workspace ../staging -zip dist/plugin-demo-v0.1.0.zip
 # 已存在时覆盖：加 -force
 
 bash scripts/check-imports.sh
@@ -178,16 +178,16 @@ go run ./cmd/gen-api
 
 ```bash
 # 把主仓里的插件导出成仓库布局（manifest.json 在根目录），推到 GitHub 即可
-go run ./cmd/pack-plugin -id demo -dir dist/repo-demo
+dragzer-build pack -plugin-dir ./demo -dir dist/repo-demo
 
 # 构建时从 GitHub 拉取并组装
-go run ./cmd/assemble-plugin -repo https://github.com/acme/dragz-plugin-demo
-go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -ref v0.1.0
+dragzer-build assemble -workspace ../staging -repo https://github.com/acme/dragz-plugin-demo
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugin-demo -ref v0.1.0
 # 一个仓库放多个插件时指定子目录
-go run ./cmd/assemble-plugin -repo acme/dragz-plugins -subdir plugins/demo
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugins -subdir plugins/demo
 # 私有仓库：-token 或环境变量 GITHUB_TOKEN / GH_TOKEN
 # 同时拉取 dependsOnRepos 里的依赖插件，并安装缺失的 Go/npm 依赖
-go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -with-deps -sync-deps
+dragzer-build assemble -workspace ../staging -repo acme/dragz-plugin-demo -with-deps -sync-deps
 ```
 
 - `-repo` 接受 `https://github.com/<owner>/<repo>`、`owner/repo`、`git@github.com:<owner>/<repo>.git`，也接受 `/tree/<ref>`、`/releases/tag/<tag>` 形式的地址（此时可省略 `-ref`）；`-ref` 可填分支、tag 或 commit，留空用仓库默认分支。
@@ -197,7 +197,7 @@ go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -with-deps -sync-deps
 
 ### 依赖处理
 
-插件包内**不允许**出现 `go.mod` / `go.sum` / `go.work` 或 `package.json` / lockfile（`pack-plugin` 与 `assemble-plugin` 都会直接拒绝）：它们会形成嵌套 module 或独立 npm 工程，导致主仓编译失败。第三方依赖统一在 `manifest.json` 声明，由宿主 `assemble-plugin` 检查：
+插件包内**不允许**出现 `go.mod` / `go.sum` / `go.work` 或 `package.json` / lockfile（`dragzer-build pack` 与 `dragzer-build assemble` 都会直接拒绝）：它们会形成嵌套 module 或独立 npm 工程，导致主仓编译失败。第三方依赖统一在 `manifest.json` 声明，由宿主 `dragzer-build assemble` 检查：
 
 ```json
 {
@@ -211,7 +211,7 @@ go run ./cmd/assemble-plugin -repo acme/dragz-plugin-demo -with-deps -sync-deps
 }
 ```
 
-- **插件间依赖**（`dependsOn`）：`assemble-plugin` 检查 `plugins/<id>` 是否已存在。缺失且没有 `dependsOnRepos` 条目时直接报错；有条目但未传 `-with-deps` 时报错并给出仓库地址，传 `-with-deps` 则递归拉取组装（支持 `#subdir` 指向 monorepo 子目录，并检测循环依赖）。运行期的启用/停用/卸载依赖校验仍由 `plugincenter` 负责（见 §7）。
+- **插件间依赖**（`dependsOn`）：`dragzer-build assemble` 检查 `plugins/<id>` 是否已存在。缺失且没有 `dependsOnRepos` 条目时直接报错；有条目但未传 `-with-deps` 时报错并给出仓库地址，传 `-with-deps` 则递归拉取组装（支持 `#subdir` 指向 monorepo 子目录，并检测循环依赖）。运行期的启用/停用/卸载依赖校验仍由 `plugincenter` 负责（见 §7）。
 - **Go 第三方库**（`goRequires`，格式 `module@version`，版本必须是 semver，同一 module 只能出现一次）：与宿主 `backend/go.mod` 比对，宿主版本不低于声明版本即满足；缺失时默认报错并给出 `go get` 命令，传 `-sync-deps` 自动执行 `go get module@version`。
 - **前端 npm 包**（`npmDependencies`，包名 + 版本范围）：与宿主 `frontend/admin/package.json` 的 `dependencies` / `devDependencies` 比对，已存在即满足（宿主版本优先）；缺失时默认报错并给出 `npm install` 命令，传 `-sync-deps` 会写入 `dependencies` 并执行 `npm install`（会改 `package.json` 与 lockfile）。
 - 依赖检查与 `-sync-deps` 都在写入 `plugins/<id>` 之前完成：依赖缺失或安装失败时不会留下半装状态。
@@ -416,7 +416,7 @@ func pingHandler(*app.Context) http.HandlerFunc {
 
 新增插件提交前：
 
-- [ ] 优先 `go run ./cmd/new-plugin ...`，或手改 `plugins/all/all.go`；`go build ./...` 通过
+- [ ] 优先 `dragzer-build new-plugin ...`，或手改 `plugins/all/all.go`；`go build ./...` 通过
 - [ ] `plugins/<id>/manifest.json` 存在且 `engineRange` 覆盖当前 `backend/contracts/engine.json` 的 `engineVersion`
 - [ ] `Meta.Menus[].Component` 已出现在 `frontend/admin/src/router/page-map.tsx`（`go test ./plugins/all -run TestPluginMenuComponentsMapped`）
 - [ ] `bash scripts/check-imports.sh` 通过（插件之间没有互相 import）
@@ -428,7 +428,7 @@ func pingHandler(*app.Context) http.HandlerFunc {
 - [ ] 路由基线 `internal/kernel/testdata/routes.golden` 更新了（含首行计数）
 - [ ] 全新库启用一次、停用一次、再启用一次，菜单与权限码都符合预期
 - [ ] 再卸载一次，确认表、菜单、迁移记录都没了，重新启用能回到初始状态
-- [ ] 若需独立交付：`go run ./cmd/pack-plugin -id <id>` 能打出 zip（或 `-dir` 导出仓库布局），并在干净工作区用 `assemble-plugin -zip` / `-repo` 装回
+- [ ] 若需独立交付：`dragzer-build pack -plugin-dir ./<id>` 能打出 zip（或 `-dir` 导出仓库布局），并在干净工作区用 `dragzer-build assemble -zip` / `-repo` 装回
 
 卸载走的是真实的 `DROP TABLE`，单元测试只覆盖到标识符校验。要跑真实 DDL，起一个一次性库：
 

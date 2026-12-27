@@ -2,7 +2,7 @@
 
 **English** | [中文](COMPONENTS_CN.md)
 
-Sources: `backend/go.mod`, `deploy/compose/docker-compose.yml`, `backend/docs/CONVENTIONS.md`.
+Sources: `backend/go.mod`, `deploy/compose/docker-compose.dev-infra.yml`, `backend/docs/CONVENTIONS.md`.
 
 ## Runtime Processes
 
@@ -16,7 +16,7 @@ Sources: `backend/go.mod`, `deploy/compose/docker-compose.yml`, `backend/docs/CO
 - **PostgreSQL 16** — primary database (`postgres:16-alpine`)
 - **Redis 7.4** — cache, permission cache, Asynq queue (`redis:7.4-alpine`)
 - Local upload volume `upload-data` (object storage not mandatory; MinIO client is wired in and can be switched on via configuration)
-- **Migrations**: `deploy/docker/Dockerfile.postgres` bakes every `backend/migrations/*.sql` into the postgres image; initdb runs them (plus `deploy/db/postgres-init.sql` as `999_roles.sql`) only when the data volume is empty. The application has no core-migration runner, so a fresh database needs the full set. Leftover data from retired business lines in existing databases is idempotently cleaned at startup by `retiredModuleStatements` in `store.PluginRepository.Seed`.
+- **Migrations**: the dev postgres image (`deploy/db/Dockerfile.postgres`) bakes every `backend/migrations/*.sql` into the image; initdb runs them (plus `deploy/db/postgres-init.sql` as `999_roles.sql`) only when the data volume is empty. The application has no core-migration runner, so a fresh database needs the full set. Leftover data from retired business lines in existing databases is idempotently cleaned at startup by `retiredModuleStatements` in `store.PluginRepository.Seed`.
 
 ```mermaid
 flowchart LR

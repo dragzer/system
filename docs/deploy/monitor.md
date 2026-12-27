@@ -91,7 +91,8 @@ Metrics:
 ### 5.1 日志位置
 
 - 两个 Go 服务配置均为 `Log.Mode: console`、`Encoding: plain`（go-zero 标准日志输出到 stdout/stderr）：
-  - Docker：`docker logs dragz-admin-api-1` 或 `bash deploy/scripts/logs.sh admin-api`。
+  - 本地开发（宿主机进程）：`.runlogs/admin-api.host.log` 与 `.runlogs/jobs-runner.host.log`。
+  - Docker / K3s：由 `dragzer/build` 的部署栈管理，`docker logs dragz-admin-api-1` 或 `kubectl -n dragz-prod logs -f deploy/admin-api`。
   - K3s：`sudo k3s kubectl -n dragz-prod logs -f deploy/admin-api`。宿主机 compose 数据库/Redis 已配 `max-size: 20m, max-file: 5` 日志滚动，防止磁盘被打满。
 - 启动阶段重点看输出中的 **`WARNING: database role ... is SUPERUSER/BYPASSRLS`**：看到它说明你的 `DataSource` 配错了身份（应用启动自检在 `context.go` 会拒绝超级用户/BYPASSRLS，但 `plugin.sql` 引导连接走的是 `MigrateDataSource`，若迁移角色带了 BYPASSRLS 会打这条警告，提醒检查角色分离）。
 
@@ -119,7 +120,7 @@ Metrics:
 
 - [ ] `Database.DataSource` 用 `dragz_app`（`NOSUPERUSER NOBYPASSRLS`）——代码启动自检发现超级用户或 BYPASSRLS 会直接拒绝启动（`context.go`）。
 - [ ] `Database.MigrateDataSource` 用 `dragz_migrate`，`Database.PlatformDataSource` 用 `dragz_platform`（BYPASSRLS 仅限跨租户平台逻辑，绝不能给业务 DSN 用）。
-- [ ] `deploy/.env.prod` 中所有密码均已改掉默认值（`deploy-app.sh` 会硬拦截），且数据库内 `ALTER ROLE` 后的密码与 `.env.prod` 一致。
+- [ ] `dragzer/build` 部署栈的 `.env.prod` 中所有密码均已改掉默认值（`deploy-app.sh` 会硬拦截），且数据库内 `ALTER ROLE` 后的密码与 `.env.prod` 一致。
 - [ ] PostgreSQL 5432、Redis 6379 只绑定内网 IP（`DB_BIND_IP`），公网安全组只开放 80/443（和受限来源的 SSH 22）。
 
 ### 6.3 传输、反代与前端安全头

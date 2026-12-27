@@ -1,4 +1,4 @@
-# PostgreSQL with the bootstrap migrations baked in.
+# Dev-only PostgreSQL image with the core migrations and role bootstrap baked in.
 #
 # Why an image instead of bind-mounting backend/migrations/*.sql:
 # bind mounts require Docker Desktop "File Sharing" to include the repo path,
@@ -9,7 +9,7 @@
 # The scripts only run when the data directory is empty (first boot), exactly
 # like /docker-entrypoint-initdb.d bind mounts did.
 #
-# Build context: repository root (see docker-compose*.yml).
+# Build context: repository root (see deploy/compose/docker-compose.dev-infra.yml).
 FROM postgres:16-alpine
 
 # The numbered migrations (001 is the consolidated baseline; later files, if
