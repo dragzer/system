@@ -37,14 +37,18 @@ const nextImmediate = () =>
 
 // With sequence.hooks = 'stack' (vitest default), setup's afterAll runs last,
 // after every file-local afterEach(cleanup) and afterAll hook, immediately
-// before jsdom teardown. Drain both debounce timers and React's setImmediate
-// scheduler queue here so no callback can land after `window` is deleted.
-// Do not add these extra event-loop turns to afterEach: flushing the React
-// scheduler between tests changes antd Form validation timing and makes
-// unrelated tests (e.g. SettingsForms) flaky.
+// before jsdom teardown. Drain debounce timers, React's setImmediate scheduler
+// queue and the rAF-driven rc-motion leave transitions that antd Modals and
+// Drawers start when cleanup() unmounts them; a transition frame that lands
+// after jsdom deletes `window` fails the run as an unhandled error even though
+// every test passed. Do not add these extra event-loop turns to afterEach:
+// flushing the React scheduler between tests changes antd Form validation
+// timing and makes unrelated tests (e.g. SettingsForms) flaky.
 afterAll(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  for (let i = 0; i < 5; i++) await nextImmediate();
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    for (let j = 0; j < 3; j++) await nextImmediate();
+  }
 });
 
 // antd drawers and vxe tables render slowly under jsdom; the 1s default
