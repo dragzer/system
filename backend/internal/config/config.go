@@ -14,10 +14,11 @@ import (
 // platform-specific sections below.
 type Config struct {
 	rest.RestConf
-	Database  DatabaseConf
-	Redis     redis.RedisConf
-	Auth      AuthConf
-	Bootstrap BootstrapConf
+	Database DatabaseConf
+	Redis    redis.RedisConf
+	Auth     AuthConf
+	// Bootstrap is consumed by admin-api only; jobs-runner leaves it unset.
+	Bootstrap BootstrapConf `json:",optional"`
 	Security  SecurityConf
 	Asynq     AsynqConf
 	// TenantHost maps the request Host onto a tenant. Empty BaseDomain means
