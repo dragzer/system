@@ -37,7 +37,7 @@
 
 - 合法值：`"user"`（按用户 ID）、`"department"`（按部门 ID）、`"role"`（按角色 ID）。
 - `targetIDs` 必须是合法 JSON 非空数组，如 `[1,2,3]`，元素为大于 0 的整数；空数组、`null`、非法 JSON 返回 `400 / 40001`（`errors.notice_targets_required`）。
-- 后端调用 `ValidateNoticeTargets` 校验每个目标在当前租户真实存在且有效——防止绕过前端选择器直接调 API 保存失效受众（失败返回 `errors.notice_targets_invalid`）。
+- 后端由 `notice` 插件自带的 Repository 校验每个目标在当前租户真实存在且有效——防止绕过前端选择器直接调 API 保存失效受众（失败返回 `errors.notice_targets_invalid`）。
 - 非法 `targetType` 返回 `errors.notice_scope_invalid`；非法 `noticeType` 返回字段校验失败。
 
 ### 2.3 正文与长度限制
@@ -59,7 +59,7 @@
 - 公告可保存草稿并设置发布时间，或直接发布。
 - 到期自动发布有两条执行路径：
   1. **插件内 Dispatcher**：`notice` 插件 `Start` 在 `ctx.WS != nil` 时启动 30 秒周期循环，按启用状态投递。
-  2. **定时任务处理器**：`jobs-runner` 内置任务处理器 `notice.publish_due`（种子任务「自动发布到期公告」，ID 为 `7`，Cron 为 `* * * * *` 每分钟执行）——执行前同样会检查 `sys_plugin` 中 `notice` 是否处于启用状态，未启用则跳过。
+  2. **插件声明的定时任务**：`notice` 插件实现 `Jobber` 声明处理器 `notice.publish_due`（名称「自动发布到期公告」，Cron `* * * * *`）；启用插件时该任务种子写入 `sys_scheduled_job`（`plugin_id = 'notice'`），由 `jobs-runner` 按 `plugin_id` 与已编译处理器过滤后执行——执行前还会检查 `sys_plugin` 中 `notice` 是否处于启用状态与 `sys_notice` 表是否存在，未启用则跳过。
 
 这保证了即使不开启 WebSocket 或经过重启，到期公告也能通过分钟级调度器稳定发布。
 

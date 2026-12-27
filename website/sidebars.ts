@@ -149,6 +149,7 @@ const sidebars: SidebarsConfig = {
       label: '接口文档',
       collapsible: false,
       items: [
+        doc('api/reference', '接口参考（OpenAPI）'),
         doc('api/convention', '接口通用规范'),
         doc('api/auth-rbac', '认证与权限接口'),
         doc('api/config-system', '配置与集成接口'),

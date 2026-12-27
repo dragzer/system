@@ -187,5 +187,5 @@ func (s *Service) publish(ctx context.Context, name string, payload map[string]a
 | --- | --- |
 | 跨进程后台任务（HTTP 进程投递，希望 `jobs-runner` 进程执行） | **Asynq 队列**或写 `sys_scheduled_job` / 自定义任务表让 `jobs-runner` 处理（见 [定时任务全解](/backend/jobs)） |
 | 实时推送浏览器通知（即使 `notice` 插件停了，底层连接也在） | 使用 `app.Context.WS` WebSocket Hub 或写核心 `sys_notification` 表（通知铃铛通过核心通道收发） |
-| 需要同步查询另一个模块的数据（如校验部门是否存在） | 使用 `app.Context` 上共享的平台 Repository（例如 `ctx.Auth` 等核心 store 服务，参照 `notice` 调用 `ctx.Auth.ValidateNoticeTargets`），或在 `platform/` 下提供无插件依赖的服务接口 |
+| 需要同步查询另一个模块的数据（如校验部门是否存在） | 使用 `app.Context` 上共享的平台 Repository（例如 `ctx.Auth` 等核心 store 服务），或在 `platform/` 下提供无插件依赖的服务接口；插件自有的跨表查询应放进自己的 `queries/` + `sqlc`（见 [独立打包与交付](/plugin/package)） |
 | 检查目标插件当前是否启用 | `ctx.Plugins`（`pluginstate.Runtime` 快照），先判断启用再决定推送/发事件，避免给停用插件制造脏数据 |

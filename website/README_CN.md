@@ -1,6 +1,6 @@
 # 知序 文档中心
 
-`website/` 是知序（dragz）官方文档站的 Docusaurus 3 外壳，正文位于仓库根 `docs/`，截图唯一来源位于根 `screenshots/`。
+`website/` 是知序（dragz）官方文档站的 Docusaurus 3 外壳，正文位于仓库根 `docs/`，截图唯一来源位于根 `screenshots/`，各 edition 的 OpenAPI 规范位于 `website/openapi/`。
 
 ## 特点
 
@@ -9,7 +9,7 @@
 - **独立分栏侧边栏**：顶部导航与 10 个独立侧边栏分别在 `docusaurus.config.ts` 与 `sidebars.ts` 中显式维护，每个栏目只显示自己的侧边栏。
 - **本地全文搜索**：内置 `@easyops-cn/docusaurus-search-local`（支持中文分词、无需外部搜索服务），快捷键 `Ctrl/Cmd + K`。
 - **定制门户首页**：`src/pages/index.tsx`（路由 `/`），正文页的 Markdown 链接 `/guide/...` 与静态资源 `/diagrams/...`、`/screenshots/...` 路径均直接对应站点根路径。
-- **静态资源**：截图唯一来源为根 `screenshots/`，`pnpm dev` / `pnpm start` / `pnpm build` 前的 `scripts/sync-screenshots.mjs` 会清洁拷贝到 `static/screenshots/`（已 gitignore）；矢量架构图位于 `static/diagrams/`（由 `node scripts/generate-diagrams.mjs` 生成）。
+- **静态资源与接口参考**：截图唯一来源为根 `screenshots/`，构建前由 `scripts/sync-assets.mjs` 清洁拷贝到 `static/screenshots/`（已 gitignore）；`openapi/{core,standard,full}.json` 同步到 `static/openapi/`（已 gitignore），供 [接口参考](/api/reference) 页面的 edition 切换与下载使用；矢量架构图位于 `static/diagrams/`（由 `node scripts/generate-diagrams.mjs` 生成）。
 
 ## 本地运行
 

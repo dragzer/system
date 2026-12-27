@@ -1,6 +1,6 @@
 # 业务插件接口
 
-当前源码仓库内置了两个非系统核心插件示例：`notice`（通知公告）与 `member`（会员中心）。它们的接口由各自包的 `Routes()` 声明，编译进 `admin-api` 二进制，随插件在数据库中的 `enabled` 状态生效。
+`notice`（通知公告）与 `member`（会员中心）是独立插件仓库（`dragzer/notice`、`dragzer/member`），不随核心宿主 `dragzer/system` 编译。`dragzer/build` 按 edition 把插件装配进 staging 树后一起编译成 `admin-api` 二进制（`standard` 含 `notice`，`full` 含两者）；接口由各自插件包的 `Routes()` 声明，随插件在数据库中的 `enabled` 状态生效。
 
 :::info 插件停用时的接口表现
 插件被停用后，其路由守卫与生命周期按内核与插件中心的停用策略处理（`enabled = false` 持久化在 `sys_plugin`）；前端菜单在下次同步时隐藏对应入口，页面加载时若遇到 404 会触发节流插件状态同步（见 [请求层与会话同步](/frontend/request-auth)）。重启服务后只有 `enabled = true` 且依赖满足的插件会自动 `Start()`。
@@ -38,10 +38,10 @@
 ### 关键业务约束
 
 - `notice_type` 归一化规则：
-  - `notification`（定向通知）：`targetType` 支持 `user` / `department` / `role`，`targetIds` 非空且必须经 `ctx.Auth.ValidateNoticeTargets` 校验在当前租户内合法。
+  - `notification`（定向通知）：`targetType` 支持 `user` / `department` / `role`，`targetIds` 非空且由 `notice` 插件自带的 Repository 校验在当前租户内合法。
   - `announcement`（普通公告，兼容旧值 `notice` 或空串）：强制 `targetType = "all"`、`targetIDs = []`。
 - 富文本正文最大 **1 MiB**（`1 << 20` 字节），标题最长 **255 字符**。
-- 定时发布由每分钟 Cron 任务 `notice.publish_due`（种子任务 ID 7，Cron `* * * * *`）扫描到期公告执行；插件 `Start` 内还有一个 30 秒间隔的调度器（`ctx.WS != nil` 时推送实时通知），两者都会检查插件是否处于启用状态。
+- 定时发布由 `notice` 插件通过 `Jobber` 声明的每分钟任务 `notice.publish_due`（Cron `* * * * *`，落入 `sys_scheduled_job` 且 `plugin_id = 'notice'`）扫描到期公告执行；插件 `Start` 内还有一个 30 秒间隔的调度器（`ctx.WS != nil` 时推送实时通知），两者都会检查插件是否处于启用状态。
 
 功能说明与配置项详见 [通知公告与消息](/features/notice)。
 

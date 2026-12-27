@@ -154,7 +154,7 @@ dragzer-build assemble -workspace ../staging -zip dist/plugin-demo-v0.2.0.zip -f
 
 ### 3.4 组装之后的收尾必做清单
 
-`dragzer-build assemble` 只是做了文件复制和字符串补丁，完成后务必在宿主仓库里执行：
+`dragzer-build assemble` 只是做了文件复制和字符串补丁，完成后务必在 **staging 工作区**（`-workspace` 指向的根目录）里执行：
 
 ```bash
 # 1. 后端格式化 + 依赖整理（若手工加过 go get）+ 编译与测试
@@ -172,11 +172,11 @@ pnpm typecheck
 pnpm exec vitest run src/router/page-map.test.tsx
 ```
 
-检查通过后，重新编译并部署 `admin-api` / `jobs-runner` / 前端镜像，然后到「平台管理 → 插件管理」启用插件（运行期启用流程与内置插件完全相同）。
+检查通过后，重新编译并部署 `admin-api` / `jobs-runner` / 前端镜像（生产由 `dragzer-build` 基于同一 staging 工作区构建镜像与发布包），然后到「平台管理 → 插件管理」启用插件（运行期启用流程与其他业务插件完全相同）。
 
 ## 4. 卸载（解除合入）与运行期卸载的区别
 
 请区分两个层面的「卸载」：
 
 1. **运行期卸载（插件管理界面点「卸载」）**：只 DROP 插件业务表、清理 `sys_plugin` 记录/菜单/迁移记账/租户设置，**不会删除宿主机代码文件里已经合入的插件 Go 源码和前端文件**。所以被运行期卸载的插件下次重启仍在插件列表里（处于未启用状态，可以重新安装），只是数据被清空了。
-2. **源码级移除（从代码库彻底移除一个插件）**：需要手动从仓库删除 `backend/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项（`member` 和 `notice` 默认在 `pluginUI`/`all.go` 中，非内置外部插件按补丁格式移除即可）。删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。
+2. **源码级移除（从交付物中彻底移除一个插件）**：不要在宿主仓库里手工删补丁；正确做法是修改 edition / lock（或直接用 `dragzer-build staging` 重建一个新的 staging 工作区，只装配需要的插件），让装配树里不再出现该插件。若确需手工从某个 staging 树移除，则删除 `backend/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项；删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。`dragzer/system` 核心仓库本身不再包含 `member` / `notice` 源码。

@@ -100,12 +100,12 @@ type Runner interface {
 
 `AllowedImportPrefixes` 注释也明确说明它是「文档 + 组装期指导清单」，硬隔离靠 `check-imports.sh` 与插件间互不 import 的审查保证。
 
-## 6. 内置插件速览（理解官方范本的最好材料）
+## 6. 内置与官方插件速览（理解官方范本的最好材料）
 
 | 插件 | 目录 | 特别属性 | 声明的能力 | 学习了哪个范本 |
 | --- | --- | --- | --- | --- |
 | `system` | `backend/plugins/system` | `Builtin: true`（不可停用、不可卸载） | `Routes()` 直接返回 `httpapi.Routes()`（核心全部路由） | 了解核心如何被纳入插件框架统一管理 |
-| `notice` | `dragzer/notice` 仓库（装配后落在 `backend/plugins/notice`） | `DependsOn: ["system"]`、`Order: 100` | 公告/收件箱路由、`Meta.Menus`（认领 `system_notice`）、`TenantSettings`（撤销时限）、`Migrations`（认领菜单 SQL）、`Runner.Start`（认领菜单 + 30s 公告循环） | 「如何把核心功能剥离成可插拔插件」的官方示范 |
+| `notice` | `dragzer/notice` 仓库（装配后落在 `backend/plugins/notice`） | `DependsOn: ["system"]`、`Order: 100`、`Jobber`（`notice.publish_due`） | 公告/收件箱路由、`Meta.Menus`（认领 `system_notice`）、`TenantSettings`（撤销时限）、`Migrations`（认领菜单 SQL）、`Runner.Start`（认领菜单 + 30s 公告循环） | 「如何把核心功能剥离成可插拔插件」的官方示范 |
 | `member` | `dragzer/member` 仓库（装配后落在 `backend/plugins/member`） | `DependsOn: ["system"]`、`NoUninstall: true`、`Order: 200`、4 个真实业务表 | 会员/等级/平台会员路由（含 `Platform: true` 平台接口）、4 个菜单、2 个租户设置、3 个审计模块 + `adjust` 审计动作、`Migrations`（4 张表 + 索引）、`Runner.Start`（订阅订单事件） | 「包含自有表、平台端+租户端双层模型、跨插件事件联动」的完整示范 |
 
 官方业务插件已迁出本仓库：推荐动手前先把 `dragzer/member` 与 `dragzer/notice` 仓库的 `backend/plugin.go`（装配后位于 staging 的 `backend/plugins/<id>/plugin.go`）通读一遍。

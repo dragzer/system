@@ -3,3 +3,4 @@ build/
 .docusaurus/
 *.tsbuildinfo
 static/screenshots/
+static/openapi/

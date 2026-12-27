@@ -21,7 +21,7 @@
 2. **组装只遍历 `manifest.Components` 拷贝目录**：如果你的页面目录不在 `manifest.Components` 里（比如只给固定路由用的目录），组装时不会被拷贝！非菜单固定页的映射应通过 `frontend/page-map.json` 声明，并确保它的代码位于某个被拷贝的 `pageRel` 目录内（`member` 和 `notice` 都是把附属组件、子页面放在主 `pageRel` 目录下一起打包拷贝的）。
 :::
 
-:::note 内置 `notice` 插件的目录结构参考
+:::note 官方 `notice` 插件的目录结构参考
 看 `notice` 就明白多组件目录是怎么放的：
 - `pageMap` 里 `'/system/notice/index'` → 模块 `system/notice`，导出 `NoticePage`（菜单页 `src/pages/system/notice/index.tsx`）
 - `pageMap` 里 `'/system/message/index'` → 模块 `system/notice/my-messages`，导出 `MyMessagesPage`（同目录下的 `my-messages.tsx` 文件！它的 `pageRel` 是 `system/notice`，是 `system/notice` 目录的子路径）
@@ -164,7 +164,7 @@ export default demoPluginUI;
 
 - 存在 → 调用 `PatchPluginUI` 向 `src/plugins/registry.tsx` 写入：
   - import：`import demoPluginUI from '@/pages/demo/plugin-ui';`（变量名固定为 `${id}PluginUI`），插入在 `// scaffold:imports` 标记**前面**；
-  - 数组成员：`demoPluginUI,` 插入在 `// scaffold:insert` 标记**前面**（变量类型/位置与内置 `noticePluginUI` 一致）。
+  - 数组成员：`demoPluginUI,` 插入在 `// scaffold:insert` 标记**前面**（变量类型/位置与已装配插件的 `${id}PluginUI` 约定一致）。
 - 不存在 → 跳过。
 
 `PatchPluginUI` 是幂等的：只要 `registry.tsx` 里已经包含 `'<spec>'`（import 路径字符串）就返回不重复插入。

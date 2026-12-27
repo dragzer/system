@@ -4,11 +4,11 @@
   "version": "3.0.0",
   "description": "dragz 官方开发手册与使用文档（Docusaurus）",
   "scripts": {
-    "predev": "node scripts/sync-screenshots.mjs",
+    "predev": "node scripts/sync-assets.mjs",
     "dev": "docusaurus start --port 5178",
-    "prestart": "node scripts/sync-screenshots.mjs",
+    "prestart": "node scripts/sync-assets.mjs",
     "start": "docusaurus start --port 5178",
-    "prebuild": "node scripts/sync-screenshots.mjs",
+    "prebuild": "node scripts/sync-assets.mjs",
     "build": "docusaurus build",
     "preview": "docusaurus serve --port 4178",
     "typecheck": "tsc"

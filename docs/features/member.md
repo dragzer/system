@@ -1,6 +1,6 @@
 # 会员中心
 
-会员中心是内置的 **C 端会员体系示例插件**（插件 ID `member`），演示了「平台全局会员 + 租户内会员关系 + 等级 + 积分/成长值账本 + 跨插件事件联动」的完整写法。
+会员中心是独立插件仓库 `dragzer/member` 中的 **C 端会员体系示例插件**（插件 ID `member`，由 `dragzer/build` 的 `full` edition 装配），演示了「平台全局会员 + 租户内会员关系 + 等级 + 积分/成长值账本 + 跨插件事件联动」的完整写法。
 
 - **插件元数据**：`Meta{ ID: "member", Version: "0.1.0", NoUninstall: true, DependsOn: ["system"], Order: 200 }`
 - **核心特点**：`NoUninstall: true` —— 可以停用（保留数据），但**永远不允许卸载**（UI 不显示卸载按钮，API 调用也会拒绝，因此它的 4 张表不会被 DROP）。

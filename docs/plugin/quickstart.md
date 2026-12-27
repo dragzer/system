@@ -158,7 +158,7 @@ cd ../frontend/admin && pnpm typecheck
 
 ## 5. 把它扩展成真正的 CRUD
 
-要让插件真正能存数据，建议按以下结构组织代码（参照内置 `member` 插件的文件分工）：
+要让插件真正能存数据，建议按以下结构组织代码（参照官方 `member` 插件的文件分工）：
 
 ```text
 backend/plugins/demo/
