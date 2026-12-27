@@ -3,6 +3,7 @@ package notice
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -32,8 +33,10 @@ func startDispatcher(appCtx *app.Context, every time.Duration) func() {
 		every = 30 * time.Second
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
 	enabled := func() bool { return dispatcherEnabled(appCtx) }
 	go func() {
+		defer close(done)
 		backfilled := false
 		runIfEnabled := func() {
 			if !enabled() {
@@ -62,7 +65,13 @@ func startDispatcher(appCtx *app.Context, every time.Duration) func() {
 			}
 		}
 	}()
-	return cancel
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			cancel()
+			<-done
+		})
+	}
 }
 
 // dispatcherEnabled gates the due-notice dispatcher on the effective plugin

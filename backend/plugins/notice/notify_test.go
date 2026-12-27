@@ -89,11 +89,11 @@ func TestDeliverOneBroadcastsAllAudience(t *testing.T) {
 }
 
 type fakePluginRuntime struct {
-	enabled map[string]bool
+	enabled atomic.Bool
 }
 
-func (f *fakePluginRuntime) Enabled(id string) bool { return f.enabled[id] }
-func (f *fakePluginRuntime) Builtin(string) bool    { return false }
+func (f *fakePluginRuntime) Enabled(string) bool { return f.enabled.Load() }
+func (f *fakePluginRuntime) Builtin(string) bool { return false }
 func (f *fakePluginRuntime) List(context.Context) ([]pluginstate.Info, error) {
 	return nil, nil
 }
@@ -109,18 +109,18 @@ func TestDispatcherEnabledRequiresEffectivePlugin(t *testing.T) {
 	if dispatcherEnabled(&app.Context{}) {
 		t.Fatal("missing plugin runtime must not deliver")
 	}
-	runtime := &fakePluginRuntime{enabled: map[string]bool{"notice": false}}
+	runtime := &fakePluginRuntime{}
 	if dispatcherEnabled(&app.Context{Plugins: runtime}) {
 		t.Fatal("disabled/uncompiled notice must not deliver")
 	}
-	runtime.enabled["notice"] = true
+	runtime.enabled.Store(true)
 	if !dispatcherEnabled(&app.Context{Plugins: runtime}) {
 		t.Fatal("enabled notice must deliver")
 	}
 }
 
 func TestDispatcherSkipsWhileUncompiledThenResumesWhenEnabled(t *testing.T) {
-	runtime := &fakePluginRuntime{enabled: map[string]bool{"notice": false}}
+	runtime := &fakePluginRuntime{}
 	appCtx := &app.Context{Plugins: runtime}
 	var calls atomic.Int32
 	previous := runDueOnce
@@ -134,7 +134,7 @@ func TestDispatcherSkipsWhileUncompiledThenResumesWhenEnabled(t *testing.T) {
 	if calls.Load() != 0 {
 		t.Fatalf("uncompiled/disabled notice delivered %d times", calls.Load())
 	}
-	runtime.enabled["notice"] = true
+	runtime.enabled.Store(true)
 	deadline := time.Now().Add(time.Second)
 	for calls.Load() == 0 && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
