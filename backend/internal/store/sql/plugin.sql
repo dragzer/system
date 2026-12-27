@@ -1725,6 +1725,20 @@ SELECT 1, 1, id FROM sys_menu
 WHERE code = 'system_invite' AND deleted_at IS NULL
 ON CONFLICT DO NOTHING
 
+-- name: NewPluginRepositoryInsertSysMenuOAuthAudit
+-- 绑定日志 page under 运维审计. The route GET /api/system/logs/oauth declares
+-- MenuCode=system_oauth_audit; without this row the built-in permission cannot
+-- resolve to a page and startup fails with "has no owning menu" on a fresh DB.
+INSERT INTO sys_menu
+  (parent_id, type, name, code, route_path, component, redirect, icon, sort, enabled, visible, plugin_id)
+SELECT p.id, 'page', '绑定日志', 'system_oauth_audit', '/operations/oauth-audit', '/system/log/oauth',
+       '', 'lucide:history', 56, TRUE, TRUE, ''
+FROM sys_menu p
+WHERE p.code = 'operations' AND p.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM sys_menu WHERE code = 'system_oauth_audit' AND deleted_at IS NULL
+  )
+
 -- name: NewPluginRepositoryInsertSysMenu7
 INSERT INTO sys_menu
   (parent_id, type, name, code, route_path, component, redirect, icon, sort, enabled, plugin_id)

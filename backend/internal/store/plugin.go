@@ -549,6 +549,10 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryInsertSysMenu6"),
 	sqlQuery("NewPluginRepositoryUpdateSysMenu3"),
 	sqlQuery("NewPluginRepositoryInsertSysRoleMenu2"),
+	// 绑定日志 page under 运维审计. GET /api/system/logs/oauth declares
+	// MenuCode=system_oauth_audit; the page row must exist before the
+	// permission sync below runs, or a fresh database refuses to boot.
+	sqlQuery("NewPluginRepositoryInsertSysMenuOAuthAudit"),
 	// 邮件日志 sits directly under 邀请记录 (50). The three existing operations
 	// pages shift down by one so the order stays 邀请记录 → 邮件日志 → 在线用户.
 	sqlQuery("NewPluginRepositoryInsertSysMenu7"),

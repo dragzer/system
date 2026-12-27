@@ -19,9 +19,11 @@ permission "system:oauth-audit:query" of built-in plugin "system" has no owning 
 - 但是 `001_system_init.sql` 和 `plugin.sql` 都**没有插入 `code = 'system_oauth_audit'` 的菜单行**。权限同步器（`menuperm.Build`）解析 `MenuCode` 时找不到 `MenuCodeIndex` 对应项，把它归入 `unresolved`；`plugincenter` 的 `syncPermissionMenus` 对**内置插件**的未解析权限采取 fail-closed 策略，直接返回错误拒绝启动。
 - 已修复此菜单种子、或后来手工补了该菜单行的数据库不受影响；全新环境或重建卷后第一次启动才会踩中。
 
-### 解决方法（不改源码，直接补菜单行）
+### 解决方法
 
-用有写权限的数据库连接（如 `psql` 连到对应库）执行下面这条**幂等** SQL（放在 `运维审计` 目录 `code = 'operations'` 下）：
+当前源码已在启动修复语句（`plugin.sql` 的 `NewPluginRepositoryInsertSysMenuOAuthAudit`）中幂等补种该菜单行，全新数据库启动时无需手工处理。
+
+对于仍在使用旧版本二进制的数据库，可用有写权限的连接（如 `psql` 连到对应库）执行下面这条**幂等** SQL（放在 `运维审计` 目录 `code = 'operations'` 下）：
 
 ```sql
 INSERT INTO sys_menu
