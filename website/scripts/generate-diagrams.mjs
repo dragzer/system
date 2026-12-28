@@ -1,11 +1,17 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../static/diagrams');
+const here = dirname(fileURLToPath(import.meta.url));
+const langArg = process.argv.find((a) => a.startsWith('--lang=')) ?? (process.argv.includes('--lang') ? `--lang=${process.argv[process.argv.indexOf('--lang') + 1]}` : '');
+const lang = langArg === '--lang=en' ? 'en' : 'zh';
+const root = resolve(here, `../static/diagrams${lang === 'en' ? '-en' : ''}`);
 mkdirSync(root, { recursive: true });
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const EN = lang === 'en' ? JSON.parse(readFileSync(resolve(here, 'diagrams-en.json'), 'utf8')) : {};
+const translate = (s) => EN[s] ?? s;
+const esc = (s) => translate(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const textWidth = (s) => [...translate(s)].reduce((w, c) => w + (/[\u4e00-\u9fff]/.test(c) ? 12 : 6.2), 0);
 
 function box(x, y, w, h, title, lines = [], opts = {}) {
   const { fill = '#eff6ff', stroke = '#bfdbfe', color = '#1e3a8a', rx = 10, titleSize = 14 } = opts;
@@ -27,7 +33,7 @@ function arrow(x1, y1, x2, y2, label = '', opts = {}) {
   const ly = y1 + (y2 - y1) * labelPos;
   return [
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.5" ${dashed ? 'stroke-dasharray="5,4"' : ''} marker-end="url(#arrowhead)"/>`,
-    label ? `<rect x="${lx - label.length * 6.2 - 6}" y="${ly + labelDy - 12}" width="${label.length * 12.4 + 12}" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="${lx}" y="${ly + labelDy + 2}" text-anchor="middle" font-size="11.5" fill="#334155">${esc(label)}</text>` : '',
+    label ? `<rect x="${lx - textWidth(label) / 2 - 6}" y="${ly + labelDy - 12}" width="${textWidth(label) + 12}" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="${lx}" y="${ly + labelDy + 2}" text-anchor="middle" font-size="11.5" fill="#334155">${esc(label)}</text>` : '',
   ].join('\n');
 }
 
@@ -115,7 +121,7 @@ writeFileSync(resolve(root, 'request-chain.svg'), svg(1160, 480, [
   ].map(([t, l, f, s, c], i) => {
     const x = 20 + i * 190;
     return box(x, 52, 166, 74, t, [l], { fill: f, stroke: s, color: c, titleSize: 13 }) + (i < 5 ? arrow(x + 166, 89, x + 190, 89) : '');
-  }).join('\n'),
+  }),
   ...[
     ['RateLimit', 'Redis 固定窗口限流', '#fffbeb', '#fcd34d', '#92400e'],
     ['Audit', '审计上下文 / 脱敏快照', '#fffbeb', '#fcd34d', '#92400e'],
@@ -126,7 +132,7 @@ writeFileSync(resolve(root, 'request-chain.svg'), svg(1160, 480, [
   ].map(([t, l, f, s, c], i) => {
     const x = 970 - i * 190;
     return box(x, 182, 166, 74, t, [l], { fill: f, stroke: s, color: c, titleSize: 13 }) + (i < 5 ? `<line x1="${x}" y1="219" x2="${x - 24}" y2="219" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrowhead)"/>` : '');
-  }).join('\n'),
+  }),
   `<path d="M 1086 126 L 1086 219 L 970 219" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrowhead)"/>`,
 
   box(20, 312, 350, 130, '事务与数据库会话（Tenant 层创建）', ['SET LOCAL app.tenant_id / app.rls_bypass', '嵌套 BeginTx 自动转为 SAVEPOINT', '所有 SQL 通过 DBTX(ctx, db) 复用请求事务'], { fill: '#f0fdf4', stroke: '#86efac', color: '#15803d' }),
@@ -207,7 +213,7 @@ writeFileSync(resolve(root, 'rbac-model.svg'), svg(1100, 500, [
     ['2 DEPT', '本部门 + 本人'],
     ['3 DEPT_AND_CHILDREN', '本部门及子部门 + 本人'],
     ['4 CUSTOM', 'sys_role_department 指定部门'],
-  ].map(([a, b], i) => box(30 + i * 213, 360, 195, 92, a, [b], { fill: i === 0 ? '#eff6ff' : '#f8fafc', stroke: i === 0 ? '#93c5fd' : '#cbd5e1', color: i === 0 ? '#1d4ed8' : '#334155', titleSize: 12.5 })).join('\n'),
+  ].map(([a, b], i) => box(30 + i * 213, 360, 195, 92, a, [b], { fill: i === 0 ? '#eff6ff' : '#f8fafc', stroke: i === 0 ? '#93c5fd' : '#cbd5e1', color: i === 0 ? '#1d4ed8' : '#334155', titleSize: 12.5 })),
 ].join('\n')));
 
-console.log('generated 6 diagrams in', root);
+console.log(`generated 6 diagrams (${lang}) in`, root);

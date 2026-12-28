@@ -1,0 +1,86 @@
+{
+  "link.title.入门与功能": {
+    "message": "Getting Started & Features",
+    "description": "The title of the footer links column with title=入门与功能 in the footer"
+  },
+  "link.title.架构与后端": {
+    "message": "Architecture & Backend",
+    "description": "The title of the footer links column with title=架构与后端 in the footer"
+  },
+  "link.title.前端与插件": {
+    "message": "Frontend & Plugins",
+    "description": "The title of the footer links column with title=前端与插件 in the footer"
+  },
+  "link.title.数据库与运维": {
+    "message": "Database & Ops",
+    "description": "The title of the footer links column with title=数据库与运维 in the footer"
+  },
+  "link.item.label.项目介绍": {
+    "message": "Introduction",
+    "description": "The label of footer link with label=项目介绍 linking to /guide/introduction"
+  },
+  "link.item.label.快速开始": {
+    "message": "Quick Start",
+    "description": "The label of footer link with label=快速开始 linking to /guide/quick-start"
+  },
+  "link.item.label.功能清单与菜单地图": {
+    "message": "Feature List & Menu Map",
+    "description": "The label of footer link with label=功能清单与菜单地图 linking to /guide/feature-list"
+  },
+  "link.item.label.功能模块总览": {
+    "message": "Feature Overview",
+    "description": "The label of footer link with label=功能模块总览 linking to /features/overview"
+  },
+  "link.item.label.总体架构": {
+    "message": "Architecture Overview",
+    "description": "The label of footer link with label=总体架构 linking to /architecture/overview"
+  },
+  "link.item.label.多租户与 SaaS 架构": {
+    "message": "Multi-Tenant & SaaS Architecture",
+    "description": "The label of footer link with label=多租户与 SaaS 架构 linking to /architecture/multi-tenant"
+  },
+  "link.item.label.后端开发规范": {
+    "message": "Backend Conventions",
+    "description": "The label of footer link with label=后端开发规范 linking to /backend/conventions"
+  },
+  "link.item.label.手写 CRUD 实战": {
+    "message": "Handwritten CRUD Tutorial",
+    "description": "The label of footer link with label=手写 CRUD 实战 linking to /backend/crud-tutorial"
+  },
+  "link.item.label.前端工程概览": {
+    "message": "Frontend Overview",
+    "description": "The label of footer link with label=前端工程概览 linking to /frontend/overview"
+  },
+  "link.item.label.路由与菜单驱动": {
+    "message": "Routing & Menu-Driven Views",
+    "description": "The label of footer link with label=路由与菜单驱动 linking to /frontend/routing-menu"
+  },
+  "link.item.label.插件体系总览": {
+    "message": "Plugin System Overview",
+    "description": "The label of footer link with label=插件体系总览 linking to /plugin/overview"
+  },
+  "link.item.label.独立打包与交付": {
+    "message": "Standalone Packaging & Delivery",
+    "description": "The label of footer link with label=独立打包与交付 linking to /plugin/package"
+  },
+  "link.item.label.数据库设计规范": {
+    "message": "Database Design Conventions",
+    "description": "The label of footer link with label=数据库设计规范 linking to /database/overview"
+  },
+  "link.item.label.接口通用规范": {
+    "message": "API Conventions",
+    "description": "The label of footer link with label=接口通用规范 linking to /api/convention"
+  },
+  "link.item.label.Docker Compose 部署": {
+    "message": "Docker Compose Deployment",
+    "description": "The label of footer link with label=Docker Compose 部署 linking to /deploy/docker"
+  },
+  "link.item.label.常见问题": {
+    "message": "FAQ",
+    "description": "The label of footer link with label=常见问题 linking to /faq/startup"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 dragz. Written from the current source code · MIT License",
+    "description": "The footer copyright"
+  }
+}

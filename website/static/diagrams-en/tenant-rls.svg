@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 500" width="1080" height="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrowhead" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="500" fill="#ffffff" rx="12"/>
+  <text x="30" y="34" font-size="12" font-weight="600" fill="#64748b" letter-spacing="1">Shared-DB multi-tenant isolation: Row-Level Security (RLS) is enforced by the database kernel, independent of application SQL</text>
+<rect x="30" y="60" width="310" height="130" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+<text x="185" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">dragz_app (application runtime)</text>
+<text x="185" y="105" text-anchor="middle" font-size="12" fill="#475569">NOSUPERUSER · NOBYPASSRLS</text>
+<text x="185" y="124" text-anchor="middle" font-size="12" fill="#475569">SELECT/INSERT/UPDATE/DELETE only</text>
+<text x="185" y="143" text-anchor="middle" font-size="12" fill="#475569">Non-prod check: refuse startup if production role has BYPASSRLS</text>
+<text x="185" y="162" text-anchor="middle" font-size="12" fill="#475569">All HTTP business queries use this connection</text>
+<rect x="385" y="60" width="310" height="130" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="540" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#5b21b6">dragz_migrate (schema owner)</text>
+<text x="540" y="105" text-anchor="middle" font-size="12" fill="#475569">Owns schema / DDL privileges</text>
+<text x="540" y="124" text-anchor="middle" font-size="12" fill="#475569">NOBYPASSRLS (still bound by FORCE RLS)</text>
+<text x="540" y="143" text-anchor="middle" font-size="12" fill="#475569">Runs core &amp; plugin migrations and seeds</text>
+<text x="540" y="162" text-anchor="middle" font-size="12" fill="#475569">Never exposed to business HTTP handlers</text>
+<rect x="740" y="60" width="310" height="130" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+<text x="895" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">dragz_platform (cross-tenant platform)</text>
+<text x="895" y="105" text-anchor="middle" font-size="12" fill="#475569">BYPASSRLS role attribute</text>
+<text x="895" y="124" text-anchor="middle" font-size="12" fill="#475569">Platform console / membership queries</text>
+<text x="895" y="143" text-anchor="middle" font-size="12" fill="#475569">Cross-tenant jobs / broadcast notifications</text>
+<text x="895" y="162" text-anchor="middle" font-size="12" fill="#475569">Business layer must still pass target tenant_id explicitly</text>
+<rect x="160" y="260" width="760" height="90" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="540" y="284" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1e293b">Tenant middleware: opens a DB transaction per protected request and injects session variables (SET LOCAL, expires at transaction end)</text>
+<text x="540" y="305" text-anchor="middle" font-size="12" fill="#475569">SELECT set_config('app.tenant_id', '42', true)      SELECT set_config('app.rls_bypass', 'false', true)</text>
+<rect x="120" y="405" width="840" height="72" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+<text x="540" y="429" text-anchor="middle" font-size="13" font-weight="600" fill="#047857">Tenant table policy (ENABLE + FORCE ROW LEVEL SECURITY; applies to table owner too)</text>
+<text x="540" y="450" text-anchor="middle" font-size="12" fill="#475569">CREATE POLICY tenant_isolation ON &lt;table&gt; USING (app_rls_bypass() OR tenant_id = app_current_tenant_id()) WITH CHECK (...)</text>
+<line x1="185" y1="190" x2="420" y2="260" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="540" y1="190" x2="540" y2="260" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="895" y1="190" x2="700" y2="260" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="540" y1="350" x2="540" y2="405" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+</svg>

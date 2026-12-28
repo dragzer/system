@@ -40,6 +40,35 @@ html[data-theme='dark'] {
 
 .navbar__item {
   font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Unified typography across zh-Hans and en so the top bar never overlaps or wraps */
+.navbar__link,
+.navbar__item.dropdown .dropdown__link,
+.navbar__search-input {
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.navbar__link {
+  padding: 0.25rem 0.45rem;
+}
+
+.navbar__brand {
+  flex-shrink: 0;
+  font-weight: 800;
+}
+
+.navbar__title {
+  white-space: nowrap;
+}
+
+.navbar__search,
+.navbar__search-input {
+  width: 150px;
 }
 
 .navbar__link--active,

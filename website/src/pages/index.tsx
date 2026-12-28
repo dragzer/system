@@ -1,5 +1,7 @@
 import type {ReactNode} from 'react';
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
@@ -12,12 +14,19 @@ type SectionItem = {
   icon: string;
 };
 
-const sections: SectionItem[] = [
+type HighlightItem = {
+  title: string;
+  details: string;
+  to: string;
+  linkText: string;
+};
+
+const sectionsZh: SectionItem[] = [
   {
     title: '新手入门',
-    desc: '十分钟跑通系统：环境要求、一键部署、功能清单与菜单地图、目录结构与配置项详解。',
+    desc: '十分钟跑通系统：环境要求、一键部署、功能清单与菜单地图、配置项详解。',
     to: '/guide/introduction',
-    tag: '5 篇',
+    tag: '4 篇',
     icon: 'M12 3v18m9-9H3',
   },
   {
@@ -85,7 +94,80 @@ const sections: SectionItem[] = [
   },
 ];
 
-const highlights = [
+const sectionsEn: SectionItem[] = [
+  {
+    title: 'Getting Started',
+    desc: 'Get the system running in ten minutes: requirements, one-click deployment, feature list and menu map, and configuration reference.',
+    to: '/guide/introduction',
+    tag: '4 guides',
+    icon: 'M12 3v18m9-9H3',
+  },
+  {
+    title: 'Features',
+    desc: 'Users, roles, menus, departments and positions, tenants and plans, dictionaries, notices, storage, email, SMS, social login, and member center.',
+    to: '/features/overview',
+    tag: '16 guides',
+    icon: 'M4 5h16v5H4zm0 9h7v5H4zm11 0h5v5h-5z',
+  },
+  {
+    title: 'Architecture',
+    desc: 'Kernel and plugin runtime, request pipeline and transactions, authentication and session security, Casbin RBAC and data scope, RLS multi-tenant isolation.',
+    to: '/architecture/overview',
+    tag: '6 guides',
+    icon: 'M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5',
+  },
+  {
+    title: 'Backend',
+    desc: 'Conventions, handwritten CRUD tutorial, gen-module code generation, sqlc data access, error code i18n, scheduled jobs, and CI quality gates.',
+    to: '/backend/conventions',
+    tag: '8 guides',
+    icon: 'M8 6l-5 6 5 6m8-12l5 6-5 6m-3-14l-2 16',
+  },
+  {
+    title: 'Frontend',
+    desc: 'Menu-driven dynamic routes, request interception and multi-tab session sync, ResourceCrudPage scaffolding, permission codes, and plugin UI extension.',
+    to: '/frontend/overview',
+    tag: '7 guides',
+    icon: 'M3 4h18v16H3zm0 4h18M7 12l-2 2 2 2m4 0h5',
+  },
+  {
+    title: 'Plugin Development',
+    desc: 'Plugin contracts, lifecycle and migration engine, frontend components and i18n, eventbus cross-plugin communication, standalone packaging and assembly.',
+    to: '/plugin/overview',
+    tag: '7 guides',
+    icon: 'M9 3h6v4h4v6h-4v8H9v-8H5V7h4V3z',
+  },
+  {
+    title: 'Database',
+    desc: 'Naming and column conventions, three database identities with RLS, 57 runtime tables, and core/plugin dual migration ledger.',
+    to: '/database/overview',
+    tag: '4 guides',
+    icon: 'M12 3c4.97 0 8 1.34 8 3s-3.03 3-8 3-8-1.34-8-3 3.03-3 8-3zm-8 3v12c0 1.66 3.03 3 8 3s8-1.34 8-3V6',
+  },
+  {
+    title: 'API Reference',
+    desc: 'Response envelope, business error codes, rate limiting, and request headers, covering all 225 HTTP routes of core, notice, and member plugins.',
+    to: '/api/convention',
+    tag: '5 guides',
+    icon: 'M4 6h16M4 12h16M4 18h10',
+  },
+  {
+    title: 'Deployment & Ops',
+    desc: 'One-click Docker Compose deployment and port conflicts, local source development, K3s production deployment, Prometheus metrics, and release security checklist.',
+    to: '/deploy/docker',
+    tag: '4 guides',
+    icon: 'M12 3c5 0 9 2.5 9 5.5v7C21 18.5 17 21 12 21s-9-2.5-9-5.5v-7C3 5.5 7 3 12 3zm-9 5.5c0 3 4 5.5 9 5.5s9-2.5 9-5.5',
+  },
+  {
+    title: 'FAQ',
+    desc: 'Startup and database errors, restoring missing system_oauth_audit menus, login permissions and plugin issues, and customization FAQ.',
+    to: '/faq/startup',
+    tag: '3 guides',
+    icon: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-12v.01M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3',
+  },
+];
+
+const highlightsZh: HighlightItem[] = [
   {
     title: '插件化内核与独立交付',
     details:
@@ -116,40 +198,147 @@ const highlights = [
   },
 ];
 
+const highlightsEn: HighlightItem[] = [
+  {
+    title: 'Plugin Kernel & Standalone Delivery',
+    details:
+      'Compile-time plugin contracts declare routes, menus, permissions, migrations, and audit catalogs. Package a plugin as a zip or Git repository, assemble at build time, and toggle it at runtime without downtime.',
+    to: '/plugin/overview',
+    linkText: 'Plugin Development Guide',
+  },
+  {
+    title: 'Enterprise RBAC & Data Scope',
+    details:
+      'Permission codes map directly to menu buttons and sync on startup; Casbin tuple authorization; five data scopes: all, self only, own department, own department and below, or custom departments.',
+    to: '/architecture/rbac-datascope',
+    linkText: 'Permission Model Details',
+  },
+  {
+    title: 'PostgreSQL RLS Multi-Tenant Isolation',
+    details:
+      'Shared-database tenant_id row isolation with FORCE ROW LEVEL SECURITY and three database identities; plan version snapshots, menu boundaries, seat and storage quotas.',
+    to: '/architecture/multi-tenant',
+    linkText: 'Multi-Tenant Architecture',
+  },
+  {
+    title: 'Handwritten CRUD & Code Generation',
+    details:
+      'End-to-end steps from RLS table migrations, raw SQL repositories and handlers, to menus, permission codes, and frontend component mapping, plus the gen-module generator.',
+    to: '/backend/crud-tutorial',
+    linkText: 'Start the Tutorial',
+  },
+];
+
 export default function Home(): ReactNode {
+  const {i18n} = useDocusaurusContext();
+  const isEn = i18n.currentLocale === 'en';
+  const sections = isEn ? sectionsEn : sectionsZh;
+  const highlights = isEn ? highlightsEn : highlightsZh;
+  const t = isEn
+    ? {
+        pageTitle: 'dragz Documentation',
+        pageDesc: 'Documentation and developer guide for the dragz plugin-based multi-tenant backend: Go · go-zero · PostgreSQL RLS · React 19',
+        badge: 'Official docs · Written from current source · 65 guides',
+        heroTitle: 'dragz · Plugin-Based Multi-Tenant Backend Base',
+        heroSubtitle: 'Go · go-zero · PostgreSQL (RLS multi-tenancy) · React 19 · Ant Design 6',
+        heroSubtitle2: 'From a ten-minute setup to independently delivered business plugins.',
+        quickStart: 'Quick Start →',
+        intro: 'Introduction',
+        architecture: 'Architecture',
+        terminalTitle: 'Quick Start (Linux / WSL2)',
+        terminalCode: `# Build frontend and start the full stack
+bash deploy/scripts/up.sh
+
+# Or start infrastructure only and run the backend from source
+bash deploy/dev/infra.sh
+cd backend && go run ./cmd/admin-api \\
+  -f etc/admin-api.local.yaml`,
+        adminUi: 'Admin UI:',
+        defaultAccount: 'Default credentials:',
+        changePassword: '(change on first login)',
+        stats: [
+          ['65', 'guides'],
+          ['225', 'backend routes documented'],
+          ['57', 'runtime tables'],
+          ['10', 'complete sections'],
+        ],
+        whereToStart: 'Where to start?',
+        whereToStartSub: 'Pick a section by your role. Search in the top bar supports full-text search in both Chinese and English (Ctrl / Cmd + K).',
+        enterSection: 'Explore section →',
+        coreCapabilities: 'Core Capabilities',
+        archTitle: 'The Architecture at a Glance',
+        archDesc: 'The React 19 admin calls go-zero HTTP services through menu-driven routes and a unified request layer. The backend loads plugins via kernel contracts and reaches PostgreSQL through permission guards, RLS tenant context, and audit middleware; async jobs and real-time push use Asynq and WebSocket respectively.',
+        archLink: 'View architecture details →',
+        archAlt: 'dragz architecture overview diagram',
+      }
+    : {
+        pageTitle: '知序 开发手册',
+        pageDesc: '知序（dragz）插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL RLS · React 19',
+        badge: '官方文档 · 基于当前源码编写 · 共 65 篇专题',
+        heroTitle: '知序 · 插件式多租户后台底座',
+        heroSubtitle: 'Go · go-zero · PostgreSQL（RLS 多租户） · React 19 · Ant Design 6',
+        heroSubtitle2: '从十分钟跑通系统，到独立交付业务插件的一站式中文手册。',
+        quickStart: '快速开始 →',
+        intro: '项目介绍',
+        architecture: '架构设计',
+        terminalTitle: '快速启动（Linux / WSL2）',
+        terminalCode: `# 一键构建前端并拉起全栈
+bash deploy/scripts/up.sh
+
+# 或仅起基础设施，源码热更后端
+bash deploy/dev/infra.sh
+cd backend && go run ./cmd/admin-api \\
+  -f etc/admin-api.local.yaml`,
+        adminUi: '管理后台：',
+        defaultAccount: '默认账号：',
+        changePassword: '（首次登录请改密）',
+        stats: [
+          ['65', '篇中文专题文档'],
+          ['225', '条后端路由说明'],
+          ['57', '张运行时数据表'],
+          ['10', '大完整栏目'],
+        ],
+        whereToStart: '从哪里开始？',
+        whereToStartSub: '按你当前的角色选择对应栏目，右上角搜索框支持中英文全文检索（快捷键 Ctrl / Cmd + K）。',
+        enterSection: '进入栏目 →',
+        coreCapabilities: '核心能力',
+        archTitle: '一张图看懂系统分层',
+        archDesc: 'React 19 管理端通过菜单驱动路由与统一请求层调用 go-zero HTTP 服务；后端以内核契约加载插件，经权限守卫、RLS 租户上下文与审计中间件访问 PostgreSQL，异步任务与实时推送分别走 Asynq 与 WebSocket。',
+        archLink: '查看架构设计详情 →',
+        archAlt: '知序总体架构图',
+      };
+
   return (
-    <Layout
-      title="知序 开发手册"
-      description="知序（dragz）插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL RLS · React 19">
+    <Layout title={t.pageTitle} description={t.pageDesc}>
       <header className={styles.heroBanner}>
         <div className="container">
           <div className={styles.heroInner}>
             <div className={styles.heroLeft}>
-              <div className={styles.badge}>官方文档 · 基于当前源码编写 · 共 65 篇专题</div>
+              <div className={styles.badge}>{t.badge}</div>
               <Heading as="h1" className={styles.heroTitle}>
-                知序 · 插件式多租户后台底座
+                {t.heroTitle}
               </Heading>
               <p className={styles.heroSubtitle}>
-                Go · go-zero · PostgreSQL（RLS 多租户） · React 19 · Ant Design 6
+                {t.heroSubtitle}
                 <br />
-                从十分钟跑通系统，到独立交付业务插件的一站式中文手册。
+                {t.heroSubtitle2}
               </p>
               <div className={styles.buttons}>
                 <Link className={styles.primaryBtn} to="/guide/quick-start">
-                  快速开始 →
+                  {t.quickStart}
                 </Link>
                 <Link className={styles.secondaryBtn} to="/guide/introduction">
-                  项目介绍
+                  {t.intro}
                 </Link>
                 <Link className={styles.secondaryBtn} to="/architecture/overview">
-                  架构设计
+                  {t.architecture}
                 </Link>
               </div>
               <div className={styles.stackTags}>
                 <span>go-zero</span>
                 <span>Casbin RBAC</span>
                 <span>PostgreSQL RLS</span>
-                <span>Asynq 队列</span>
+                <span>{isEn ? 'Asynq Queue' : 'Asynq 队列'}</span>
                 <span>sqlc</span>
                 <span>React 19</span>
                 <span>Vite</span>
@@ -162,23 +351,17 @@ export default function Home(): ReactNode {
                   <span />
                   <span />
                   <span />
-                  <em>快速启动（Linux / WSL2）</em>
+                  <em>{t.terminalTitle}</em>
                 </div>
                 <pre>
-                  <code>{`# 一键构建前端并拉起全栈
-bash deploy/scripts/up.sh
-
-# 或仅起基础设施，源码热更后端
-bash deploy/dev/infra.sh
-cd backend && go run ./cmd/admin-api \\
-  -f etc/admin-api.local.yaml`}</code>
+                  <code>{t.terminalCode}</code>
                 </pre>
                 <div className={styles.terminalLinks}>
                   <div>
-                    管理后台：<code>http://127.0.0.1:5279</code>
+                    {t.adminUi}<code>http://127.0.0.1:5279</code>
                   </div>
                   <div>
-                    默认账号：<code>admin</code> / <code>Dragz123</code>（首次登录请改密）
+                    {t.defaultAccount}<code>admin</code> / <code>Dragz123</code>{t.changePassword}
                   </div>
                 </div>
               </div>
@@ -190,30 +373,20 @@ cd backend && go run ./cmd/admin-api \\
       <main>
         <section className={styles.statsBar}>
           <div className={`container ${styles.statsInner}`}>
-            <div className={styles.statItem}>
-              <strong>65</strong>
-              <span>篇中文专题文档</span>
-            </div>
-            <div className={styles.statItem}>
-              <strong>225</strong>
-              <span>条后端路由说明</span>
-            </div>
-            <div className={styles.statItem}>
-              <strong>57</strong>
-              <span>张运行时数据表</span>
-            </div>
-            <div className={styles.statItem}>
-              <strong>10</strong>
-              <span>大完整栏目</span>
-            </div>
+            {t.stats.map(([num, label]) => (
+              <div key={num + label} className={styles.statItem}>
+                <strong>{num}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
           </div>
         </section>
 
         <section className={`container ${styles.section}`}>
           <Heading as="h2" className={styles.sectionTitle}>
-            从哪里开始？
+            {t.whereToStart}
           </Heading>
-          <p className={styles.sectionSub}>按你当前的角色选择对应栏目，右上角搜索框支持中英文全文检索（快捷键 Ctrl / Cmd + K）。</p>
+          <p className={styles.sectionSub}>{t.whereToStartSub}</p>
           <div className={styles.grid}>
             {sections.map((s) => (
               <Link key={s.to} to={s.to} className={styles.card}>
@@ -229,7 +402,7 @@ cd backend && go run ./cmd/admin-api \\
                   {s.title}
                 </Heading>
                 <p className={styles.cardDesc}>{s.desc}</p>
-                <span className={styles.cardMore}>进入栏目 →</span>
+                <span className={styles.cardMore}>{t.enterSection}</span>
               </Link>
             ))}
           </div>
@@ -237,7 +410,7 @@ cd backend && go run ./cmd/admin-api \\
 
         <section className={`container ${styles.section}`}>
           <Heading as="h2" className={styles.sectionTitle}>
-            核心能力
+            {t.coreCapabilities}
           </Heading>
           <div className={styles.highlightGrid}>
             {highlights.map((h) => (
@@ -255,16 +428,14 @@ cd backend && go run ./cmd/admin-api \\
         <section className={`container ${styles.section}`}>
           <div className={styles.archBox}>
             <div className={styles.archText}>
-              <Heading as="h2">一张图看懂系统分层</Heading>
-              <p>
-                React 19 管理端通过菜单驱动路由与统一请求层调用 go-zero HTTP 服务；后端以内核契约加载插件，经权限守卫、RLS 租户上下文与审计中间件访问 PostgreSQL，异步任务与实时推送分别走 Asynq 与 WebSocket。
-              </p>
+              <Heading as="h2">{t.archTitle}</Heading>
+              <p>{t.archDesc}</p>
               <Link className="button button--primary button--lg" to="/architecture/overview">
-                查看架构设计详情 →
+                {t.archLink}
               </Link>
             </div>
             <Link to="/architecture/overview" className={styles.archImgWrap}>
-              <img src="/diagrams/overview-arch.svg" alt="知序总体架构图" loading="lazy" />
+              <img src={useBaseUrl(isEn ? '/diagrams-en/overview-arch.svg' : '/diagrams/overview-arch.svg')} alt={t.archAlt} loading="lazy" />
             </Link>
           </div>
         </section>

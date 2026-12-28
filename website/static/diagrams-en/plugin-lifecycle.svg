@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 460" width="1080" height="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrowhead" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="460" fill="#ffffff" rx="12"/>
+  <text x="30" y="32" font-size="12" font-weight="600" fill="#64748b" letter-spacing="1">Plugin lifecycle (runtime toggles only change DB &amp; snapshot; adding/removing plugin code requires recompilation)</text>
+<rect x="30" y="80" width="175" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="117.5" y="104" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">Never installed</text>
+<text x="117.5" y="125" text-anchor="middle" font-size="12" fill="#475569">Compiled into binary</text>
+<text x="117.5" y="144" text-anchor="middle" font-size="12" fill="#475569">No sys_plugin record yet</text>
+<rect x="280" y="80" width="185" height="92" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+<text x="372.5" y="104" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">Installed · Disabled</text>
+<text x="372.5" y="125" text-anchor="middle" font-size="12" fill="#475569">Migrations applied</text>
+<text x="372.5" y="144" text-anchor="middle" font-size="12" fill="#475569">installed_at stamped</text>
+<text x="372.5" y="163" text-anchor="middle" font-size="12" fill="#475569">Routes &amp; menus still hidden</text>
+<rect x="560" y="80" width="195" height="92" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+<text x="657.5" y="104" text-anchor="middle" font-size="14" font-weight="600" fill="#047857">Enabled (Running)</text>
+<text x="657.5" y="125" text-anchor="middle" font-size="12" fill="#475569">Migration sync + menu/button sync</text>
+<text x="657.5" y="144" text-anchor="middle" font-size="12" fill="#475569">API accessible / menu visible</text>
+<text x="657.5" y="163" text-anchor="middle" font-size="12" fill="#475569">Runner background jobs active</text>
+<rect x="855" y="80" width="195" height="92" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+<text x="952.5" y="104" text-anchor="middle" font-size="14" font-weight="600" fill="#b91c1c">Disabled (data retained)</text>
+<text x="952.5" y="125" text-anchor="middle" font-size="12" fill="#475569">Gate blocks with 404</text>
+<text x="952.5" y="144" text-anchor="middle" font-size="12" fill="#475569">Menus filtered at SQL layer</text>
+<text x="952.5" y="163" text-anchor="middle" font-size="12" fill="#475569">No business tables dropped</text>
+<line x1="205" y1="126" x2="280" y2="126" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="214.8" y="104" width="55.400000000000006" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="242.5" y="118" text-anchor="middle" font-size="11.5" fill="#334155">Install</text>
+<line x1="465" y1="126" x2="560" y2="126" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="487.9" y="104" width="49.2" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="512.5" y="118" text-anchor="middle" font-size="11.5" fill="#334155">Enable</text>
+<line x1="755" y1="110" x2="855" y2="110" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="777.3" y="88" width="55.400000000000006" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="805" y="102" text-anchor="middle" font-size="11.5" fill="#334155">Disable</text>
+<line x1="855" y1="146" x2="755" y2="146" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="771.1" y="152" width="67.80000000000001" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="805" y="166" text-anchor="middle" font-size="11.5" fill="#334155">Re-enable</text>
+<line x1="855" y1="172" x2="205" y2="195" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="287.8000000000003" y="191.96" width="458.39999999999947" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="517" y="205.96" text-anchor="middle" font-size="11.5" fill="#334155">Uninstall: DROP Meta.DropTables + clean menus/migrations/catalog records</text>
+<text x="30" y="235" font-size="12" font-weight="600" fill="#64748b" letter-spacing="1">Key constraints</text>
+<rect x="30" y="252" width="330" height="165" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/>
+<text x="195" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#1e3a8a">Builtin core protection</text>
+<text x="195" y="297" text-anchor="middle" font-size="12" fill="#475569">system plugin Builtin = true</text>
+<text x="195" y="316" text-anchor="middle" font-size="12" fill="#475569">Cannot be disabled or uninstalled</text>
+<text x="195" y="335" text-anchor="middle" font-size="12" fill="#475569">Missing builtin dependency fails startup</text>
+<text x="195" y="354" text-anchor="middle" font-size="12" fill="#475569">A plugin whose dependency is disabled is auto-disabled with an error</text>
+<rect x="390" y="252" width="330" height="165" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="555" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#5b21b6">NoUninstall protection (e.g. member)</text>
+<text x="555" y="297" text-anchor="middle" font-size="12" fill="#475569">Can be disabled (data fully retained)</text>
+<text x="555" y="316" text-anchor="middle" font-size="12" fill="#475569">Uninstall via UI/API forbidden</text>
+<text x="555" y="335" text-anchor="middle" font-size="12" fill="#475569">Prevents accidental deletion of member &amp; points ledger assets</text>
+<text x="555" y="354" text-anchor="middle" font-size="12" fill="#475569">Must be disabled before uninstall</text>
+<rect x="750" y="252" width="300" height="165" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="900" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">Multi-replica convergence window</text>
+<text x="900" y="297" text-anchor="middle" font-size="12" fill="#475569">In-memory snapshot per replica + 5s Watch</text>
+<text x="900" y="316" text-anchor="middle" font-size="12" fill="#475569">A toggle on replica A reaches replica B within 5s</text>
+<text x="900" y="335" text-anchor="middle" font-size="12" fill="#475569">Permission changes broadcast via Redis epoch</text>
+<text x="900" y="354" text-anchor="middle" font-size="12" fill="#475569">Startup self-check disables non-builtin plugins with failed dependencies</text>
+</svg>

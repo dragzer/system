@@ -7,7 +7,8 @@
       "@site/*": ["./*"]
     },
     "noUnusedLocals": false,
-    "noUnusedParameters": false
+    "noUnusedParameters": false,
+    "noEmit": true
   },
   "include": [".", "sidebars.ts", "docusaurus.config.ts"]
 }

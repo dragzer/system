@@ -12,7 +12,6 @@ const sidebars: SidebarsConfig = {
         doc('guide/introduction', '项目介绍'),
         doc('guide/quick-start', '快速开始'),
         doc('guide/feature-list', '功能清单与菜单地图'),
-        doc('guide/directory', '目录结构'),
         doc('guide/env-config', '配置文件全解'),
       ],
     },

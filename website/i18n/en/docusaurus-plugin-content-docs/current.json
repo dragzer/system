@@ -1,0 +1,322 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.guide.category.新手入门": {
+    "message": "Getting Started",
+    "description": "The label for category '新手入门' in sidebar 'guide'"
+  },
+  "sidebar.guide.doc.项目介绍": {
+    "message": "Introduction",
+    "description": "The label for the doc item '项目介绍' in sidebar 'guide', linking to the doc guide/introduction"
+  },
+  "sidebar.guide.doc.快速开始": {
+    "message": "Quick Start",
+    "description": "The label for the doc item '快速开始' in sidebar 'guide', linking to the doc guide/quick-start"
+  },
+  "sidebar.guide.doc.功能清单与菜单地图": {
+    "message": "Feature List & Menu Map",
+    "description": "The label for the doc item '功能清单与菜单地图' in sidebar 'guide', linking to the doc guide/feature-list"
+  },
+  "sidebar.guide.doc.配置文件全解": {
+    "message": "Configuration Reference",
+    "description": "The label for the doc item '配置文件全解' in sidebar 'guide', linking to the doc guide/env-config"
+  },
+  "sidebar.features.category.功能总览": {
+    "message": "Feature Overview",
+    "description": "The label for category '功能总览' in sidebar 'features'"
+  },
+  "sidebar.features.category.组织与权限": {
+    "message": "Organization & Permissions",
+    "description": "The label for category '组织与权限' in sidebar 'features'"
+  },
+  "sidebar.features.category.多租户运营": {
+    "message": "Multi-Tenant Operations",
+    "description": "The label for category '多租户运营' in sidebar 'features'"
+  },
+  "sidebar.features.category.系统与基础能力": {
+    "message": "System & Core Capabilities",
+    "description": "The label for category '系统与基础能力' in sidebar 'features'"
+  },
+  "sidebar.features.doc.功能模块总览": {
+    "message": "Feature Overview",
+    "description": "The label for the doc item '功能模块总览' in sidebar 'features', linking to the doc features/overview"
+  },
+  "sidebar.features.doc.用户管理": {
+    "message": "User Management",
+    "description": "The label for the doc item '用户管理' in sidebar 'features', linking to the doc features/user"
+  },
+  "sidebar.features.doc.角色管理": {
+    "message": "Role Management",
+    "description": "The label for the doc item '角色管理' in sidebar 'features', linking to the doc features/role"
+  },
+  "sidebar.features.doc.菜单管理": {
+    "message": "Menu Management",
+    "description": "The label for the doc item '菜单管理' in sidebar 'features', linking to the doc features/menu"
+  },
+  "sidebar.features.doc.部门与岗位": {
+    "message": "Departments & Positions",
+    "description": "The label for the doc item '部门与岗位' in sidebar 'features', linking to the doc features/org"
+  },
+  "sidebar.features.doc.成员与邀请": {
+    "message": "Members & Invitations",
+    "description": "The label for the doc item '成员与邀请' in sidebar 'features', linking to the doc features/member-invite"
+  },
+  "sidebar.features.doc.租户与套餐运营": {
+    "message": "Tenants & Plans",
+    "description": "The label for the doc item '租户与套餐运营' in sidebar 'features', linking to the doc features/tenant-plan"
+  },
+  "sidebar.features.doc.字典管理": {
+    "message": "Dictionary Management",
+    "description": "The label for the doc item '字典管理' in sidebar 'features', linking to the doc features/dictionary"
+  },
+  "sidebar.features.doc.配置中心": {
+    "message": "Configuration Center",
+    "description": "The label for the doc item '配置中心' in sidebar 'features', linking to the doc features/config"
+  },
+  "sidebar.features.doc.通知公告与消息": {
+    "message": "Notices & Messages",
+    "description": "The label for the doc item '通知公告与消息' in sidebar 'features', linking to the doc features/notice"
+  },
+  "sidebar.features.doc.文件与存储": {
+    "message": "Files & Storage",
+    "description": "The label for the doc item '文件与存储' in sidebar 'features', linking to the doc features/file-storage"
+  },
+  "sidebar.features.doc.邮件管理": {
+    "message": "Email Management",
+    "description": "The label for the doc item '邮件管理' in sidebar 'features', linking to the doc features/mail"
+  },
+  "sidebar.features.doc.短信管理": {
+    "message": "SMS Management",
+    "description": "The label for the doc item '短信管理' in sidebar 'features', linking to the doc features/sms"
+  },
+  "sidebar.features.doc.社交登录与绑定": {
+    "message": "Social Login & Binding",
+    "description": "The label for the doc item '社交登录与绑定' in sidebar 'features', linking to the doc features/social-login"
+  },
+  "sidebar.features.doc.会员中心": {
+    "message": "Member Center",
+    "description": "The label for the doc item '会员中心' in sidebar 'features', linking to the doc features/member"
+  },
+  "sidebar.features.doc.运维审计与会话": {
+    "message": "Audit Logs & Sessions",
+    "description": "The label for the doc item '运维审计与会话' in sidebar 'features', linking to the doc features/audit"
+  },
+  "sidebar.architecture.category.架构设计": {
+    "message": "Architecture",
+    "description": "The label for category '架构设计' in sidebar 'architecture'"
+  },
+  "sidebar.architecture.doc.总体架构": {
+    "message": "Architecture Overview",
+    "description": "The label for the doc item '总体架构' in sidebar 'architecture', linking to the doc architecture/overview"
+  },
+  "sidebar.architecture.doc.内核与插件运行时": {
+    "message": "Kernel & Plugin Runtime",
+    "description": "The label for the doc item '内核与插件运行时' in sidebar 'architecture', linking to the doc architecture/kernel-plugin"
+  },
+  "sidebar.architecture.doc.请求处理链与事务": {
+    "message": "Request Pipeline & Transactions",
+    "description": "The label for the doc item '请求处理链与事务' in sidebar 'architecture', linking to the doc architecture/request-pipeline"
+  },
+  "sidebar.architecture.doc.认证与会话安全": {
+    "message": "Authentication & Session Security",
+    "description": "The label for the doc item '认证与会话安全' in sidebar 'architecture', linking to the doc architecture/auth-session"
+  },
+  "sidebar.architecture.doc.RBAC 与数据权限": {
+    "message": "RBAC & Data Scope",
+    "description": "The label for the doc item 'RBAC 与数据权限' in sidebar 'architecture', linking to the doc architecture/rbac-datascope"
+  },
+  "sidebar.architecture.doc.多租户与 SaaS 架构": {
+    "message": "Multi-Tenant & SaaS Architecture",
+    "description": "The label for the doc item '多租户与 SaaS 架构' in sidebar 'architecture', linking to the doc architecture/multi-tenant"
+  },
+  "sidebar.backend.category.开发规范与实战": {
+    "message": "Conventions & Tutorials",
+    "description": "The label for category '开发规范与实战' in sidebar 'backend'"
+  },
+  "sidebar.backend.category.运行机制": {
+    "message": "Runtime Mechanisms",
+    "description": "The label for category '运行机制' in sidebar 'backend'"
+  },
+  "sidebar.backend.doc.后端开发规范": {
+    "message": "Backend Conventions",
+    "description": "The label for the doc item '后端开发规范' in sidebar 'backend', linking to the doc backend/conventions"
+  },
+  "sidebar.backend.doc.手写 CRUD 实战": {
+    "message": "Handwritten CRUD Tutorial",
+    "description": "The label for the doc item '手写 CRUD 实战' in sidebar 'backend', linking to the doc backend/crud-tutorial"
+  },
+  "sidebar.backend.doc.代码生成器 gen-module": {
+    "message": "Code Generator (gen-module)",
+    "description": "The label for the doc item '代码生成器 gen-module' in sidebar 'backend', linking to the doc backend/codegen"
+  },
+  "sidebar.backend.doc.数据访问层与 sqlc": {
+    "message": "Data Access Layer & sqlc",
+    "description": "The label for the doc item '数据访问层与 sqlc' in sidebar 'backend', linking to the doc backend/store-sqlc"
+  },
+  "sidebar.backend.doc.错误码与国际化": {
+    "message": "Error Codes & i18n",
+    "description": "The label for the doc item '错误码与国际化' in sidebar 'backend', linking to the doc backend/error-i18n"
+  },
+  "sidebar.backend.doc.定时任务全解": {
+    "message": "Scheduled Jobs",
+    "description": "The label for the doc item '定时任务全解' in sidebar 'backend', linking to the doc backend/jobs"
+  },
+  "sidebar.backend.doc.安全、加密与限流": {
+    "message": "Security, Encryption & Rate Limiting",
+    "description": "The label for the doc item '安全、加密与限流' in sidebar 'backend', linking to the doc backend/security"
+  },
+  "sidebar.backend.doc.测试与质量门禁": {
+    "message": "Testing & Quality Gates",
+    "description": "The label for the doc item '测试与质量门禁' in sidebar 'backend', linking to the doc backend/quality"
+  },
+  "sidebar.frontend.category.前端手册": {
+    "message": "Frontend",
+    "description": "The label for category '前端手册' in sidebar 'frontend'"
+  },
+  "sidebar.frontend.doc.前端工程概览": {
+    "message": "Frontend Overview",
+    "description": "The label for the doc item '前端工程概览' in sidebar 'frontend', linking to the doc frontend/overview"
+  },
+  "sidebar.frontend.doc.路由与菜单驱动": {
+    "message": "Routing & Menu-Driven Views",
+    "description": "The label for the doc item '路由与菜单驱动' in sidebar 'frontend', linking to the doc frontend/routing-menu"
+  },
+  "sidebar.frontend.doc.请求层与会话同步": {
+    "message": "Request Layer & Session Sync",
+    "description": "The label for the doc item '请求层与会话同步' in sidebar 'frontend', linking to the doc frontend/request-auth"
+  },
+  "sidebar.frontend.doc.通用组件与 CRUD 脚手架": {
+    "message": "Shared Components & CRUD Scaffolding",
+    "description": "The label for the doc item '通用组件与 CRUD 脚手架' in sidebar 'frontend', linking to the doc frontend/components"
+  },
+  "sidebar.frontend.doc.前端权限与国际化": {
+    "message": "Frontend Permissions & i18n",
+    "description": "The label for the doc item '前端权限与国际化' in sidebar 'frontend', linking to the doc frontend/permission-i18n"
+  },
+  "sidebar.frontend.doc.禁用态规范与偏好设置": {
+    "message": "Disabled States & Preferences",
+    "description": "The label for the doc item '禁用态规范与偏好设置' in sidebar 'frontend', linking to the doc frontend/disabled-preferences"
+  },
+  "sidebar.frontend.doc.插件前端扩展机制": {
+    "message": "Plugin Frontend Extension",
+    "description": "The label for the doc item '插件前端扩展机制' in sidebar 'frontend', linking to the doc frontend/plugin-ui"
+  },
+  "sidebar.plugin.category.插件开发指南": {
+    "message": "Plugin Development Guide",
+    "description": "The label for category '插件开发指南' in sidebar 'plugin'"
+  },
+  "sidebar.plugin.doc.插件体系总览": {
+    "message": "Plugin System Overview",
+    "description": "The label for the doc item '插件体系总览' in sidebar 'plugin', linking to the doc plugin/overview"
+  },
+  "sidebar.plugin.doc.插件开发快速上手": {
+    "message": "Plugin Quick Start",
+    "description": "The label for the doc item '插件开发快速上手' in sidebar 'plugin', linking to the doc plugin/quickstart"
+  },
+  "sidebar.plugin.doc.插件契约参考": {
+    "message": "Plugin Contract Reference",
+    "description": "The label for the doc item '插件契约参考' in sidebar 'plugin', linking to the doc plugin/contract"
+  },
+  "sidebar.plugin.doc.插件数据库迁移": {
+    "message": "Plugin Database Migrations",
+    "description": "The label for the doc item '插件数据库迁移' in sidebar 'plugin', linking to the doc plugin/migration"
+  },
+  "sidebar.plugin.doc.插件前端接入": {
+    "message": "Plugin Frontend Integration",
+    "description": "The label for the doc item '插件前端接入' in sidebar 'plugin', linking to the doc plugin/frontend"
+  },
+  "sidebar.plugin.doc.跨插件通信": {
+    "message": "Cross-Plugin Communication",
+    "description": "The label for the doc item '跨插件通信' in sidebar 'plugin', linking to the doc plugin/communication"
+  },
+  "sidebar.plugin.doc.独立打包与交付": {
+    "message": "Standalone Packaging & Delivery",
+    "description": "The label for the doc item '独立打包与交付' in sidebar 'plugin', linking to the doc plugin/package"
+  },
+  "sidebar.database.category.数据库设计": {
+    "message": "Database Design",
+    "description": "The label for category '数据库设计' in sidebar 'database'"
+  },
+  "sidebar.database.doc.设计规范与总表清单": {
+    "message": "Design Conventions & Table Index",
+    "description": "The label for the doc item '设计规范与总表清单' in sidebar 'database', linking to the doc database/overview"
+  },
+  "sidebar.database.doc.权限与租户表结构": {
+    "message": "Permission & Tenant Tables",
+    "description": "The label for the doc item '权限与租户表结构' in sidebar 'database', linking to the doc database/tables-core"
+  },
+  "sidebar.database.doc.基础设施与插件表结构": {
+    "message": "Infrastructure & Plugin Tables",
+    "description": "The label for the doc item '基础设施与插件表结构' in sidebar 'database', linking to the doc database/tables-infra"
+  },
+  "sidebar.database.doc.数据库迁移机制": {
+    "message": "Database Migration Mechanism",
+    "description": "The label for the doc item '数据库迁移机制' in sidebar 'database', linking to the doc database/migration"
+  },
+  "sidebar.api.category.接口文档": {
+    "message": "API Reference",
+    "description": "The label for category '接口文档' in sidebar 'api'"
+  },
+  "sidebar.api.doc.接口参考（OpenAPI）": {
+    "message": "API Reference (OpenAPI)",
+    "description": "The label for the doc item '接口参考（OpenAPI）' in sidebar 'api', linking to the doc api/reference"
+  },
+  "sidebar.api.doc.接口通用规范": {
+    "message": "API Conventions",
+    "description": "The label for the doc item '接口通用规范' in sidebar 'api', linking to the doc api/convention"
+  },
+  "sidebar.api.doc.认证与权限接口": {
+    "message": "Authentication & Permission APIs",
+    "description": "The label for the doc item '认证与权限接口' in sidebar 'api', linking to the doc api/auth-rbac"
+  },
+  "sidebar.api.doc.配置与集成接口": {
+    "message": "Configuration & Integration APIs",
+    "description": "The label for the doc item '配置与集成接口' in sidebar 'api', linking to the doc api/config-system"
+  },
+  "sidebar.api.doc.运维与平台接口": {
+    "message": "Operations & Platform APIs",
+    "description": "The label for the doc item '运维与平台接口' in sidebar 'api', linking to the doc api/ops-platform"
+  },
+  "sidebar.api.doc.业务插件接口": {
+    "message": "Business Plugin APIs",
+    "description": "The label for the doc item '业务插件接口' in sidebar 'api', linking to the doc api/plugins"
+  },
+  "sidebar.deploy.category.部署运维": {
+    "message": "Deployment & Ops",
+    "description": "The label for category '部署运维' in sidebar 'deploy'"
+  },
+  "sidebar.deploy.doc.Docker Compose 一键部署": {
+    "message": "One-Click Docker Compose Deployment",
+    "description": "The label for the doc item 'Docker Compose 一键部署' in sidebar 'deploy', linking to the doc deploy/docker"
+  },
+  "sidebar.deploy.doc.本地源码开发部署": {
+    "message": "Local Source Development",
+    "description": "The label for the doc item '本地源码开发部署' in sidebar 'deploy', linking to the doc deploy/local-dev"
+  },
+  "sidebar.deploy.doc.K3s 生产环境部署": {
+    "message": "K3s Production Deployment",
+    "description": "The label for the doc item 'K3s 生产环境部署' in sidebar 'deploy', linking to the doc deploy/k3s"
+  },
+  "sidebar.deploy.doc.监控告警与上线安全": {
+    "message": "Monitoring, Alerts & Release Security",
+    "description": "The label for the doc item '监控告警与上线安全' in sidebar 'deploy', linking to the doc deploy/monitor"
+  },
+  "sidebar.faq.category.常见问题": {
+    "message": "FAQ",
+    "description": "The label for category '常见问题' in sidebar 'faq'"
+  },
+  "sidebar.faq.doc.启动与数据库问题": {
+    "message": "Startup & Database Issues",
+    "description": "The label for the doc item '启动与数据库问题' in sidebar 'faq', linking to the doc faq/startup"
+  },
+  "sidebar.faq.doc.登录权限与插件问题": {
+    "message": "Login, Permissions & Plugin Issues",
+    "description": "The label for the doc item '登录权限与插件问题' in sidebar 'faq', linking to the doc faq/permission"
+  },
+  "sidebar.faq.doc.二次开发问题": {
+    "message": "Customization FAQ",
+    "description": "The label for the doc item '二次开发问题' in sidebar 'faq', linking to the doc faq/develop"
+  }
+}

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" width="1100" height="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrowhead" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="500" fill="#ffffff" rx="12"/>
+  <text x="30" y="34" font-size="12" font-weight="600" fill="#64748b" letter-spacing="1">RBAC model: permission codes are menu buttons (sys_menu.type = button, code = permission code); no second permission tree</text>
+<rect x="30" y="62" width="175" height="76" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+<text x="117.5" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">sys_user</text>
+<text x="117.5" y="107" text-anchor="middle" font-size="12" fill="#475569">Global account (shared across tenants)</text>
+<text x="117.5" y="126" text-anchor="middle" font-size="12" fill="#475569">is_super_admin bypass</text>
+<rect x="250" y="62" width="185" height="76" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/>
+<text x="342.5" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8">sys_tenant_member</text>
+<text x="342.5" y="107" text-anchor="middle" font-size="12" fill="#475569">Tenant membership</text>
+<text x="342.5" y="126" text-anchor="middle" font-size="12" fill="#475569">Department / member status</text>
+<rect x="480" y="62" width="175" height="76" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="567.5" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">sys_user_role</text>
+<text x="567.5" y="107" text-anchor="middle" font-size="12" fill="#475569">User-role association</text>
+<text x="567.5" y="126" text-anchor="middle" font-size="12" fill="#475569">Scoped by tenant_id</text>
+<rect x="700" y="62" width="175" height="76" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="787.5" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#5b21b6">sys_role</text>
+<text x="787.5" y="107" text-anchor="middle" font-size="12" fill="#475569">Role code / data_scope</text>
+<text x="787.5" y="126" text-anchor="middle" font-size="12" fill="#475569">is_system builtin protection</text>
+<rect x="915" y="62" width="160" height="76" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="995" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#334155">sys_role_menu</text>
+<text x="995" y="107" text-anchor="middle" font-size="12" fill="#475569">Role menu selection</text>
+<text x="995" y="126" text-anchor="middle" font-size="12" fill="#475569">+ button row grants</text>
+<line x1="205" y1="100" x2="250" y2="100" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="435" y1="100" x2="480" y2="100" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="655" y1="100" x2="700" y2="100" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<line x1="875" y1="100" x2="915" y2="100" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+
+<rect x="700" y="205" width="375" height="86" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+<text x="887.5" y="229" text-anchor="middle" font-size="14" font-weight="600" fill="#047857">sys_menu three node types</text>
+<text x="887.5" y="250" text-anchor="middle" font-size="12" fill="#475569">directory · page · button (permission)</text>
+<text x="887.5" y="269" text-anchor="middle" font-size="12" fill="#475569">Route Permission declaration → auto-syncs button rows at startup</text>
+<line x1="995" y1="138" x2="995" y2="205" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="945.6" y="151.5" width="98.80000000000003" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="995" y="165.5" text-anchor="middle" font-size="11.5" fill="#334155">Granted subset</text>
+<rect x="30" y="205" width="520" height="86" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+<text x="290" y="229" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e">Casbin in-memory Enforcer (4-tuple)</text>
+<text x="290" y="250" text-anchor="middle" font-size="12" fill="#475569">p = sub(roleID), dom(tenantID), obj(permissionCode), act("access")</text>
+<text x="290" y="269" text-anchor="middle" font-size="12" fill="#475569">Full rebuild from DB on startup and grant changes; Redis epoch propagates rebuild to other replicas within 5s</text>
+<line x1="700" y1="248" x2="550" y2="248" stroke="#64748b" stroke-width="1.5"  marker-end="url(#arrowhead)"/>
+<rect x="584.9" y="228" width="80.20000000000002" height="20" rx="4" fill="#ffffff" opacity="0.94"/><text x="625" y="242" text-anchor="middle" font-size="11.5" fill="#334155">Load policy</text>
+<text x="30" y="342" font-size="12" font-weight="600" fill="#64748b" letter-spacing="1">Data scope (sys_role.data_scope; union across roles; super admin or any role = 0 bypasses)</text>
+<rect x="30" y="360" width="195" height="92" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+<text x="127.5" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1d4ed8">0 ALL</text>
+<text x="127.5" y="405" text-anchor="middle" font-size="12" fill="#475569">All data</text>
+<rect x="243" y="360" width="195" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="340.5" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">1 SELF</text>
+<text x="340.5" y="405" text-anchor="middle" font-size="12" fill="#475569">Self only</text>
+<rect x="456" y="360" width="195" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="553.5" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">2 DEPT</text>
+<text x="553.5" y="405" text-anchor="middle" font-size="12" fill="#475569">Own department + self</text>
+<rect x="669" y="360" width="195" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="766.5" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">3 DEPT_AND_CHILDREN</text>
+<text x="766.5" y="405" text-anchor="middle" font-size="12" fill="#475569">Own department &amp; children + self</text>
+<rect x="882" y="360" width="195" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="979.5" y="384" text-anchor="middle" font-size="12.5" font-weight="600" fill="#334155">4 CUSTOM</text>
+<text x="979.5" y="405" text-anchor="middle" font-size="12" fill="#475569">Departments from sys_role_department</text>
+</svg>

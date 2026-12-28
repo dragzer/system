@@ -6,8 +6,8 @@ const config: Config = {
   title: '知序 文档',
   tagline: '插件式多租户后台底座使用手册与开发指南：Go · go-zero · PostgreSQL · React',
   favicon: 'favicon.svg',
-  url: 'https://docs.dragz.local',
-  baseUrl: '/',
+  url: 'https://dragzer.github.io',
+  baseUrl: '/system/',
   trailingSlash: false,
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'warn',
@@ -17,11 +17,17 @@ const config: Config = {
 
   i18n: {
     defaultLocale: 'zh-Hans',
-    locales: ['zh-Hans'],
+    locales: ['zh-Hans', 'en'],
     localeConfigs: {
       'zh-Hans': {
         label: '简体中文',
         htmlLang: 'zh-CN',
+        path: 'zh-Hans',
+      },
+      en: {
+        label: 'English',
+        htmlLang: 'en',
+        path: 'en',
       },
     },
   },
@@ -31,10 +37,16 @@ const config: Config = {
       'classic',
       {
         docs: {
-          path: '../docs',
+          path: '../docs/zh/docs',
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
-          exclude: ['**/README*.md'],
+          exclude: [
+            '**/README*.md',
+            'backend/docs/**',
+            'backend/api/**',
+            'frontend/admin/**',
+            'website/**',
+          ],
           showLastUpdateTime: true,
           sidebarCollapsible: true,
           sidebarCollapsed: false,
@@ -61,7 +73,7 @@ const config: Config = {
         indexPages: true,
         indexBlog: false,
         docsRouteBasePath: '/',
-        docsDir: '../docs',
+        docsDir: '../docs/zh/docs',
         searchBarShortcut: true,
         searchBarShortcutHint: true,
         highlightSearchTermsOnTargetPage: true,
@@ -98,6 +110,10 @@ const config: Config = {
         {to: '/api/convention', label: '接口文档', position: 'left', activeBasePath: 'api'},
         {to: '/deploy/docker', label: '部署运维', position: 'left', activeBasePath: 'deploy'},
         {to: '/faq/startup', label: '常见问题', position: 'left', activeBasePath: 'faq'},
+        {
+          type: 'localeDropdown',
+          position: 'right',
+        },
         {
           href: 'https://github.com/dragzer/system',
           label: 'GitHub',

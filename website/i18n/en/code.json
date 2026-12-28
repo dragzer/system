@@ -1,0 +1,624 @@
+{
+  "theme.ErrorPageContent.title": {
+    "message": "This page crashed.",
+    "description": "The title of the fallback page when the page crashed"
+  },
+  "theme.BackToTopButton.buttonAriaLabel": {
+    "message": "Scroll back to top",
+    "description": "The ARIA label for the back to top button"
+  },
+  "theme.blog.archive.title": {
+    "message": "Archive",
+    "description": "The page & hero title of the blog archive page"
+  },
+  "theme.blog.archive.description": {
+    "message": "Archive",
+    "description": "The page & hero description of the blog archive page"
+  },
+  "theme.blog.paginator.navAriaLabel": {
+    "message": "Blog list page navigation",
+    "description": "The ARIA label for the blog pagination"
+  },
+  "theme.blog.paginator.newerEntries": {
+    "message": "Newer entries",
+    "description": "The label used to navigate to the newer blog posts page (previous page)"
+  },
+  "theme.blog.paginator.olderEntries": {
+    "message": "Older entries",
+    "description": "The label used to navigate to the older blog posts page (next page)"
+  },
+  "theme.blog.post.paginator.navAriaLabel": {
+    "message": "Blog post page navigation",
+    "description": "The ARIA label for the blog posts pagination"
+  },
+  "theme.blog.post.paginator.newerPost": {
+    "message": "Newer post",
+    "description": "The blog post button label to navigate to the newer/previous post"
+  },
+  "theme.blog.post.paginator.olderPost": {
+    "message": "Older post",
+    "description": "The blog post button label to navigate to the older/next post"
+  },
+  "theme.tags.tagsPageLink": {
+    "message": "View all tags",
+    "description": "The label of the link targeting the tag list page"
+  },
+  "theme.colorToggle.ariaLabel.mode.system": {
+    "message": "system mode",
+    "description": "The name for the system color mode"
+  },
+  "theme.colorToggle.ariaLabel.mode.light": {
+    "message": "light mode",
+    "description": "The name for the light color mode"
+  },
+  "theme.colorToggle.ariaLabel.mode.dark": {
+    "message": "dark mode",
+    "description": "The name for the dark color mode"
+  },
+  "theme.colorToggle.ariaLabel": {
+    "message": "Switch between dark and light mode (currently {mode})",
+    "description": "The ARIA label for the color mode toggle"
+  },
+  "theme.docs.breadcrumbs.navAriaLabel": {
+    "message": "Breadcrumbs",
+    "description": "The ARIA label for the breadcrumbs"
+  },
+  "theme.docs.paginator.navAriaLabel": {
+    "message": "Docs pages",
+    "description": "The ARIA label for the docs pagination"
+  },
+  "theme.docs.paginator.previous": {
+    "message": "Previous",
+    "description": "The label used to navigate to the previous doc"
+  },
+  "theme.docs.paginator.next": {
+    "message": "Next",
+    "description": "The label used to navigate to the next doc"
+  },
+  "theme.docs.tagDocListPageTitle.nDocsTagged": {
+    "message": "One doc tagged|{count} docs tagged",
+    "description": "Pluralized label for \"{count} docs tagged\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+  },
+  "theme.docs.tagDocListPageTitle": {
+    "message": "{nDocsTagged} with \"{tagName}\"",
+    "description": "The title of the page for a docs tag"
+  },
+  "theme.docs.versionBadge.label": {
+    "message": "Version: {versionLabel}"
+  },
+  "theme.docs.versions.unreleasedVersionLabel": {
+    "message": "This is unreleased documentation for {siteTitle} {versionLabel} version.",
+    "description": "The label used to tell the user that he's browsing an unreleased doc version"
+  },
+  "theme.docs.versions.unmaintainedVersionLabel": {
+    "message": "This is documentation for {siteTitle} {versionLabel}, which is no longer actively maintained.",
+    "description": "The label used to tell the user that he's browsing an unmaintained doc version"
+  },
+  "theme.docs.versions.latestVersionSuggestionLabel": {
+    "message": "For up-to-date documentation, see the {latestVersionLink} ({versionLabel}).",
+    "description": "The label used to tell the user to check the latest version"
+  },
+  "theme.docs.versions.latestVersionLinkLabel": {
+    "message": "latest version",
+    "description": "The label used for the latest version suggestion link label"
+  },
+  "theme.common.editThisPage": {
+    "message": "Edit this page",
+    "description": "The link label to edit the current page"
+  },
+  "theme.common.headingLinkTitle": {
+    "message": "Direct link to {heading}",
+    "description": "Title for link to heading"
+  },
+  "theme.lastUpdated.atDate": {
+    "message": " on {date}",
+    "description": "The words used to describe on which date a page has been last updated"
+  },
+  "theme.lastUpdated.byUser": {
+    "message": " by {user}",
+    "description": "The words used to describe by who the page has been last updated"
+  },
+  "theme.lastUpdated.lastUpdatedAtBy": {
+    "message": "Last updated{atDate}{byUser}",
+    "description": "The sentence used to display when a page has been last updated, and by who"
+  },
+  "theme.NotFound.title": {
+    "message": "Page Not Found",
+    "description": "The title of the 404 page"
+  },
+  "theme.navbar.mobileVersionsDropdown.label": {
+    "message": "Versions",
+    "description": "The label for the navbar versions dropdown on mobile view"
+  },
+  "theme.tags.tagsListLabel": {
+    "message": "Tags:",
+    "description": "The label alongside a tag list"
+  },
+  "theme.admonition.caution": {
+    "message": "caution",
+    "description": "The default label used for the Caution admonition (:::caution)"
+  },
+  "theme.admonition.danger": {
+    "message": "danger",
+    "description": "The default label used for the Danger admonition (:::danger)"
+  },
+  "theme.admonition.info": {
+    "message": "info",
+    "description": "The default label used for the Info admonition (:::info)"
+  },
+  "theme.admonition.note": {
+    "message": "note",
+    "description": "The default label used for the Note admonition (:::note)"
+  },
+  "theme.admonition.tip": {
+    "message": "tip",
+    "description": "The default label used for the Tip admonition (:::tip)"
+  },
+  "theme.admonition.warning": {
+    "message": "warning",
+    "description": "The default label used for the Warning admonition (:::warning)"
+  },
+  "theme.AnnouncementBar.closeButtonAriaLabel": {
+    "message": "Close",
+    "description": "The ARIA label for close button of announcement bar"
+  },
+  "theme.blog.sidebar.navAriaLabel": {
+    "message": "Blog recent posts navigation",
+    "description": "The ARIA label for recent posts in the blog sidebar"
+  },
+  "theme.DocSidebarItem.expandCategoryAriaLabel": {
+    "message": "Expand sidebar category '{label}'",
+    "description": "The ARIA label to expand the sidebar category"
+  },
+  "theme.DocSidebarItem.collapseCategoryAriaLabel": {
+    "message": "Collapse sidebar category '{label}'",
+    "description": "The ARIA label to collapse the sidebar category"
+  },
+  "theme.IconExternalLink.ariaLabel": {
+    "message": "(opens in new tab)",
+    "description": "The ARIA label for the external link icon"
+  },
+  "theme.NavBar.navAriaLabel": {
+    "message": "Main",
+    "description": "The ARIA label for the main navigation"
+  },
+  "theme.NotFound.p1": {
+    "message": "We could not find what you were looking for.",
+    "description": "The first paragraph of the 404 page"
+  },
+  "theme.NotFound.p2": {
+    "message": "Please contact the owner of the site that linked you to the original URL and let them know their link is broken.",
+    "description": "The 2nd paragraph of the 404 page"
+  },
+  "theme.navbar.mobileLanguageDropdown.label": {
+    "message": "Languages",
+    "description": "The label for the mobile language switcher dropdown"
+  },
+  "theme.TOCCollapsible.toggleButtonLabel": {
+    "message": "On this page",
+    "description": "The label used by the button on the collapsible TOC component"
+  },
+  "theme.blog.post.readingTime.plurals": {
+    "message": "One min read|{readingTime} min read",
+    "description": "Pluralized label for \"{readingTime} min read\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+  },
+  "theme.blog.post.readMore": {
+    "message": "Read more",
+    "description": "The label used in blog post item excerpts to link to full blog posts"
+  },
+  "theme.blog.post.readMoreLabel": {
+    "message": "Read more about {title}",
+    "description": "The ARIA label for the link to full blog posts from excerpts"
+  },
+  "theme.CodeBlock.copy": {
+    "message": "Copy",
+    "description": "The copy button label on code blocks"
+  },
+  "theme.CodeBlock.copied": {
+    "message": "Copied",
+    "description": "The copied button label on code blocks"
+  },
+  "theme.CodeBlock.copyButtonAriaLabel": {
+    "message": "Copy code to clipboard",
+    "description": "The ARIA label for copy code blocks button"
+  },
+  "theme.CodeBlock.wordWrapToggle": {
+    "message": "Toggle word wrap",
+    "description": "The title attribute for toggle word wrapping button of code block lines"
+  },
+  "theme.docs.breadcrumbs.home": {
+    "message": "Home page",
+    "description": "The ARIA label for the home page in the breadcrumbs"
+  },
+  "theme.docs.sidebar.collapseButtonTitle": {
+    "message": "Collapse sidebar",
+    "description": "The title attribute for collapse button of doc sidebar"
+  },
+  "theme.docs.sidebar.collapseButtonAriaLabel": {
+    "message": "Collapse sidebar",
+    "description": "The title attribute for collapse button of doc sidebar"
+  },
+  "theme.docs.sidebar.navAriaLabel": {
+    "message": "Docs sidebar",
+    "description": "The ARIA label for the sidebar navigation"
+  },
+  "theme.docs.sidebar.closeSidebarButtonAriaLabel": {
+    "message": "Close navigation bar",
+    "description": "The ARIA label for close button of mobile sidebar"
+  },
+  "theme.navbar.mobileSidebarSecondaryMenu.backButtonLabel": {
+    "message": "← Back to main menu",
+    "description": "The label of the back button to return to main menu, inside the mobile navbar sidebar secondary menu (notably used to display the docs sidebar)"
+  },
+  "theme.docs.sidebar.toggleSidebarButtonAriaLabel": {
+    "message": "Toggle navigation bar",
+    "description": "The ARIA label for hamburger menu button of mobile navigation"
+  },
+  "theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+    "message": "Expand the dropdown",
+    "description": "The ARIA label of the button to expand the mobile dropdown navbar item"
+  },
+  "theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+    "message": "Collapse the dropdown",
+    "description": "The ARIA label of the button to collapse the mobile dropdown navbar item"
+  },
+  "theme.docs.sidebar.expandButtonTitle": {
+    "message": "Expand sidebar",
+    "description": "The ARIA label and title attribute for expand button of doc sidebar"
+  },
+  "theme.docs.sidebar.expandButtonAriaLabel": {
+    "message": "Expand sidebar",
+    "description": "The ARIA label and title attribute for expand button of doc sidebar"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "No results"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "See all results outside \"{context}\""
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "See all results within \"{context}\""
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "See all results"
+  },
+  "theme.SearchBar.label": {
+    "message": "Search",
+    "description": "The ARIA label and placeholder for search button"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Search results for \"{query}\"",
+    "description": "The search page title for non-empty query"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Search the documentation",
+    "description": "The search page title for empty query"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "Everywhere"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "1 document found|{count} documents found",
+    "description": "Pluralized label for \"{count} documents found\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "No documents were found",
+    "description": "The paragraph for empty search result"
+  },
+  "theme.blog.post.plurals": {
+    "message": "One post|{count} posts",
+    "description": "Pluralized label for \"{count} posts\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+  },
+  "theme.blog.tagTitle": {
+    "message": "{nPosts} tagged with \"{tagName}\"",
+    "description": "The title of the page for a blog tag"
+  },
+  "theme.blog.author.pageTitle": {
+    "message": "{authorName} - {nPosts}",
+    "description": "The title of the page for a blog author"
+  },
+  "theme.blog.authorsList.pageTitle": {
+    "message": "Authors",
+    "description": "The title of the authors page"
+  },
+  "theme.blog.authorsList.viewAll": {
+    "message": "View all authors",
+    "description": "The label of the link targeting the blog authors page"
+  },
+  "theme.blog.author.noPosts": {
+    "message": "This author has not written any posts yet.",
+    "description": "The text for authors with 0 blog post"
+  },
+  "theme.contentVisibility.unlistedBanner.title": {
+    "message": "Unlisted page",
+    "description": "The unlisted content banner title"
+  },
+  "theme.contentVisibility.unlistedBanner.message": {
+    "message": "This page is unlisted. Search engines will not index it, and only users having a direct link can access it.",
+    "description": "The unlisted content banner message"
+  },
+  "theme.contentVisibility.draftBanner.title": {
+    "message": "Draft page",
+    "description": "The draft content banner title"
+  },
+  "theme.contentVisibility.draftBanner.message": {
+    "message": "This page is a draft. It will only be visible in dev and be excluded from the production build.",
+    "description": "The draft content banner message"
+  },
+  "theme.docs.DocCard.categoryDescription.plurals": {
+    "message": "1 item|{count} items",
+    "description": "The default description for a category card in the generated index about how many items this category includes"
+  },
+  "theme.ErrorPageContent.tryAgain": {
+    "message": "Try again",
+    "description": "The label of the button to try again rendering when the React error boundary captures an error"
+  },
+  "theme.common.skipToMainContent": {
+    "message": "Skip to main content",
+    "description": "The skip to content label used for accessibility, allowing to rapidly navigate to main content with keyboard tab/enter navigation"
+  },
+  "theme.tags.tagsPageTitle": {
+    "message": "Tags",
+    "description": "The title of the tag list page"
+  },
+  "项目介绍": {
+    "message": "Introduction",
+    "description": "Document navigation label 项目介绍"
+  },
+  "快速开始": {
+    "message": "Quick Start",
+    "description": "Document navigation label 快速开始"
+  },
+  "功能清单与菜单地图": {
+    "message": "Feature List & Menu Map",
+    "description": "Document navigation label 功能清单与菜单地图"
+  },
+  "配置文件全解": {
+    "message": "Configuration Reference",
+    "description": "Document navigation label 配置文件全解"
+  },
+  "功能模块总览": {
+    "message": "Feature Overview",
+    "description": "Document navigation label 功能模块总览"
+  },
+  "用户管理": {
+    "message": "User Management",
+    "description": "Document navigation label 用户管理"
+  },
+  "角色管理": {
+    "message": "Role Management",
+    "description": "Document navigation label 角色管理"
+  },
+  "菜单管理": {
+    "message": "Menu Management",
+    "description": "Document navigation label 菜单管理"
+  },
+  "部门与岗位": {
+    "message": "Departments & Positions",
+    "description": "Document navigation label 部门与岗位"
+  },
+  "成员与邀请": {
+    "message": "Members & Invitations",
+    "description": "Document navigation label 成员与邀请"
+  },
+  "租户与套餐运营": {
+    "message": "Tenants & Plans",
+    "description": "Document navigation label 租户与套餐运营"
+  },
+  "字典管理": {
+    "message": "Dictionary Management",
+    "description": "Document navigation label 字典管理"
+  },
+  "配置中心": {
+    "message": "Configuration Center",
+    "description": "Document navigation label 配置中心"
+  },
+  "通知公告与消息": {
+    "message": "Notices & Messages",
+    "description": "Document navigation label 通知公告与消息"
+  },
+  "文件与存储": {
+    "message": "Files & Storage",
+    "description": "Document navigation label 文件与存储"
+  },
+  "邮件管理": {
+    "message": "Email Management",
+    "description": "Document navigation label 邮件管理"
+  },
+  "短信管理": {
+    "message": "SMS Management",
+    "description": "Document navigation label 短信管理"
+  },
+  "社交登录与绑定": {
+    "message": "Social Login & Binding",
+    "description": "Document navigation label 社交登录与绑定"
+  },
+  "会员中心": {
+    "message": "Member Center",
+    "description": "Document navigation label 会员中心"
+  },
+  "运维审计与会话": {
+    "message": "Audit Logs & Sessions",
+    "description": "Document navigation label 运维审计与会话"
+  },
+  "总体架构": {
+    "message": "Architecture Overview",
+    "description": "Document navigation label 总体架构"
+  },
+  "内核与插件运行时": {
+    "message": "Kernel & Plugin Runtime",
+    "description": "Document navigation label 内核与插件运行时"
+  },
+  "请求处理链与事务": {
+    "message": "Request Pipeline & Transactions",
+    "description": "Document navigation label 请求处理链与事务"
+  },
+  "认证与会话安全": {
+    "message": "Authentication & Session Security",
+    "description": "Document navigation label 认证与会话安全"
+  },
+  "RBAC 与数据权限": {
+    "message": "RBAC & Data Scope",
+    "description": "Document navigation label RBAC 与数据权限"
+  },
+  "多租户与 SaaS 架构": {
+    "message": "Multi-Tenant & SaaS Architecture",
+    "description": "Document navigation label 多租户与 SaaS 架构"
+  },
+  "后端开发规范": {
+    "message": "Backend Conventions",
+    "description": "Document navigation label 后端开发规范"
+  },
+  "手写 CRUD 实战": {
+    "message": "Handwritten CRUD Tutorial",
+    "description": "Document navigation label 手写 CRUD 实战"
+  },
+  "代码生成器 gen-module": {
+    "message": "Code Generator (gen-module)",
+    "description": "Document navigation label 代码生成器 gen-module"
+  },
+  "数据访问层与 sqlc": {
+    "message": "Data Access Layer & sqlc",
+    "description": "Document navigation label 数据访问层与 sqlc"
+  },
+  "错误码与国际化": {
+    "message": "Error Codes & i18n",
+    "description": "Document navigation label 错误码与国际化"
+  },
+  "定时任务全解": {
+    "message": "Scheduled Jobs",
+    "description": "Document navigation label 定时任务全解"
+  },
+  "安全、加密与限流": {
+    "message": "Security, Encryption & Rate Limiting",
+    "description": "Document navigation label 安全、加密与限流"
+  },
+  "测试与质量门禁": {
+    "message": "Testing & Quality Gates",
+    "description": "Document navigation label 测试与质量门禁"
+  },
+  "前端工程概览": {
+    "message": "Frontend Overview",
+    "description": "Document navigation label 前端工程概览"
+  },
+  "路由与菜单驱动": {
+    "message": "Routing & Menu-Driven Views",
+    "description": "Document navigation label 路由与菜单驱动"
+  },
+  "请求层与会话同步": {
+    "message": "Request Layer & Session Sync",
+    "description": "Document navigation label 请求层与会话同步"
+  },
+  "通用组件与 CRUD 脚手架": {
+    "message": "Shared Components & CRUD Scaffolding",
+    "description": "Document navigation label 通用组件与 CRUD 脚手架"
+  },
+  "前端权限与国际化": {
+    "message": "Frontend Permissions & i18n",
+    "description": "Document navigation label 前端权限与国际化"
+  },
+  "禁用态规范与偏好设置": {
+    "message": "Disabled States & Preferences",
+    "description": "Document navigation label 禁用态规范与偏好设置"
+  },
+  "插件前端扩展机制": {
+    "message": "Plugin Frontend Extension",
+    "description": "Document navigation label 插件前端扩展机制"
+  },
+  "插件体系总览": {
+    "message": "Plugin System Overview",
+    "description": "Document navigation label 插件体系总览"
+  },
+  "插件开发快速上手": {
+    "message": "Plugin Quick Start",
+    "description": "Document navigation label 插件开发快速上手"
+  },
+  "插件契约参考": {
+    "message": "Plugin Contract Reference",
+    "description": "Document navigation label 插件契约参考"
+  },
+  "插件数据库迁移": {
+    "message": "Plugin Database Migrations",
+    "description": "Document navigation label 插件数据库迁移"
+  },
+  "插件前端接入": {
+    "message": "Plugin Frontend Integration",
+    "description": "Document navigation label 插件前端接入"
+  },
+  "跨插件通信": {
+    "message": "Cross-Plugin Communication",
+    "description": "Document navigation label 跨插件通信"
+  },
+  "独立打包与交付": {
+    "message": "Standalone Packaging & Delivery",
+    "description": "Document navigation label 独立打包与交付"
+  },
+  "设计规范与总表清单": {
+    "message": "Design Conventions & Table Index",
+    "description": "Document navigation label 设计规范与总表清单"
+  },
+  "权限与租户表结构": {
+    "message": "Permission & Tenant Tables",
+    "description": "Document navigation label 权限与租户表结构"
+  },
+  "基础设施与插件表结构": {
+    "message": "Infrastructure & Plugin Tables",
+    "description": "Document navigation label 基础设施与插件表结构"
+  },
+  "数据库迁移机制": {
+    "message": "Database Migration Mechanism",
+    "description": "Document navigation label 数据库迁移机制"
+  },
+  "接口参考（OpenAPI）": {
+    "message": "API Reference (OpenAPI)",
+    "description": "Document navigation label 接口参考（OpenAPI）"
+  },
+  "接口通用规范": {
+    "message": "API Conventions",
+    "description": "Document navigation label 接口通用规范"
+  },
+  "认证与权限接口": {
+    "message": "Authentication & Permission APIs",
+    "description": "Document navigation label 认证与权限接口"
+  },
+  "配置与集成接口": {
+    "message": "Configuration & Integration APIs",
+    "description": "Document navigation label 配置与集成接口"
+  },
+  "运维与平台接口": {
+    "message": "Operations & Platform APIs",
+    "description": "Document navigation label 运维与平台接口"
+  },
+  "业务插件接口": {
+    "message": "Business Plugin APIs",
+    "description": "Document navigation label 业务插件接口"
+  },
+  "Docker Compose 一键部署": {
+    "message": "One-Click Docker Compose Deployment",
+    "description": "Document navigation label Docker Compose 一键部署"
+  },
+  "本地源码开发部署": {
+    "message": "Local Source Development",
+    "description": "Document navigation label 本地源码开发部署"
+  },
+  "K3s 生产环境部署": {
+    "message": "K3s Production Deployment",
+    "description": "Document navigation label K3s 生产环境部署"
+  },
+  "监控告警与上线安全": {
+    "message": "Monitoring, Alerts & Release Security",
+    "description": "Document navigation label 监控告警与上线安全"
+  },
+  "启动与数据库问题": {
+    "message": "Startup & Database Issues",
+    "description": "Document navigation label 启动与数据库问题"
+  },
+  "登录权限与插件问题": {
+    "message": "Login, Permissions & Plugin Issues",
+    "description": "Document navigation label 登录权限与插件问题"
+  },
+  "二次开发问题": {
+    "message": "Customization FAQ",
+    "description": "Document navigation label 二次开发问题"
+  }
+}

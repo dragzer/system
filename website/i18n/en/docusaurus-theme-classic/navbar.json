@@ -1,0 +1,54 @@
+{
+  "title": {
+    "message": "dragz",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "dragz logo",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.新手入门": {
+    "message": "Start",
+    "description": "Navbar item with label 新手入门"
+  },
+  "item.label.功能手册": {
+    "message": "Features",
+    "description": "Navbar item with label 功能手册"
+  },
+  "item.label.架构设计": {
+    "message": "Architecture",
+    "description": "Navbar item with label 架构设计"
+  },
+  "item.label.后端手册": {
+    "message": "Backend",
+    "description": "Navbar item with label 后端手册"
+  },
+  "item.label.前端手册": {
+    "message": "Frontend",
+    "description": "Navbar item with label 前端手册"
+  },
+  "item.label.插件开发": {
+    "message": "Plugins",
+    "description": "Navbar item with label 插件开发"
+  },
+  "item.label.数据库": {
+    "message": "Database",
+    "description": "Navbar item with label 数据库"
+  },
+  "item.label.接口文档": {
+    "message": "API",
+    "description": "Navbar item with label 接口文档"
+  },
+  "item.label.部署运维": {
+    "message": "Deploy",
+    "description": "Navbar item with label 部署运维"
+  },
+  "item.label.常见问题": {
+    "message": "FAQ",
+    "description": "Navbar item with label 常见问题"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

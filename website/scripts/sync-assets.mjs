@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 // Generated/static assets are synced into static/ before dev, start and build
 // (both targets are gitignored):
-//   ../screenshots  -> static/screenshots  (single source of truth: repo root)
-//   ./openapi       -> static/openapi      (edition OpenAPI specs for the API reference page)
+//   ../screenshots     -> static/screenshots     (English UI screenshots, repo root)
+//   ../screenshots-zh  -> static/screenshots-zh  (Chinese UI screenshots, repo root)
+//   ./openapi          -> static/openapi         (edition OpenAPI specs for the API reference page)
 const here = dirname(fileURLToPath(import.meta.url));
 
 function sync(source, target, label) {
@@ -20,4 +21,5 @@ function sync(source, target, label) {
 }
 
 sync(resolve(here, '../../screenshots'), resolve(here, '../static/screenshots'), 'screenshots');
+sync(resolve(here, '../../screenshots-zh'), resolve(here, '../static/screenshots-zh'), 'Chinese screenshots');
 sync(resolve(here, '../openapi'), resolve(here, '../static/openapi'), 'openapi');
