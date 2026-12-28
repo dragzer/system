@@ -1,5 +1,5 @@
 // Package all registers every compiled-in plugin. The clean core host only
-// registers the builtin system plugin; dragzer-build assemble appends plugin
+// registers the builtin system plugin; dzb assemble appends plugin
 // imports and entries at the //scaffold:insert marker in a staging tree.
 package all
 
