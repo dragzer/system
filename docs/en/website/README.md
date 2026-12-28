@@ -30,10 +30,10 @@ pnpm preview:pages # bilingual sub-path preview http://127.0.0.1:5270/build/
 
 ## GitHub Pages deployment
 
-The site is published as a `dragzer/build` project site at `https://dragzer.github.io/build/` (`url: 'https://dragzer.github.io'`, `baseUrl: '/build/'`), with repository Settings → Pages → Source set to GitHub Actions. On a push to `main` or a manual run of `.github/workflows/docs.yml`, the `docs` job checks out both `build/` and `system/`, builds and uploads `build/website/build/`, and the `deploy-pages` job publishes it; pull requests only build. To verify the sub-path build locally: `pnpm build && pnpm preview:pages`, then open `http://127.0.0.1:5270/build/`.
+The site is published as a `dragzer/build` project site at `https://dragzer.github.io/build/` (`url: 'https://dragzer.github.io'`, `baseUrl: '/build/'`), with repository Settings → Pages → Source set to GitHub Actions. On a push to `main` or a manual run of `.github/workflows/docs.yml`, the `docs` job checks out both `build/` and `system/`, builds and uploads `build/website/build/`, and the `deploy-pages` job publishes it; pull requests only build; set the repository variable `vars.DRAGZ_SYSTEM_REPO` to override the host repository checked out by the `docs` job (default `dragzer/system`). To verify the sub-path build locally: `pnpm build && pnpm preview:pages`, then open `http://127.0.0.1:5270/build/`.
 
 ## Adding a page
 
-1. Create a `.md` file in the matching section directory under `docs/zh/docs/` (`guide/`, `features/`, `architecture/`, `backend/`, `frontend/`, `plugin/`, `database/`, `api/`, `deploy/`, `faq/`); its first `# Heading` is the page title. Add the English counterpart under `docs/en/docs/` with the same relative path.
+1. Create a `.md` file in the matching section directory under `docs/zh/docs/` (`guide/`, `features/`, `architecture/`, `server/`, `admin/`, `plugin/`, `database/`, `api/`, `deploy/`, `faq/`); its first `# Heading` is the page title. Add the English counterpart under `docs/en/docs/` with the same relative path.
 2. Register `doc('section/filename', 'Display title')` in the matching sidebar `items` in `sidebars.ts`; new sections also need an entry in `navbar.items` in `docusaurus.config.ts`.
 3. Run `pnpm build` and confirm there are no broken links, anchors, or MDX syntax errors.

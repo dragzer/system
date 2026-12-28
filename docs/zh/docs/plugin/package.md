@@ -1,12 +1,12 @@
 # 独立打包与交付
 
-dragz 支持把插件作为**独立交付物**（一个独立 GitHub 仓库或 zip 文件）分发给其它项目。接收方在装配后的 staging 根目录执行一条 `dzb assemble` 命令，就能把插件源码合入工程并自动打补丁，最后编译成一个标准的 dragz 二进制。
+**知序**支持把插件作为**独立交付物**（任意 Git 站点的独立仓库或 zip 文件）分发给其它项目。接收方在装配后的 staging 根目录执行一条 `dzb assemble` 命令，就能把插件源码合入工程并自动打补丁，最后编译成一个标准的 **知序**二进制。
 
-这套机制由 `dragzer/build` 仓库的 `internal/pluginpkg` 包实现（契约常量在 `schemas/engine.json` / `schemas/plugin-manifest.schema.json`，与核心仓库 `backend/contracts/` 保持同步），命令行入口为 `dzb pack` 和 `dzb assemble`。
+这套机制由 `dragzer/build` 仓库的 `internal/pluginpkg` 包实现（契约常量在 `schemas/engine.json` / `schemas/plugin-manifest.schema.json`，与核心仓库 `server/contracts/` 保持同步），命令行入口为 `dzb pack` 和 `dzb assemble`。
 
 ## 1. 版本与宿主兼容性契约
 
-### 1.1 引擎版本（核心 `backend/contracts/engine.json` / build `schemas/engine.json`）
+### 1.1 引擎版本（核心 `server/contracts/engine.json` / build `schemas/engine.json`）
 
 - **`EngineVersion = "1.0.0"`**：当前宿主插件引擎版本（打包/组装/manifest `engineRange` 都拿它和宿主比对）。注释规定：当破坏 `Plugin` / `Meta` / `Route` / `app.Context` / `eventbus` 契约时，应提升主版本号（major）。
 - **`DefaultEngineRange = ">=1.0.0 <2.0.0"`**：新 manifest 默认的兼容引擎范围，接受任何 `1.x` 宿主。
@@ -20,7 +20,7 @@ dragz 支持把插件作为**独立交付物**（一个独立 GitHub 仓库或 z
 | `version` | string | **是** | 合法 **semver** 版本（`validateSemver`），如 `"0.1.0"`、`"1.2.0"` |
 | `description` | string | 否 | 简介 |
 | `dependsOn` | `[]string` | 否 | 依赖插件 ID 列表，每个元素都必须是合法插件 ID（正则同上） |
-| `dependsOnRepos` | `map[string]string` | 否 | 键是依赖插件 ID，**必须同时出现在 `dependsOn` 列表中**；值是 GitHub 仓库 URL（支持 `owner/repo` 短写或完整 URL，可带 `#subdir` 指定子目录，如 `"https://github.com/acme/dragz-plugin-notice#plugins/notice"`）。供 `-with-deps` 自动拉依赖用 |
+| `dependsOnRepos` | `map[string]string` | 否 | 键是依赖插件 ID，**必须同时出现在 `dependsOn` 列表中**；值是任意 Git 站点的仓库地址（GitHub `owner/repo` 简写、`host/owner/repo` 或完整 HTTPS/SSH URL，可带 `@ref` 与 `#subdir` 指定引用与子目录，如 `"https://gitlab.com/acme/plugins/notice#plugins/notice"`）。供 `-with-deps` 自动拉依赖用 |
 | `goRequires` | `[]string` | 否 | 第三方 Go 依赖，每条格式 `"module@version"`（如 `"github.com/google/uuid@v1.6.0"`）：模块路径匹配 `^[A-Za-z0-9][A-Za-z0-9._~/-]*$`，版本必须合法 semver；列表内模块不可重复声明 |
 | `npmDependencies` | `map[string]string` | 否 | 前端 npm 包依赖，键为合法 npm 包名（支持 `@scope/pkg`），值为非空合法版本范围（不能换行、不能 `-` 开头） |
 | `engineRange` | string | 是（可留空字符串） | 空格分隔的版本约束表达式，如 `">=1.0.0 <2.0.0"`；空字符串按默认范围处理。**当前宿主 `EngineVersion` 必须满足该范围，否则 `Validate` 直接拒绝** |
@@ -31,7 +31,18 @@ dragz 支持把插件作为**独立交付物**（一个独立 GitHub 仓库或 z
 
 顶层目录名为固定格式（`manifest.PackageDirName()`）：**`plugin-<id>-v<version>`**，例如 `plugin-demo-v0.1.0/`。
 
-```textplugin-demo-v0.1.0/├── manifest.json                 # 包元数据（必填）├── server/                      # 后端插件源码（必填目录）：对应宿主 server/plugins/<id>/ 内容│   ├── plugin.go│   ├── handlers.go│   └── migrations/001_init.sql└── admin/    ├── pages/                    # 前端页面目录集合（按 manifest.Components 推导子路径）    │   └── demo/                 # 对应 component /demo/index（去掉末尾 /index）    │       ├── index.tsx    │       └── plugin-ui.tsx     # 可选：壳层扩展入口（默认导出 PluginUI）
+```text
+plugin-demo-v0.1.0/
+├── manifest.json                 # 包元数据（必填）
+├── server/                      # 后端插件源码（必填目录）：对应宿主 server/plugins/<id>/ 内容
+│   ├── plugin.go
+│   ├── handlers.go
+│   └── migrations/001_init.sql
+└── admin/
+    ├── pages/                    # 前端页面目录集合（按 manifest.Components 推导子路径）
+    │   └── demo/                 # 对应 component /demo/index（去掉末尾 /index）
+    │       ├── index.tsx
+    │       └── plugin-ui.tsx     # 可选：壳层扩展入口（默认导出 PluginUI）
     ├── locales/                  # 可选：词条片段
     │   ├── en.json               # 仅含 { "pages": { "demo": { ... } } }
     │   └── zh.json
@@ -55,7 +66,7 @@ dragz 支持把插件作为**独立交付物**（一个独立 GitHub 仓库或 z
 # 方式一：从独立插件仓库输出 zip（默认文件名 ./plugin-<id>-v<ver>.zip）
 dzb pack -plugin-dir ./demo -o dist/plugin-demo-v0.1.0.zip
 
-# 方式二：输出未压缩的「GitHub 仓库目录布局」（manifest.json 在根目录）
+# 方式二：输出未压缩的「Git 仓库目录布局」（manifest.json 在根目录）
 dzb pack -plugin-dir ./demo -dir dist/repo-demo
 
 # 兼容旧流程：从宿主/staging 树里已组装的插件打包
@@ -69,22 +80,30 @@ dzb pack -from-host -workspace ../staging -id demo -o dist/plugin-demo-v0.1.0.zi
 | `-o` | 输出 zip 文件路径；为空默认写到当前工作目录 `./plugin-<id>-v<ver>.zip` |
 | `-dir` | 输出解包后的仓库布局目录；**与 `-o` 互斥** |
 
-### 打包过程做了什么1. 读取 `-plugin-dir` 根目录的 `manifest.json` 并校验（引擎版本、ID 正则、组件列表等），强制与 `-id`（若传入）一致。2. 把 `server/`、`admin/pages/`、`admin/locales/`、`admin/page-map.json` 等文件按固定布局写入包内（拒绝夹带 `go.mod`/`package.json` 等）。3. `-from-host` 时从宿主 `zh.json`/`en.json` 提取 `pages.<id>` 块，并扫描宿主 `page-map.tsx` 生成 `admin/page-map.json`。4. 输出 zip 或目录，并在终端提示接收方如何安装。## 3. 使用 `dzb assemble` 安装插件包
+### 打包过程做了什么
+
+1. 读取 `-plugin-dir` 根目录的 `manifest.json` 并校验（引擎版本、ID 正则、组件列表等），强制与 `-id`（若传入）一致。
+2. 把 `server/`、`admin/pages/`、`admin/locales/`、`admin/page-map.json` 等文件按固定布局写入包内（拒绝夹带 `go.mod`/`package.json` 等）。
+3. `-from-host` 时从宿主 `zh.json`/`en.json` 提取 `pages.<id>` 块，并扫描宿主 `page-map.tsx` 生成 `admin/page-map.json`。
+4. 输出 zip 或目录，并在终端提示接收方如何安装。
+
+## 3. 使用 `dzb assemble` 安装插件包
+
 命令：`dzb assemble -workspace <staging 根目录> ...`（`-workspace` 应指向已由 `dzb staging` 创建的 staging 树；传 `-system` 时会在 workspace 不存在时先导出 staging）。
 
 ### 3.1 参数全解
 
 | 参数 | 说明 |
 | --- | --- |
-| `-workspace` | 装配目标（staging/宿主根目录，含 `backend/`）；默认向上查找当前所在的 system checkout |
+| `-workspace` | 装配目标（staging/宿主根目录，含 `server/`）；默认向上查找当前所在的 system checkout |
 | `-system` / `-system-ref` | 直接指定 system checkout（及可选 git ref）在 `-workspace` 不存在时先创建 staging |
 | `-dir` | 本地插件仓库目录（与 `-zip`/`-repo` 三选一） |
 | `-zip` | 本地交付 zip 路径（与 `-dir`/`-repo` **互斥**，必须三选一） |
-| `-repo` | GitHub 仓库地址（完整 URL 或 `owner/repo`），要求仓库根目录或 `-subdir` 指定子目录下包含标准包布局（`manifest.json` + `backend/` + `frontend/`） |
+| `-repo` | 任意 Git 站点的仓库地址（完整 HTTPS/SSH URL、`host/owner/repo` 或 GitHub `owner/repo` 简写，可带 `@ref`），要求仓库根目录或 `-subdir` 指定子目录下包含标准包布局（`manifest.json` + `server/` + `admin/`） |
 | `-ref` | 仅配合 `-repo`：分支、tag 或 commit hash（默认拉取仓库默认分支的归档 zip） |
 | `-subdir` | 指定包内（或 zip 内）包含 `manifest.json` 的子目录（用于 monorepo；防目录穿越检查 `cleanSubdir`） |
-| `-token` | GitHub 私有仓库访问令牌（默认依次读环境变量 `$GITHUB_TOKEN`、`$GH_TOKEN`） |
-| `-force` | **覆盖安装**：如果宿主 `backend/plugins/<id>` 已存在，或目标前端页面目录已存在，不加 `-force` 会直接报错退出；加了 `-force` 会 `os.RemoveAll` 删除旧插件目录后重新拷贝新源码（请留意旧目录里的本地未打包改动会被删除！） |
+| `-token` | 私有仓库访问令牌（默认依次读环境变量 `$DZB_TOKEN`、`$GITHUB_TOKEN`、`$GH_TOKEN`；按主机自动选择鉴权方式） |
+| `-force` | **覆盖安装**：如果宿主 `server/plugins/<id>` 已存在，或目标前端页面目录已存在，不加 `-force` 会直接报错退出；加了 `-force` 会 `os.RemoveAll` 删除旧插件目录后重新拷贝新源码（请留意旧目录里的本地未打包改动会被删除！） |
 | `-sync-deps` | 自动安装 manifest 中声明但宿主 `go.mod`/`package.json` 缺失的依赖（执行 `go get` 和 `npm install`） |
 | `-with-deps` | 根据 manifest 的 `dependsOnRepos` **递归下载并组装缺失的依赖插件**（内置环检测 `visiting` map 防无限递归） |
 
@@ -97,12 +116,12 @@ dzb staging -system ../system -workspace ../staging -force
 # 1. 从本地插件仓库安装
 dzb assemble -workspace ../staging -dir ./demo
 
-# 2. 从 GitHub 公开仓库指定 tag 安装
-dzb assemble -workspace ../staging -repo https://github.com/acme/dragz-plugin-demo -ref v1.0.0
+# 2. 从任意 Git 站点的公开仓库指定 tag 安装
+dzb assemble -workspace ../staging -repo https://gitlab.com/acme/plugins/dragz-plugin-demo -ref v1.0.0
 
 # 3. 私有仓库 + 自动装缺失依赖插件 + 自动同步 Go/npm 依赖
-GITHUB_TOKEN=ghp_xxx dzb assemble -workspace ../staging \
-  -repo acme/dragz-plugin-crm -ref v0.2.0 \
+DZB_TOKEN=tok_xxx dzb assemble -workspace ../staging \
+  -repo https://gitee.com/acme/dragz-plugin-crm -ref v0.2.0 \
   -with-deps -sync-deps
 
 # 4. 覆盖更新已安装插件源码
@@ -113,30 +132,43 @@ dzb assemble -workspace ../staging -zip dist/plugin-demo-v0.2.0.zip -force
 
 `dzb assemble`（`dragzer/build` 的 `internal/pluginpkg/assemble.go`）严格按下面顺序执行：
 
-1. **拉取与解压**：`-repo` 模式通过 `DownloadRepoArchive` 下载 GitHub 归档 zip 到临时目录；解压并定位 `manifest.json`（注意 zip 顶层有一层 `plugin-<id>-v<ver>/` 或 GitHub 仓库归档的一层 `<owner>-<repo>-<sha>/` 目录，解压逻辑会自动识别顶层或 `-subdir`）。
+1. **拉取与解压**：`-repo` 模式通过 `DownloadRepoArchive` 下载仓库归档 zip 到临时目录；GitHub / GitLab / Gitee（公开）/ Gitea / Codeberg 使用各自原生归档地址，其它自建 Git 服务（以及带 token 的 Gitee）使用 `git` 浅拉取后打包。解压并定位 `manifest.json`（zip 顶层有一层仓库目录，解压逻辑会自动识别顶层或 `-subdir`）。
 2. **校验 manifest 与包树**：`LoadManifest`（含 engineRange 检查）+ `validatePackageTree`（拒绝 go.mod/package.json 等）。
 3. **环依赖与目录冲突预检**：检查 `visiting` 递归栈防环；若宿主 `plugins/<id>` 已存在且未传 `-force` 立即报错退出（**注意：此时还没改任何文件**）。
 4. **解析依赖插件（`dependsOn` + `dependsOnRepos`）**：
    - 若 `dependsOn` 里声明的插件宿主还没有：只有当 `-with-deps` 开启且 `dependsOnRepos` 配了对应仓库地址时才会自动递归拉取；否则提前报错给出提示，避免拷贝完代码才在 `go build` 时失败。
 5. **校验 Go 与 npm 依赖**：
-   - `goRequires`：对比 `backend/go.mod` 中已有的模块版本。缺依赖且未开 `-sync-deps` 时报错提示执行 `cd backend && go get module@version`；开了 `-sync-deps` 则自动执行 `go get`。
-   - `npmDependencies`：对比 `frontend/admin/package.json` 的 `dependencies` + `devDependencies`。缺包且未开 `-sync-deps` 时报错提示 `cd frontend/admin && npm install ...`；开 `-sync-deps` 会把缺失包写入 `package.json` 的 dependencies 并在 `frontend/admin` 下执行 **`npm install`**。
+   - `goRequires`：对比 `server/go.mod` 中已有的模块版本。缺依赖且未开 `-sync-deps` 时报错提示执行 `cd server && go get module@version`；开了 `-sync-deps` 则自动执行 `go get`。
+   - `npmDependencies`：对比 `admin/package.json` 的 `dependencies` + `devDependencies`。缺包且未开 `-sync-deps` 时报错提示 `cd admin && npm install ...`；开 `-sync-deps` 会把缺失包写入 `package.json` 的 dependencies 并在 `admin` 下执行 **`npm install`**。
 
    :::warning `-sync-deps` 使用 npm 而非 pnpm 的坑
    宿主前端日常用 **pnpm** 管理依赖（`pnpm-lock.yaml`）。`-sync-deps` 在内部硬编码执行的是 **`npm install`**！在 pnpm 项目中这会生成多余的 `package-lock.json` 并可能改变 node_modules 布局。
-   建议在 pnpm 宿主中：**不带 `-sync-deps` 运行**（让它报出缺失了哪几个 npm 包），然后自己在 `frontend/admin` 执行 `pnpm add <包名>` 安装好依赖，再重新执行 `dzb assemble`（不带 `-sync-deps` 就会通过检查）。Go 的 `go get` 没有类似冲突，可以放心用 `-sync-deps` 或手动 `go get`。
+   建议在 pnpm 宿主中：**不带 `-sync-deps` 运行**（让它报出缺失了哪几个 npm 包），然后自己在 `admin` 执行 `pnpm add <包名>` 安装好依赖，再重新执行 `dzb assemble`（不带 `-sync-deps` 就会通过检查）。Go 的 `go get` 没有类似冲突，可以放心用 `-sync-deps` 或手动 `go get`。
    :::
-6. **拷贝源码**：若 `-force` 先删除旧插件目录 → 拷入 `backend/` 到 `backend/plugins/<id>` 并重写 `manifest.json` → 对每个 `manifest.Components` 计算 `pageRel` 从 `frontend/pages/<pageRel>` 拷贝到宿主 `src/pages/<pageRel>`（同样检查目标目录存在与否与 `-force`）。注意**此时若发现某个前端 `pageRel` 目录缺失或已存在未加 `-force`，前面的后端目录已经拷进去了**——组装不是跨目录文件系统事务，失败后修正 `-force` 重跑一次即可（所有补丁函数都是幂等的）。
-7. **合并词条**：合并 `frontend/locales/en.json` 与 `zh.json` 的 `pages.<id>` 到宿主 `src/locales/`。
+6. **拷贝源码**：若 `-force` 先删除旧插件目录 → 拷入 `server/` 到 `server/plugins/<id>` 并重写 `manifest.json` → 对每个 `manifest.Components` 计算 `pageRel` 从 `admin/pages/<pageRel>` 拷贝到宿主 `src/pages/<pageRel>`（同样检查目标目录存在与否与 `-force`）。注意**此时若发现某个前端 `pageRel` 目录缺失或已存在未加 `-force`，前面的后端目录已经拷进去了**——组装不是跨目录文件系统事务，失败后修正 `-force` 重跑一次即可（所有补丁函数都是幂等的）。
+7. **合并词条**：合并 `admin/locales/en.json` 与 `zh.json` 的 `pages.<id>` 到宿主 `src/locales/`。
 8. **代码补丁（`SkipPatch` 默认 false 时执行）**：
-   - `PatchAllGo`：修改 `backend/plugins/all/all.go`（import 块加 `"dragz-admin/backend/plugins/<id>"`，在 `\t\t// scaffold:insert` 前插入 `<id>.Plugin{},`）；
-   - `PatchPageMap`：用 `loadPageMapEntries`（优先 `frontend/page-map.json` 中记录但包内去重的条目，再为 `manifest.Components` 里未被覆盖的项用默认导出名 `exportNameFromID(id)` 补生成 `PageMapEntry`）插入 `page-map.tsx`（锚点 `"  '/profile/index':"`）和 `page-map.test.tsx`（`const backendComponents` 数组）；
+   - `PatchAllGo`：修改 `server/plugins/all/all.go`（import 块加 `"dragz-admin/server/plugins/<id>"`，在 `\t\t// scaffold:insert` 前插入 `<id>.Plugin{},`）；
+   - `PatchPageMap`：用 `loadPageMapEntries`（优先 `admin/page-map.json` 中记录但包内去重的条目，再为 `manifest.Components` 里未被覆盖的项用默认导出名 `exportNameFromID(id)` 补生成 `PageMapEntry`）插入 `page-map.tsx`（锚点 `"  '/profile/index':"`）和 `page-map.test.tsx`（`const backendComponents` 数组）；
    - `PatchPluginUI`：检查各 `pageRel` 下是否有 `plugin-ui.tsx`，有则注册进 `src/plugins/registry.tsx`。
 
 ### 3.4 组装之后的收尾必做清单
 
 `dzb assemble` 只是做了文件复制和字符串补丁，完成后务必在 **staging 工作区**（`-workspace` 指向的根目录）里执行：
-```bash# 1. 后端格式化 + 依赖整理（若手工加过 go get）+ 编译与测试cd servergofmt -w plugins/all/all.go plugins/<id>go build ./...go test ./plugins/all/... ./internal/menuperm/...# 2. 前端类型检查与词条对齐cd ../adminpnpm check:i18npnpm typecheck# 3. 检查全部菜单的 Component 都有具名导出
+
+```bash
+# 1. 后端格式化 + 依赖整理（若手工加过 go get）+ 编译与测试
+cd server
+gofmt -w plugins/all/all.go plugins/<id>
+go build ./...
+go test ./plugins/all/... ./internal/menuperm/...
+
+# 2. 前端类型检查与词条对齐
+cd ../admin
+pnpm check:i18n
+pnpm typecheck
+
+# 3. 检查全部菜单的 Component 都有具名导出
 pnpm exec vitest run src/router/page-map.test.tsx
 ```
 
@@ -144,4 +176,7 @@ pnpm exec vitest run src/router/page-map.test.tsx
 
 ## 4. 卸载（解除合入）与运行期卸载的区别
 
-请区分两个层面的「卸载」：1. **运行期卸载（插件管理界面点「卸载」）**：只 DROP 插件业务表、清理 `sys_plugin` 记录/菜单/迁移记账/租户设置，**不会删除宿主机代码文件里已经合入的插件 Go 源码和前端文件**。所以被运行期卸载的插件下次重启仍在插件列表里（处于未启用状态，可以重新安装），只是数据被清空了。2. **源码级移除（从交付物中彻底移除一个插件）**：不要在宿主仓库里手工删补丁；正确做法是修改 edition / lock（或直接用 `dzb staging` 重建一个新的 staging 工作区，只装配需要的插件），让装配树里不再出现该插件。若确需手工从某个 staging 树移除，则删除 `server/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项；删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。`dragzer/system` 核心仓库本身不再包含 `member` / `notice` 源码。
+请区分两个层面的「卸载」：
+
+1. **运行期卸载（插件管理界面点「卸载」）**：只 DROP 插件业务表、清理 `sys_plugin` 记录/菜单/迁移记账/租户设置，**不会删除宿主机代码文件里已经合入的插件 Go 源码和前端文件**。所以被运行期卸载的插件下次重启仍在插件列表里（处于未启用状态，可以重新安装），只是数据被清空了。
+2. **源码级移除（从交付物中彻底移除一个插件）**：不要在宿主仓库里手工删补丁；正确做法是修改 edition / lock（或直接用 `dzb staging` 重建一个新的 staging 工作区，只装配需要的插件），让装配树里不再出现该插件。若确需手工从某个 staging 树移除，则删除 `server/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项；删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。`dragzer/system` 核心仓库本身不再包含 `member` / `notice` 源码。

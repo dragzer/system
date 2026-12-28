@@ -2,7 +2,7 @@
 
 [English](../../en/website/README.md) | **中文**
 
-`dragzer/build/website/` 是知序（dragz）官方文档站的 Docusaurus 3 外壳；中文正文位于 `dragzer/system/docs/zh/docs/`，英文正文位于 `dragzer/system/docs/en/docs/`，界面截图位于 `dragzer/system/images/en/`（英文）与 `images/cn/`（中文），各 edition 的 OpenAPI 规范位于 `build/website/openapi/`。构建时要求 `build/` 与 `system/` 两个仓库检出为同级目录（工作区与 CI 均采用该布局），由 `../../system/...` 相对路径读取正文与截图。
+`dragzer/build/website/` 是**知序**官方文档站的 Docusaurus 3 外壳；中文正文位于 `dragzer/system/docs/zh/docs/`，英文正文位于 `dragzer/system/docs/en/docs/`，界面截图位于 `dragzer/system/images/en/`（英文）与 `images/cn/`（中文），各 edition 的 OpenAPI 规范位于 `build/website/openapi/`。构建时要求 `build/` 与 `system/` 两个仓库检出为同级目录（工作区与 CI 均采用该布局），由 `../../system/...` 相对路径读取正文与截图。
 
 ## 特点
 
@@ -30,10 +30,10 @@ pnpm preview:pages # 双语子路径预览 http://127.0.0.1:5270/build/
 
 ## GitHub Pages 部署
 
-站点以 `dragzer/build` 的项目站形式部署在 `https://dragzer.github.io/build/`（`url: 'https://dragzer.github.io'`、`baseUrl: '/build/'`），仓库 Settings → Pages 的 Source 为 GitHub Actions。推送到 `main` 或手动触发 `.github/workflows/docs.yml` 时，`docs` job 同时检出 `build/` 与 `system/`，构建并上传 `build/website/build/`，`deploy-pages` job 发布；PR 仅构建不部署。本地验证子路径产物：`pnpm build && pnpm preview:pages`，访问 `http://127.0.0.1:5270/build/`。
+站点以 `dragzer/build` 的项目站形式部署在 `https://dragzer.github.io/build/`（`url: 'https://dragzer.github.io'`、`baseUrl: '/build/'`），仓库 Settings → Pages 的 Source 为 GitHub Actions。推送到 `main` 或手动触发 `.github/workflows/docs.yml` 时，`docs` job 同时检出 `build/` 与 `system/`，构建并上传 `build/website/build/`，`deploy-pages` job 发布；PR 仅构建不部署；可通过仓库变量 `vars.DRAGZ_SYSTEM_REPO` 覆盖 `docs` job 检出的宿主仓地址（默认 `dragzer/system`）。本地验证子路径产物：`pnpm build && pnpm preview:pages`，访问 `http://127.0.0.1:5270/build/`。
 
 ## 新增文档
 
-1. 在对应栏目目录（`guide/`、`features/`、`architecture/`、`backend/`、`frontend/`、`plugin/`、`database/`、`api/`、`deploy/`、`faq/`）下新建 `.md` 文件（首行 `# 标题` 即页面标题）。
+1. 在对应栏目目录（`guide/`、`features/`、`architecture/`、`server/`、`admin/`、`plugin/`、`database/`、`api/`、`deploy/`、`faq/`）下新建 `.md` 文件（首行 `# 标题` 即页面标题）。
 2. 在 `sidebars.ts` 对应栏目的 `items` 中补充 `doc('栏目/文件名', '显示标题')`；新栏目还需在 `docusaurus.config.ts` 的 `navbar.items` 中登记。
 3. 运行 `pnpm build`，确认没有死链、锚点或 MDX 语法错误。
