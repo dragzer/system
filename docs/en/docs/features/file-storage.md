@@ -39,7 +39,7 @@ The file module is responsible for file upload, metadata management, reference t
 | Delete configuration | DELETE | `/api/system/storage-configs/:id` | `system:config:storage:delete` |
 | Connectivity test | POST | `/api/system/storage-configs/:id/test` | `system:config:storage:test` (audit action `execute`) |
 
-Probe files with the `_storage-test/` prefix will be written during testing; the remaining test files are cleaned regularly by the scheduled task **`cleanup.storage_test_files`** (default `retentionHours` seed is 1 hour, code default is 24, maximum 168 hours), see [Complete solution to scheduled tasks](/backend/jobs).
+Probe files with the `_storage-test/` prefix will be written during testing; the remaining test files are cleaned regularly by the scheduled task **`cleanup.storage_test_files`** (default `retentionHours` seed is 1 hour, code default is 24, maximum 168 hours), see [Complete solution to scheduled tasks](/server/jobs).
 
 ## 2. File management and reference mechanism
 

@@ -7,7 +7,7 @@
 | 依赖 | 版本要求 | 说明 |
 | --- | --- | --- |
 | Docker Engine + Docker Compose v2 | 最新稳定版 | 提供 `postgres:16-alpine` 与 `redis:7.4-alpine` |
-| Go | 与 `backend/go.mod` 声明版本一致 | 运行 `admin-api`、`jobs-runner` 与代码生成工具 |
+| Go | 与 `server/go.mod` 声明版本一致 | 运行 `admin-api`、`jobs-runner` 与代码生成工具 |
 | Node.js | Node 22（与 CI 一致，满足 Vite 8 要求） | 前端构建与开发服务器 |
 | pnpm | 12（`corepack enable pnpm`） | 前端包管理 |
 
@@ -20,15 +20,15 @@
 bash deploy/dev/infra.sh
 
 # 等待脚本提示 infrastructure is up 后，在两个终端分别启动 Go 进程：
-cd backend
+cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 
 # 第三个终端：启动任务消费者（可选，涉及定时任务/异步任务时必启）
-cd backend
+cd server
 go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml
 
 # 第四个终端：启动前端 Vite 开发服务器
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev
 ```
@@ -42,23 +42,23 @@ pnpm dev
 ```bash
 # 启动/重启 Go 服务（默认两个都重启；也可指定 admin-api 或 jobs-runner）
 # 若进程由 systemd 管理（active 或 enabled），脚本会自动改走 systemctl 重启而不是另起野进程
-bash deploy/dev/backend.sh
-bash deploy/dev/backend.sh admin-api
+bash deploy/dev/server.sh
+bash deploy/dev/server.sh admin-api
 
 # 启动/重启前端 Vite 开发服务器
-bash deploy/dev/frontend.sh
+bash deploy/dev/admin.sh
 ```
 
 特点：
-- 二进制固定输出到仓库根目录 `.runlogs/admin-api` 与 `.runlogs/jobs-runner`，配置固定读取 `backend/etc/admin-api.local.yaml` 和 `jobs-runner` 对应 local 配置。
-- `backend.sh` 在 `GO_BIN` 未设置或找不到 Go 时支持把指定 `GO_VERSION` 自动安装到 `~/.local/share/dragz`；`frontend.sh` 类似支持 `NODE_BIN`/`NODE_VERSION` 自动引导 Node。
+- 二进制固定输出到仓库根目录 `.runlogs/admin-api` 与 `.runlogs/jobs-runner`，配置固定读取 `server/etc/admin-api.local.yaml` 和 `jobs-runner` 对应 local 配置。
+- `server.sh` 在 `GO_BIN` 未设置或找不到 Go 时支持把指定 `GO_VERSION` 自动安装到 `~/.local/share/dragz`；`admin.sh` 类似支持 `NODE_BIN`/`NODE_VERSION` 自动引导 Node。
 - 支持 `VITE_API_TARGET` 环境变量指定前端 `/api` 代理目标。
 
 ### 2.3 Windows 原生进程辅助脚本（配合 WSL2 后端）
 
 Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows 跑 Vite 用浏览器访问」：
 
-- 前端直接 Windows PowerShell 运行 `deploy/dev/frontend.bat` 或 `deploy/dev/frontend.ps1`，或在 `frontend/admin` 下 `pnpm dev`。
+- 前端直接 Windows PowerShell 运行 `deploy/dev/admin.bat` 或 `deploy/dev/admin.ps1`，或在 `admin` 下 `pnpm dev`。
 - 前端 `vite.config.ts` 的 `resolveApiTarget()` 对 Windows 做了专门处理：
   1. 优先使用环境变量 `VITE_API_TARGET`；
   2. Vitest 运行时固定 `http://127.0.0.1:5280`（避免并发 worker 探测阻塞测试）；
@@ -68,7 +68,7 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 
 ## 3. 配置文件与三个数据库连接串
 
-宿主机源码运行使用 `backend/etc/` 下的本地配置：
+宿主机源码运行使用 `server/etc/` 下的本地配置：
 
 | 文件 | 用途 | 默认连接目标 |
 | --- | --- | --- |
@@ -102,11 +102,11 @@ docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-i
 
 ## 4. Vite 开发服务器细节
 
-`frontend/admin/vite.config.ts` 关键配置：
+`admin/vite.config.ts` 关键配置：
 
 - `server.host: '0.0.0.0'`，**端口 `5279`**，`allowedHosts: true`。
 - `/api` 代理：`changeOrigin: true`、`ws: true`（支持 `/api/ws` WebSocket 代理到后端），目标由 `resolveApiTarget()` 决定。
-- 常用命令（在 `frontend/admin` 下）：
+- 常用命令（在 `admin` 下）：
 
 ```bash
 pnpm install            # 安装依赖

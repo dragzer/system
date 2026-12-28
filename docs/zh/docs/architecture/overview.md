@@ -1,6 +1,6 @@
 # 总体架构
 
-dragz 采用**前后端分离 + 双后端进程 + 编译期插件内核**的架构。所有 HTTP 能力跑在 `admin-api` 进程中，耗时与周期性的后台维护任务交给独立的 `jobs-runner` 进程执行，两者通过 PostgreSQL 和 Redis（Asynq）协作。
+**知序**采用**前后端分离 + 双后端进程 + 编译期插件内核**的架构。所有 HTTP 能力跑在 `admin-api` 进程中，耗时与周期性的后台维护任务交给独立的 `jobs-runner` 进程执行，两者通过 PostgreSQL 和 Redis（Asynq）协作。
 
 ![总体架构图](/diagrams/overview-arch.svg)
 
@@ -98,7 +98,7 @@ plugins/  ──▶  platform/  ──▶  internal/kernel/
    → 更新 finished_at / success / output（截断 64KiB）/ error_message（截断 4000 字符）
 ```
 
-详见 [定时任务全解](/backend/jobs)。
+详见 [定时任务全解](/server/jobs)。
 
 ## 5. 启动顺序全景
 

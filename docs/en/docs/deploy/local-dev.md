@@ -7,7 +7,7 @@ For local source code development, it is recommended to adopt the method of "**P
 | Depend on | Version requirements | Description |
 | --- | --- | --- |
 | Docker Engine + Docker Compose v2 | Latest stable version | Provides `postgres:16-alpine` and `redis:7.4-alpine` |
-| Go | Consistent with `backend/go.mod` declared version | Running `admin-api`, `jobs-runner` and code generation tools |
+| Go | Consistent with `server/go.mod` declared version | Running `admin-api`, `jobs-runner` and code generation tools |
 | Node.js | Node 22 (consistent with CI and meets Vite 8 requirements) | Front-end build and development server |
 | pnpm | 12(`corepack enable pnpm`) | Front-end package management |
 
@@ -20,15 +20,15 @@ For local source code development, it is recommended to adopt the method of "**P
 bash deploy/dev/infra.sh
 
 # After waiting for the script to prompt infrastructure is up, start the Go processes in two terminals:
-cd backend
+cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 
 # Third terminal: Start task consumer (optional, must be started when scheduled tasks/asynchronous tasks are involved)
-cd backend
+cd server
 go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml
 
 # Fourth terminal: Start the front-end Vite development server
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev
 ```
@@ -42,23 +42,23 @@ The warehouse provides background process management scripts based on PID files 
 ```bash
 # Start/restart the Go service (both are restarted by default; admin-api or jobs-runner can also be specified)
 # If the process is managed by systemd (active or enabled), the script will automatically redirect systemctl to restart instead of starting a new process.
-bash deploy/dev/backend.sh
-bash deploy/dev/backend.sh admin-api
+bash deploy/dev/server.sh
+bash deploy/dev/server.sh admin-api
 
 # Start/restart the front-end Vite development server
-bash deploy/dev/frontend.sh
+bash deploy/dev/admin.sh
 ```
 
 Features:
-- The binary output is fixed to the warehouse root directory `.runlogs/admin-api` and `.runlogs/jobs-runner`, and the configuration is fixed to read `backend/etc/admin-api.local.yaml` and `jobs-runner` corresponding to the local configuration.
-- `backend.sh` supports automatically installing the specified `GO_VERSION` to `~/.local/share/dragz` when `GO_BIN` is not set or cannot find Go; `frontend.sh` similarly supports `NODE_BIN`/`NODE_VERSION` to automatically boot Node.
+- The binary output is fixed to the warehouse root directory `.runlogs/admin-api` and `.runlogs/jobs-runner`, and the configuration is fixed to read `server/etc/admin-api.local.yaml` and `jobs-runner` corresponding to the local configuration.
+- `server.sh` supports automatically installing the specified `GO_VERSION` to `~/.local/share/dragz` when `GO_BIN` is not set or cannot find Go; `admin.sh` similarly supports `NODE_BIN`/`NODE_VERSION` to automatically boot Node.
 - Support for the `VITE_API_TARGET` environment variable to specify the front-end `/api` proxy target.
 
 ### 2.3 Windows native process auxiliary script (with WSL2 backend)
 
 A common combination on Windows development machines is "Docker/WSL2 running the database and Go, Windows running Vite and accessing it through the browser":
 
-- The front-end runs `deploy/dev/frontend.bat` or `deploy/dev/frontend.ps1` directly under Windows PowerShell, or `pnpm dev` under `frontend/admin`.
+- The front-end runs `deploy/dev/admin.bat` or `deploy/dev/admin.ps1` directly under Windows PowerShell, or `pnpm dev` under `admin`.
 - The front-end `vite.config.ts`'s `resolveApiTarget()` specifically handles Windows:
   1. Prioritize the use of environment variable `VITE_API_TARGET`;
   2. Fixed `http://127.0.0.1:5280` when running Vitest (to avoid blocking tests with concurrent worker probes);
@@ -68,7 +68,7 @@ A common combination on Windows development machines is "Docker/WSL2 running the
 
 ## 3. Configuration file and three database connection strings
 
-The host source code runs using the local configuration under `backend/etc/`:
+The host source code runs using the local configuration under `server/etc/`:
 
 | File | Purpose | Default connection target |
 | --- | --- | --- |
@@ -102,11 +102,11 @@ If the superuser password is not the default, replace the username in the comman
 
 ## 4. Vite development server details
 
-`frontend/admin/vite.config.ts` key configuration:
+`admin/vite.config.ts` key configuration:
 
 - `server.host: '0.0.0.0'`, **Port `5279`**, `allowedHosts: true`.
 - `/api` proxies: `changeOrigin: true`, `ws: true` (supports `/api/ws` WebSocket proxy to backend), the target is determined by `resolveApiTarget()`.
-- Commonly used commands (under `frontend/admin`):
+- Commonly used commands (under `admin`):
 
 ```bash
 pnpm install            # Install dependencies

@@ -1,6 +1,6 @@
 # 插件契约参考
 
-本篇是后端插件 `Meta`、`Menu`、`TenantSetting`、`AuditEntry`、`Route`、`Migration` 全部结构体字段和生命周期 API 行为的完整参考手册。所有字段定义以 `backend/internal/plugin/plugin.go` 和 `platform/plugincenter` 源码为准。
+本篇是后端插件 `Meta`、`Menu`、`TenantSetting`、`AuditEntry`、`Route`、`Migration` 全部结构体字段和生命周期 API 行为的完整参考手册。所有字段定义以 `server/internal/plugin/plugin.go` 和 `platform/plugincenter` 源码为准。
 
 ## 1. `plugin.Meta` 字段详解
 
@@ -42,7 +42,7 @@ type Menu struct {
 2. **为什么放声明而不放迁移**：迁移有 checksum 冻结——一旦写入迁移把菜单 `name` 拼错或 `id` 撞车就永久固化了；而声明式菜单在**每次启动和每次启用插件时**都会被重新对齐，改代码里的声明即可修复配置。
 3. **管理员改过的字段不覆盖**：`Name` 和 `Sort` 只在**首次插入**时使用；之后管理员在菜单管理里改名、调序，插件重启同步**不会覆盖**管理员的心血。结构性归属（`plugin_id`、父子归属关系、路由与组件对齐）由平台同步维护。
 4. **唯一性与冲突**：`Code` 必须与整个 `sys_menu`（包括核心菜单）中其它存活行不冲突。如果插件声明的 `Code` 已被另一个插件或手工菜单占用，同步会**大声报错失败**，绝不静默跳过或抢占。
-5. **组件映射硬检查**：仓库测试 `TestPluginMenuComponentsMapped`（`backend/plugins/all/pages_test.go`）会扫描 `all.All()` 中每个插件 `Meta.Menus` 里所有非空 `Component`，要求前端 `page-map.tsx` 文本里包含该字符串 key。漏写 `page-map` 会直接测试失败。
+5. **组件映射硬检查**：仓库测试 `TestPluginMenuComponentsMapped`（`server/plugins/all/pages_test.go`）会扫描 `all.All()` 中每个插件 `Meta.Menus` 里所有非空 `Component`，要求前端 `page-map.tsx` 文本里包含该字符串 key。漏写 `page-map` 会直接测试失败。
 6. **停用与启用时的表现**：插件停用时其所属菜单被隐藏/裁剪，不再出现在侧边栏与 `/auth/menus` 中；重新启用时按声明恢复菜单结构。卸载插件时删除属于该插件的菜单及对应授权关联。
 
 ## 3. `plugin.Route` 字段详解

@@ -31,18 +31,7 @@ dragz 支持把插件作为**独立交付物**（一个独立 GitHub 仓库或 z
 
 顶层目录名为固定格式（`manifest.PackageDirName()`）：**`plugin-<id>-v<version>`**，例如 `plugin-demo-v0.1.0/`。
 
-```text
-plugin-demo-v0.1.0/
-├── manifest.json                 # 包元数据（必填）
-├── backend/                      # 后端插件源码（必填目录）：对应宿主 backend/plugins/<id>/ 内容
-│   ├── plugin.go
-│   ├── handlers.go
-│   └── migrations/001_init.sql
-└── frontend/
-    ├── pages/                    # 前端页面目录集合（按 manifest.Components 推导子路径）
-    │   └── demo/                 # 对应 component /demo/index（去掉末尾 /index）
-    │       ├── index.tsx
-    │       └── plugin-ui.tsx     # 可选：壳层扩展入口（默认导出 PluginUI）
+```textplugin-demo-v0.1.0/├── manifest.json                 # 包元数据（必填）├── server/                      # 后端插件源码（必填目录）：对应宿主 server/plugins/<id>/ 内容│   ├── plugin.go│   ├── handlers.go│   └── migrations/001_init.sql└── admin/    ├── pages/                    # 前端页面目录集合（按 manifest.Components 推导子路径）    │   └── demo/                 # 对应 component /demo/index（去掉末尾 /index）    │       ├── index.tsx    │       └── plugin-ui.tsx     # 可选：壳层扩展入口（默认导出 PluginUI）
     ├── locales/                  # 可选：词条片段
     │   ├── en.json               # 仅含 { "pages": { "demo": { ... } } }
     │   └── zh.json
@@ -80,15 +69,7 @@ dzb pack -from-host -workspace ../staging -id demo -o dist/plugin-demo-v0.1.0.zi
 | `-o` | 输出 zip 文件路径；为空默认写到当前工作目录 `./plugin-<id>-v<ver>.zip` |
 | `-dir` | 输出解包后的仓库布局目录；**与 `-o` 互斥** |
 
-### 打包过程做了什么
-
-1. 读取 `-plugin-dir` 根目录的 `manifest.json` 并校验（引擎版本、ID 正则、组件列表等），强制与 `-id`（若传入）一致。
-2. 把 `backend/`、`frontend/pages/`、`frontend/locales/`、`frontend/page-map.json` 等文件按固定布局写入包内（拒绝夹带 `go.mod`/`package.json` 等）。
-3. `-from-host` 时从宿主 `zh.json`/`en.json` 提取 `pages.<id>` 块，并扫描宿主 `page-map.tsx` 生成 `frontend/page-map.json`。
-4. 输出 zip 或目录，并在终端提示接收方如何安装。
-
-## 3. 使用 `dzb assemble` 安装插件包
-
+### 打包过程做了什么1. 读取 `-plugin-dir` 根目录的 `manifest.json` 并校验（引擎版本、ID 正则、组件列表等），强制与 `-id`（若传入）一致。2. 把 `server/`、`admin/pages/`、`admin/locales/`、`admin/page-map.json` 等文件按固定布局写入包内（拒绝夹带 `go.mod`/`package.json` 等）。3. `-from-host` 时从宿主 `zh.json`/`en.json` 提取 `pages.<id>` 块，并扫描宿主 `page-map.tsx` 生成 `admin/page-map.json`。4. 输出 zip 或目录，并在终端提示接收方如何安装。## 3. 使用 `dzb assemble` 安装插件包
 命令：`dzb assemble -workspace <staging 根目录> ...`（`-workspace` 应指向已由 `dzb staging` 创建的 staging 树；传 `-system` 时会在 workspace 不存在时先导出 staging）。
 
 ### 3.1 参数全解
@@ -155,20 +136,7 @@ dzb assemble -workspace ../staging -zip dist/plugin-demo-v0.2.0.zip -force
 ### 3.4 组装之后的收尾必做清单
 
 `dzb assemble` 只是做了文件复制和字符串补丁，完成后务必在 **staging 工作区**（`-workspace` 指向的根目录）里执行：
-
-```bash
-# 1. 后端格式化 + 依赖整理（若手工加过 go get）+ 编译与测试
-cd backend
-gofmt -w plugins/all/all.go plugins/<id>
-go build ./...
-go test ./plugins/all/... ./internal/menuperm/...
-
-# 2. 前端类型检查与词条对齐
-cd ../frontend/admin
-pnpm check:i18n
-pnpm typecheck
-
-# 3. 检查全部菜单的 Component 都有具名导出
+```bash# 1. 后端格式化 + 依赖整理（若手工加过 go get）+ 编译与测试cd servergofmt -w plugins/all/all.go plugins/<id>go build ./...go test ./plugins/all/... ./internal/menuperm/...# 2. 前端类型检查与词条对齐cd ../adminpnpm check:i18npnpm typecheck# 3. 检查全部菜单的 Component 都有具名导出
 pnpm exec vitest run src/router/page-map.test.tsx
 ```
 
@@ -176,7 +144,4 @@ pnpm exec vitest run src/router/page-map.test.tsx
 
 ## 4. 卸载（解除合入）与运行期卸载的区别
 
-请区分两个层面的「卸载」：
-
-1. **运行期卸载（插件管理界面点「卸载」）**：只 DROP 插件业务表、清理 `sys_plugin` 记录/菜单/迁移记账/租户设置，**不会删除宿主机代码文件里已经合入的插件 Go 源码和前端文件**。所以被运行期卸载的插件下次重启仍在插件列表里（处于未启用状态，可以重新安装），只是数据被清空了。
-2. **源码级移除（从交付物中彻底移除一个插件）**：不要在宿主仓库里手工删补丁；正确做法是修改 edition / lock（或直接用 `dzb staging` 重建一个新的 staging 工作区，只装配需要的插件），让装配树里不再出现该插件。若确需手工从某个 staging 树移除，则删除 `backend/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项；删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。`dragzer/system` 核心仓库本身不再包含 `member` / `notice` 源码。
+请区分两个层面的「卸载」：1. **运行期卸载（插件管理界面点「卸载」）**：只 DROP 插件业务表、清理 `sys_plugin` 记录/菜单/迁移记账/租户设置，**不会删除宿主机代码文件里已经合入的插件 Go 源码和前端文件**。所以被运行期卸载的插件下次重启仍在插件列表里（处于未启用状态，可以重新安装），只是数据被清空了。2. **源码级移除（从交付物中彻底移除一个插件）**：不要在宿主仓库里手工删补丁；正确做法是修改 edition / lock（或直接用 `dzb staging` 重建一个新的 staging 工作区，只装配需要的插件），让装配树里不再出现该插件。若确需手工从某个 staging 树移除，则删除 `server/plugins/<id>`、对应前端 `src/pages/...` 目录，并从 `plugins/all/all.go`、`page-map.tsx`、`page-map.test.tsx`、`registry.tsx` 中移除对应 import 和数组项；删完后跑 `go build ./...` 和 `pnpm typecheck` 确认无残留引用。`dragzer/system` 核心仓库本身不再包含 `member` / `notice` 源码。

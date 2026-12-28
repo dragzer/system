@@ -1,6 +1,6 @@
 # 插件前端接入
 
-插件前端代码在仓库内位于 `frontend/admin/src/pages/<pageDir>/` 下，通过 **菜单 `Component` → `pageMap` 映射**、**`pages.<id>` 国际化命名空间** 和 **`PluginUI` 壳层插槽** 三种方式与后台集成。本篇解释这三条接线以及打包工具对它们的自动处理规则。
+插件前端代码在仓库内位于 `admin/src/pages/<pageDir>/` 下，通过 **菜单 `Component` → `pageMap` 映射**、**`pages.<id>` 国际化命名空间** 和 **`PluginUI` 壳层插槽** 三种方式与后台集成。本篇解释这三条接线以及打包工具对它们的自动处理规则。
 
 ## 1. 目录组织与 `componentToPageDir` 推导规则
 
@@ -8,17 +8,17 @@
 
 1. 去掉字符串首尾的 `/`；
 2. 如果末段恰好是 `"index"` 且总段数大于 1，**去掉末段 `index`**；
-3. 剩余部分就是 `frontend/pages/`（交付包内）或 `frontend/admin/src/pages/`（宿主内）下的**子目录相对路径**（`pageRel`）。
+3. 剩余部分就是 `admin/pages/`（交付包内）或 `admin/src/pages/`（宿主内）下的**子目录相对路径**（`pageRel`）。
 
 | 菜单 `Component` 声明 | `componentToPageDir` 结果（`pageRel`） | 插件包内源码位置（组装时被拷贝） | 组装到宿主的位置 |
 | --- | --- | --- | --- |
-| `/member/list` | `member/list` | `frontend/pages/member/list/`（整个目录） | `src/pages/member/list/` |
-| `/demo/index` | `demo` | `frontend/pages/demo/` | `src/pages/demo/` |
-| `/member/accounts` | `member/accounts` | `frontend/pages/member/accounts/` | `src/pages/member/accounts/` |
+| `/member/list` | `member/list` | `admin/pages/member/list/`（整个目录） | `src/pages/member/list/` |
+| `/demo/index` | `demo` | `admin/pages/demo/` | `src/pages/demo/` |
+| `/member/accounts` | `member/accounts` | `admin/pages/member/accounts/` | `src/pages/member/accounts/` |
 
 :::warning 这个映射方式有两个容易踩的坑
-1. **每个 `manifest.Components` 项对应一个「目录」拷贝，不是单文件拷贝**：`Assemble` 是按 `src = frontend/pages/<pageRel>` 目录复制到宿主 `src/pages/<pageRel>`。如果两个菜单声明了 `/foo/a/index` 和 `/foo/a/detail`，`pageRel` 会变成 `foo/a`（前者去掉 index）和 `foo/a/detail`（后者），目录重叠或后者不在打包输出里就会报 `package missing frontend page for ...`。因此**推荐每个页面菜单的 Component 采用 `<pluginID>/<page>/index` 或 `<pluginID>/<page>` 且不互相嵌套目录**，例如 `member` 插件用的 `/member/list`、`/member/level`、`/member/accounts` 三个互不重叠的目录路径就非常干净（注意 `/member/list` 对应目录 `member/list`，`member/list/index.tsx` 放在这个目录下！）。
-2. **组装只遍历 `manifest.Components` 拷贝目录**：如果你的页面目录不在 `manifest.Components` 里（比如只给固定路由用的目录），组装时不会被拷贝！非菜单固定页的映射应通过 `frontend/page-map.json` 声明，并确保它的代码位于某个被拷贝的 `pageRel` 目录内（`member` 和 `notice` 都是把附属组件、子页面放在主 `pageRel` 目录下一起打包拷贝的）。
+1. **每个 `manifest.Components` 项对应一个「目录」拷贝，不是单文件拷贝**：`Assemble` 是按 `src = admin/pages/<pageRel>` 目录复制到宿主 `src/pages/<pageRel>`。如果两个菜单声明了 `/foo/a/index` 和 `/foo/a/detail`，`pageRel` 会变成 `foo/a`（前者去掉 index）和 `foo/a/detail`（后者），目录重叠或后者不在打包输出里就会报 `package missing frontend page for ...`。因此**推荐每个页面菜单的 Component 采用 `<pluginID>/<page>/index` 或 `<pluginID>/<page>` 且不互相嵌套目录**，例如 `member` 插件用的 `/member/list`、`/member/level`、`/member/accounts` 三个互不重叠的目录路径就非常干净（注意 `/member/list` 对应目录 `member/list`，`member/list/index.tsx` 放在这个目录下！）。
+2. **组装只遍历 `manifest.Components` 拷贝目录**：如果你的页面目录不在 `manifest.Components` 里（比如只给固定路由用的目录），组装时不会被拷贝！非菜单固定页的映射应通过 `admin/page-map.json` 声明，并确保它的代码位于某个被拷贝的 `pageRel` 目录内（`member` 和 `notice` 都是把附属组件、子页面放在主 `pageRel` 目录下一起打包拷贝的）。
 :::
 
 :::note 官方 `notice` 插件的目录结构参考
@@ -52,7 +52,7 @@ export function DemoPage() {
 
 ### 2.2 `page-map.tsx` 条目格式（影响打包识别）
 
-`dragzer/build` 仓库 `internal/pluginpkg/frontend.go` 用正则从宿主 `page-map.tsx` 反向提取插件拥有的条目（打包时写入 `page-map.json`；独立插件仓库通常直接维护 `frontend/page-map.json`）：
+`dragzer/build` 仓库 `internal/pluginpkg/admin.go` 用正则从宿主 `page-map.tsx` 反向提取插件拥有的条目（打包时写入 `page-map.json`；独立插件仓库通常直接维护 `admin/page-map.json`）：
 
 ```go
 '([^']+)'\s*:\s*named\(\(\)\s*=>\s*import\('@/pages/([^']+)'\),\s*'([^']+)'\)
@@ -83,7 +83,7 @@ export function DemoPage() {
 
 ### 3.1 打包时（`extractPageLocale`）
 
-`dzb pack` 从宿主 `frontend/admin/src/locales/zh.json` 和 `en.json` 中只提取：
+`dzb pack` 从宿主 `admin/src/locales/zh.json` 和 `en.json` 中只提取：
 
 ```json
 {
@@ -96,11 +96,11 @@ export function DemoPage() {
 }
 ```
 
-生成到交付包的 `frontend/locales/zh.json` 和 `frontend/locales/en.json`。如果宿主语言包 `pages` 下没有 `demo` 这个 key，提取出来的片段就是空的 `{"pages":{}}`。
+生成到交付包的 `admin/locales/zh.json` 和 `admin/locales/en.json`。如果宿主语言包 `pages` 下没有 `demo` 这个 key，提取出来的片段就是空的 `{"pages":{}}`。
 
 ### 3.2 组装时（`mergePageLocale`）
 
-`dzb assemble` 读取包里的 `frontend/locales/{en,zh}.json`（可选文件，不存在则跳过）：
+`dzb assemble` 读取包里的 `admin/locales/{en,zh}.json`（可选文件，不存在则跳过）：
 
 - 从中解析出 `pages.<pluginID>` 这一段 JSON 对象；
 - 合并进宿主 `src/locales/{en,zh}.json` 的 `"pages": { ... }` 对象内——**不整体格式化或重排宿主其它语言 key**（保留原有兄弟 key 的顺序，只替换或插入该插件的 block）；
@@ -143,7 +143,7 @@ export function createDemoItem(name: string) {
 
 ## 5. 壳层扩展入口：`plugin-ui.tsx` 的自动发现规则
 
-如果插件需要顶栏挂件、横幅或登录后 WebSocket 会话管理（见 [插件前端扩展机制](/frontend/plugin-ui)），在页面目录根下放一个名为 **`plugin-ui.tsx`** 的文件，并**默认导出**符合 `PluginUI` 接口的对象：
+如果插件需要顶栏挂件、横幅或登录后 WebSocket 会话管理（见 [插件前端扩展机制](/admin/plugin-ui)），在页面目录根下放一个名为 **`plugin-ui.tsx`** 的文件，并**默认导出**符合 `PluginUI` 接口的对象：
 
 ```tsx
 // 文件位置必须刚好是：<pageRel 对应宿主目录>/plugin-ui.tsx
@@ -177,7 +177,7 @@ export default demoPluginUI;
 
 | 你做的事 | 在宿主仓库内直接开发 | 在独立包/仓库开发后用 `dzb assemble` 合入 |
 | --- | --- | --- |
-| 页面文件放哪 | 直接写 `src/pages/<pageRel>/...` | 放包里的 `frontend/pages/<pageRel>/...`，组装自动拷贝到 `src/pages/<pageRel>/...` |
-| `page-map.tsx` | 手写一行 `named(...)` 并保证单引号格式，同时往 `page-map.test.tsx` 的 `backendComponents` 加 key | 组装按 `frontend/page-map.json`（优先）或 `manifest.Components` 自动调 `PatchPageMap` 插入 |
-| 词条 `pages.<id>` | 手写进宿主 `zh.json` / `en.json` | 写在包里的 `frontend/locales/zh.json` 和 `en.json` 的 `pages.<id>` 下，自动合并进宿主语言文件 |
+| 页面文件放哪 | 直接写 `src/pages/<pageRel>/...` | 放包里的 `admin/pages/<pageRel>/...`，组装自动拷贝到 `src/pages/<pageRel>/...` |
+| `page-map.tsx` | 手写一行 `named(...)` 并保证单引号格式，同时往 `page-map.test.tsx` 的 `backendComponents` 加 key | 组装按 `admin/page-map.json`（优先）或 `manifest.Components` 自动调 `PatchPageMap` 插入 |
+| 词条 `pages.<id>` | 手写进宿主 `zh.json` / `en.json` | 写在包里的 `admin/locales/zh.json` 和 `en.json` 的 `pages.<id>` 下，自动合并进宿主语言文件 |
 | `plugin-ui.tsx` | 手动在 `src/plugins/registry.tsx` 注册 import 和数组项 | 只要放在某个 `pageRel` 目录根下，组装自动调 `PatchPluginUI` 注册 |

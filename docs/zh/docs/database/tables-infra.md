@@ -139,5 +139,5 @@ PRIMARY KEY (kind, code)
 
 - **`member_user`（16 列，全局账号）**：`id, nickname, avatar_file_id, mobile, email, gender SMALLINT, birthday DATE, enabled, registered_at, last_login_at, remark` + 审计软删列（无 `tenant_id`）。
 - **`member_level`（16 列）**：`tenant_id, code VARCHAR(32), name, min_growth BIGINT, discount_rate NUMERIC(5,2), points_rate NUMERIC(5,2), benefits JSONB, is_default, enabled, remark` + 审计软删列。部分唯一索引保证每租户 `(tenant_id, code)` 不重复、`(tenant_id, min_growth)` 不重复，且每租户最多一个 `is_default = TRUE` 的有效等级。
-- **`member_tenant_member`（16 列）**：`tenant_id` 与 `member_user_id` 联合标识某租户下的会员，`level_id`、`growth BIGINT`、`points BIGINT`、`source`、`source_channel`、`enabled`、`joined_at`、`last_active_at`、`remark` + 审计软删列。注意 sqlc 生成 Go 结构体时 `points`/`growth` 等列被列级 override 为 `int64`（见 [数据访问层与 sqlc](/backend/store-sqlc)）。
+- **`member_tenant_member`（16 列）**：`tenant_id` 与 `member_user_id` 联合标识某租户下的会员，`level_id`、`growth BIGINT`、`points BIGINT`、`source`、`source_channel`、`enabled`、`joined_at`、`last_active_at`、`remark` + 审计软删列。注意 sqlc 生成 Go 结构体时 `points`/`growth` 等列被列级 override 为 `int64`（见 [数据访问层与 sqlc](/server/store-sqlc)）。
 - **`member_ledger`（13 列）**：`id, tenant_id, member_user_id, biz_type VARCHAR(24), biz_no VARCHAR(64), points_delta, growth_delta, points_after, growth_after, level_id_after, remark, operator_id, created_at`（无 `updated_at`/`deleted_at`，流水只增不改）。

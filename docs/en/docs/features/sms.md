@@ -4,7 +4,7 @@ The SMS module provides multi-gateway SMS channel configuration and SMS scenario
 
 - **Configuration Portal**: Platform Management → Configuration Management → "SMS Configuration" tab (`/platform/config?tab=sms`) and "SMS Template" tab (`?tab=sms-template`)
 - **Data sheet**: `sys_sms_config`, `sys_sms_template` and template content coverage table
-- **Underlying package**: `backend/internal/sms` (Provider adapter) and `backend/internal/smstemplate` (template directory)
+- **Underlying package**: `server/internal/sms` (Provider adapter) and `server/internal/smstemplate` (template directory)
 
 ## 1. SMS gateway configuration (`sys_sms_config`)
 

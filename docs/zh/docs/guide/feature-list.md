@@ -1,6 +1,6 @@
 # 功能清单与菜单地图
 
-本文列出 dragz 内置的全部功能模块、对应菜单编码（`sys_menu.code`）、前端路由与组件映射，方便你在「菜单管理」、角色授权和代码检索时对照。
+本文列出 **知序**内置的全部功能模块、对应菜单编码（`sys_menu.code`）、前端路由与组件映射，方便你在「菜单管理」、角色授权和代码检索时对照。
 
 ## 1. 功能模块矩阵
 
@@ -46,7 +46,7 @@
 
 ### 顶级与一级目录
 
-| 菜单 | 类型 | code | route_path | 归属 / 备注 |
+| 菜单 | 类型 | 菜单编码 | 路由路径 | 归属 / 备注 |
 | --- | --- | --- | --- | --- |
 | 工作台 | page | `dashboard` | `/analytics` | 顶级菜单 |
 | 租户中心 | directory | `settings` | `/settings` | 由「系统管理」重命名而来，面向租户管理员 |
@@ -55,7 +55,7 @@
 
 ### 页面菜单明细（最终默认归属）
 
-| 菜单名称 | code | route_path | 前端 component | 最终父级 / 备注 |
+| 菜单名称 | 菜单编码 | 路由路径 | 前端组件 | 最终父级 / 备注 |
 | --- | --- | --- | --- | --- |
 | 工作台 | `dashboard` | `/analytics` | `/dashboard/analytics/index` | 顶级 |
 | 用户管理 | `system_user` | `/platform/users` | `/system/user/index` | 平台管理（全局账号） |
@@ -88,7 +88,7 @@
 
 「配置管理」页面（`/system/config/index`）支持通过 `?tab=` 定位子标签。系统会建立以下 7 个子菜单节点（`type = 'page'`，**7 个节点的 `visible` 全部为 `FALSE`**，即不在侧边栏显示，专门用于承接对应标签页的按钮权限分组）：
 
-| 子菜单 | code | route_path |
+| 子菜单 | 菜单编码 | 路由路径 |
 | --- | --- | --- |
 | 网站配置 | `system_config_website` | `/platform/config?tab=website` |
 | 邮件配置 | `system_config_mail` | `/platform/config?tab=mail` |
@@ -104,7 +104,7 @@
 
 ### 插件声明的菜单
 
-| 插件 | code | 类型 | route_path | component | 父级 |
+| 插件 | 菜单编码 | 类型 | 路由路径 | 前端组件 | 父级 |
 | --- | --- | --- | --- | --- | --- |
 | notice | `system_notice` | page | `/settings/notices` | `/system/notice/index` | `settings` |
 | member | `member` | directory | `/settings/member` | 无 | `settings` |
@@ -125,6 +125,7 @@
 | `/auth/oauth-callback` | 社交登录回调结果确认页（处理中/成功/失败三态） | 公开 |
 | `/403`、`/404`、`/500` | 无权限、页面不存在、服务器错误页 | 公开 |
 | `/offline`、`/coming-soon` | 离线兜底页、敬请期待页 | 公开 |
+
 以下 4 个路径不在 `App.tsx` 静态声明中，而是由前端 `CachedViews.tsx` 的 `isFixedAppRoute` **绕开菜单树直接渲染固定组件**（引导 SQL 已删除对应的 `personal`/`profile`/`my_messages` 菜单行）：
 
 | 路径 | 固定映射组件 | 访问控制 |

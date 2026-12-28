@@ -3,7 +3,7 @@
 User management is oriented to the **platform-level global account** (`sys_user` table). `sys_user` itself **does not have a `tenant_id` column** - the same account can join multiple tenants through `sys_tenant_member`. Because of this, all user management interfaces carry `Platform: true` and can only be called by the platform super administrator (`is_super_admin`).
 
 - **Menu**: Platform Management → User Management (code: `system_user`, `route_path = /platform/users`, component `/system/user/index`)
-- **Backend source code**: `backend/internal/httpapi/user.go`, `routes.go`
+- **Backend source code**: `server/internal/httpapi/user.go`, `routes.go`
 
 :::tip Where is the personnel management within the tenant?
 If you only want to manage "members in the current tenant" (add roles, transfer departments, move out of the tenant), please use the "Tenant Center → Tenant Users" page (`/settings/members`, interface prefix `/api/tenant/members`), see [Members and invitations](/features/member-invite). Do not grant global user management to common tenant roles.

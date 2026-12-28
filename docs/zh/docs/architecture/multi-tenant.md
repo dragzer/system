@@ -1,6 +1,6 @@
 # 多租户与 SaaS 架构
 
-dragz 的多租户采用 **共享数据库 + 共享数据表 + `tenant_id` 行级隔离** 模式。与很多只在应用层拼接 `tenant_id` 的后台不同，dragz 把最后一道防线下沉到 **PostgreSQL 行级安全（Row Level Security, RLS）**。
+**知序**的多租户采用 **共享数据库 + 共享数据表 + `tenant_id` 行级隔离** 模式。与很多只在应用层拼接 `tenant_id` 的后台不同，**知序**把最后一道防线下沉到 **PostgreSQL 行级安全（Row Level Security, RLS）**。
 
 ![多租户 RLS 隔离](/diagrams/tenant-rls.svg)
 
@@ -153,11 +153,11 @@ CREATE POLICY tenant_isolation ON <table>
 
 ```bash
 # 在 Linux / WSL2 下执行：启动一次性 PG 容器 + 三角色 + 全量迁移，用普通应用角色跑隔离测试
-bash backend/scripts/verify-rls.sh
+bash server/scripts/verify-rls.sh
 # 或在 backend 目录执行 make verify-rls
 
 # 若手动对已有测试库跑集成测试，需显式设置 DSN（否则相关测试自动跳过）
-cd backend
+cd server
 DRAGZ_VERIFY_DSN='postgres://dragz_app:...?sslmode=disable' \
 DRAGZ_VERIFY_PLATFORM_DSN='postgres://dragz_platform:...?sslmode=disable' \
   go test ./internal/store -run 'TenantRLS'

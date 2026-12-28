@@ -1,15 +1,15 @@
 # 数据库迁移机制
 
-dragz 有**三套相互独立又按顺序衔接的迁移机制**，搞清它们的边界能避开 90% 的启动报错和「改 SQL 不生效」问题：
+**知序**有**三套相互独立又按顺序衔接的迁移机制**，搞清它们的边界能避开 90% 的启动报错和「改 SQL 不生效」问题：
 
-1. **PostgreSQL 首次空卷初始化**：`/docker-entrypoint-initdb.d/` 直接按文件名顺序执行 `backend/migrations/*.sql`，再执行 `999_roles.sql`（`deploy/db/postgres-init.sql`）。
-2. **核心迁移（Core Migrations）**：`admin-api` 启动时由 `PluginRepository.Bootstrap()` → `applyCoreMigrations()` 执行 `backend/migrations/*.sql`，用 `schema_migration` 表记账。
+1. **PostgreSQL 首次空卷初始化**：`/docker-entrypoint-initdb.d/` 直接按文件名顺序执行 `server/migrations/*.sql`，再执行 `999_roles.sql`（`deploy/db/postgres-init.sql`）。
+2. **核心迁移（Core Migrations）**：`admin-api` 启动时由 `PluginRepository.Bootstrap()` → `applyCoreMigrations()` 执行 `server/migrations/*.sql`，用 `schema_migration` 表记账。
 3. **启动引导语句（Bootstrap Statements）**：每次 `Bootstrap()` 在核心迁移后无事务台账地**幂等重放** `plugin.sql` 中约数百条 `-- name:` 命名 SQL，并做外键断言与序列校准。
 4. **插件迁移（Plugin Migrations）**：插件声明的 `[]plugin.Migration` 由 `platform/migrate.Engine` 按插件执行，用 `sys_plugin_migration` 记账，通常发生在插件启用或启动拉起插件时。
 
 ## 1. 启动时的完整执行顺序
 
-`Bootstrap()`（代码位于 `backend/internal/store/plugin.go` 与 `core_migrate.go`）的精确步骤：
+`Bootstrap()`（代码位于 `server/internal/store/plugin.go` 与 `core_migrate.go`）的精确步骤：
 
 1. 在上下文和单连接上开启 `app.rls_bypass`（引导要做跨租户结构修复）。
 2. 连接使用 **`MigrateDataSource`**（`ctx.SchemaDB`，即 `dragz_migrate` 角色；留空时回退 `DataSource`）。直接用 `dragz_app` 跑迁移会报 `SQLSTATE 42501`（`dragz_app` 在 public schema 上没有 CREATE 权限）。
@@ -24,7 +24,7 @@ dragz 有**三套相互独立又按顺序衔接的迁移机制**，搞清它们�
 
 ### 2.1 文件命名规则
 
-`backend/migrations/embed.go` 对文件名有**硬校验**：
+`server/migrations/embed.go` 对文件名有**硬校验**：
 
 - 必须匹配 **`NNN_snake_name.sql`**：三位数字前缀 + 下划线 + 仅含小写字母/数字/下划线的名称。
 - 三位数字前缀**全局唯一**，重复前缀（如两个 `002_...`）在 `migrations.List()` 直接报错。
@@ -72,7 +72,7 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 假设仓库当前最大编号是 `001`（`001_system_init.sql`）：
 
-1. 新建 `backend/migrations/002_add_something.sql`（编号取当前最大前缀 + 1，不能复用 `001`）。
+1. 新建 `server/migrations/002_add_something.sql`（编号取当前最大前缀 + 1，不能复用 `001`）。
 2. SQL 写成幂等形式，例如：
    ```sql
    BEGIN;
@@ -80,8 +80,8 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
    COMMIT;
    ```
 3. 不需要改 `migrations/embed.go`（`//go:embed *.sql` 自动打包）。
-4. 若改了表结构且希望 `sqlc` 类型同步，同步更新 `backend/schema/tables.sql` 后重新运行 sqlc 生成。
-5. 提交前在 `backend/` 下执行 `bash scripts/check-migrations.sh`（迁移命名与内容规范检查）和 `go test ./migrations/...`（对应 `backend/migrations/files_test.go`）。
+4. 若改了表结构且希望 `sqlc` 类型同步，同步更新 `server/schema/tables.sql` 后重新运行 sqlc 生成。
+5. 提交前在 `server/` 下执行 `bash scripts/check-migrations.sh`（迁移命名与内容规范检查）和 `go test ./migrations/...`（对应 `server/migrations/files_test.go`）。
 
 :::tip 表结构变更后还要不要写 `plugin.sql`？
 `plugin.sql` 是**每次启动都会执行的幂等引导层**，适合菜单改名/移动、补齐字典种子、修正序列、迁移旧权限表这类「与启动状态收敛相关」的逻辑；纯粹的表结构演进应放在编号迁移文件里。两者都可能做 `ADD COLUMN IF NOT EXISTS`，但要确保 `plugin.sql` 不会把新迁移刚改的值覆盖回旧值。

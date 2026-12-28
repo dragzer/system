@@ -1,6 +1,6 @@
 # Request processing chain and transaction model
 
-The middleware chain sequence of dragz is defined in `backend/internal/kernel/router.go`, and the implementation is injected in `Hooks()` of `backend/internal/httpapi/routes.go`. Understanding this sequence is the key to troubleshooting "Why 404 was returned due to insufficient permissions", "Why the audit log was not written" and "Why the unauthorized SQL cannot find the data".
+The middleware chain sequence of dragz is defined in `server/internal/kernel/router.go`, and the implementation is injected in `Hooks()` of `server/internal/httpapi/routes.go`. Understanding this sequence is the key to troubleshooting "Why 404 was returned due to insufficient permissions", "Why the audit log was not written" and "Why the unauthorized SQL cannot find the data".
 
 ![Request processing chain](/diagrams-en/request-chain.svg)
 

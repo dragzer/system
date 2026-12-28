@@ -4,7 +4,7 @@
 
 - **配置入口**：平台管理 → 配置管理 → 「邮件配置」标签页（`?tab=mail`）与「邮件模板」标签页（`?tab=mail-template`）
 - **邮件日志页面**：运维审计 → 邮件日志（code `system_mail_log`，`route_path = /operations/mail-logs`，组件 `/system/mail-log/index`）
-- **底层包**：`platform/mailer`、`backend/internal/mailtemplate`、`internal/httpapi/settings.go` 与 `mail_template.go`
+- **底层包**：`platform/mailer`、`server/internal/mailtemplate`、`internal/httpapi/settings.go` 与 `mail_template.go`
 
 ## 1. SMTP 账号配置（`sys_mail_config`）
 
@@ -19,7 +19,7 @@
 
 ### 接口清单
 
-| 操作 | 方法 | 路径 | 权限码（均含 `Platform`） | 备注 |
+| 操作 | 方法 | 路径 | 权限码（均含平台标记） | 备注 |
 | --- | --- | --- | --- | --- |
 | SMTP 列表 | GET | `/api/system/mail-configs` | `system:config:mail` | 挂在 `system_config_mail` 菜单下 |
 | 新增 SMTP | POST | `/api/system/mail-configs` | `system:config:mail:create` | |
@@ -35,7 +35,7 @@
 
 ### 2.1 四个内置模板编码
 
-| 模板编码常量 | Code 值 | 触发场景 |
+| 模板编码常量 | 编码值 | 触发场景 |
 | --- | --- | --- |
 | `CodeUserRegister` | `user_register_code` | 注册验证码邮件 |
 | `CodePasswordReset` | `password_reset_code` | 密码重置验证码邮件 |

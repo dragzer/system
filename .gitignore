@@ -10,9 +10,9 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
-backend/bin/
-backend/data/
-backend/logs/
+server/bin/
+server/data/
+server/logs/
 .gocache/
 
 # --- local scratch ---
@@ -28,8 +28,8 @@ data/uploads/
 
 # --- local dev runtime (host-run services) ---
 .runlogs/
-backend/.runlogs/
-backend/etc/*.local.yaml
+server/.runlogs/
+server/etc/*.local.yaml
 
 # --- secrets / env ---
 .env

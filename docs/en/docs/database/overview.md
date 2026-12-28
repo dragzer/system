@@ -2,8 +2,8 @@
 
 The database of dragz only supports **PostgreSQL** (local and K3s mirrors use `postgres:16-alpine`). The entire set of Schema consists of two parts:
 
-1. **Core Baseline Migration**: `backend/migrations/*.sql` (currently merged into `001_system_init.sql`), `Bootstrap()` when started by `admin-api` is executed in `schema_migration` ledger increments.
-2. **Bootstrap Statements**: The named SQL marked by `-- name:` in `backend/internal/store/sql/plugin.sql`. After being compiled into the binary, **every time idempotent replay is started**, it is responsible for building plugin/tenant/operator tables, completing menus, migrating historical permission tables, correcting sequence values, and checking foreign keys. The actual column additions and deletions are subject to the final execution results here.
+1. **Core Baseline Migration**: `server/migrations/*.sql` (currently merged into `001_system_init.sql`), `Bootstrap()` when started by `admin-api` is executed in `schema_migration` ledger increments.
+2. **Bootstrap Statements**: The named SQL marked by `-- name:` in `server/internal/store/sql/plugin.sql`. After being compiled into the binary, **every time idempotent replay is started**, it is responsible for building plugin/tenant/operator tables, completing menus, migrating historical permission tables, correcting sequence values, and checking foreign keys. The actual column additions and deletions are subject to the final execution results here.
 
 In addition, each non-built-in plugin declares its own migration file through `plugin.Migrator` and records it in `sys_plugin_migration`; the four tables of the `member` plugin come from its own `migrations/001_init.sql`.
 
@@ -21,7 +21,7 @@ In addition, each non-built-in plugin declares its own migration file through `p
 | Unique constraints and soft deletion | Soft deleted tables cannot use bare column unique constraints (otherwise the same code cannot be rebuilt after deletion), and partial unique indexes with `WHERE deleted_at IS NULL` should be used. | `(tenant_id, code)` partial unique index of `member_level` |
 
 :::caution `schema/tables.sql` is a sqlc snapshot, not the only fact at runtime
-`sqlc.yaml` in the warehouse root directory uses `backend/schema` as the schema directory for sqlc generation. It contains history columns such as `sys_menu.scope`, while `NewPluginRepositoryAlterSysMenu14` running `Bootstrap()` executes `ALTER TABLE sys_menu DROP COLUMN IF EXISTS scope`. So **real column structure at runtime = `001_system_init.sql` + `plugin.sql` final execution result + plugin migration enabled**.
+`sqlc.yaml` in the warehouse root directory uses `server/schema` as the schema directory for sqlc generation. It contains history columns such as `sys_menu.scope`, while `NewPluginRepositoryAlterSysMenu14` running `Bootstrap()` executes `ALTER TABLE sys_menu DROP COLUMN IF EXISTS scope`. So **real column structure at runtime = `001_system_init.sql` + `plugin.sql` final execution result + plugin migration enabled**.
 :::
 
 ## 2. Multi-tenancy and row-level security (RLS) specifications

@@ -1,7 +1,7 @@
 # Local development infrastructure only — postgres + redis, no business images.
 # Run API and worker on the host:
 #   bash deploy/dev/infra.sh
-#   bash deploy/dev/backend.sh
+#   bash deploy/dev/server.sh
 name: dragz
 
 services:

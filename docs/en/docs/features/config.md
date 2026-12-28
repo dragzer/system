@@ -2,7 +2,7 @@
 
 The configuration of dragz is divided into four layers. Understanding the relationship between these four layers is important for operation and maintenance and secondary development:
 
-1. **Process static configuration (YAML file)**: `backend/etc/admin-api.yaml` and `jobs-runner.yaml` support environment variable overrides through `conf.UseEnv()`. Control launch-level parameters such as listening ports, database DSNs, JWT keys, Asynq time zones (see [Complete solution to configuration files](/guide/env-config)).
+1. **Process static configuration (YAML file)**: `server/etc/admin-api.yaml` and `jobs-runner.yaml` support environment variable overrides through `conf.UseEnv()`. Control launch-level parameters such as listening ports, database DSNs, JWT keys, Asynq time zones (see [Complete solution to configuration files](/guide/env-config)).
 2. **Global parameter configuration (`sys_config`)**: The business parameters in the database are maintained by Super Management in "Configuration Management", and some keys are allowed to be overwritten by tenants.
 3. **Tenant parameter override (`sys_tenant_config`)**: The tenant administrator sets the value of this tenant for the `tenant_overridable = true` key in "Tenant Settings". Delete the override to restore the global value.
 4. **Integrated configuration entity table**: Email SMTP (`sys_mail_config`), storage (`sys_storage_config`), SMS (`sys_sms_config`), and social login (`sys_social_provider`) each have independent tables and dedicated CRUD interfaces, and do not use the common `sys_config` key value.

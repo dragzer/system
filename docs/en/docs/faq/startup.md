@@ -14,7 +14,7 @@ permission "system:oauth-audit:query" of built-in plugin "system" has no owning 
 
 ### Root cause (source code verification)
 
-- `backend/internal/httpapi/routes.go` declares route `GET /api/system/logs/oauth` with `Permission: "system:oauth-audit:query"`, `MenuCode: "system_oauth_audit"`, `MenuName: "Query binding log"`.
+- `server/internal/httpapi/routes.go` declares route `GET /api/system/logs/oauth` with `Permission: "system:oauth-audit:query"`, `MenuCode: "system_oauth_audit"`, `MenuName: "Query binding log"`.
 - The front-end `page-map.tsx` has also registered the corresponding component: `'/system/log/oauth'` → `OAuthAuditPage` (`src/pages/system/oauth-audit`).
 - But neither `001_system_init.sql` nor `plugin.sql` has `code = 'system_oauth_audit'`'s menu row inserted. When the permission synchronizer (`menuperm.Build`) parses `MenuCode`, it cannot find the corresponding item of `MenuCodeIndex` and classifies it into `unresolved`; `syncPermissionMenus` of `plugincenter` adopts a fail-closed policy for unresolved permissions of **built-in plugins** and directly returns an error and refuses to start.
 - Databases that have repaired this menu seed, or have manually added this menu line later will not be affected; it will not be affected until the first startup after a new environment or rebuilding the volume.
@@ -47,7 +47,7 @@ Restart `admin-api` after execution to pass the permission ownership check:
 
 ### root cause
 
-The `schema_migration` ledger records the **SHA-256** checksum (`core_migrate.go`) of each core SQL file application. If you modify `backend/migrations/NNN_*.sql` that has already been executed (for example, merge subsequent patches into `001_system_init.sql`), the current file hash is inconsistent with the ledger at startup, and the kernel refuses to continue startup to prevent historical data drift.
+The `schema_migration` ledger records the **SHA-256** checksum (`core_migrate.go`) of each core SQL file application. If you modify `server/migrations/NNN_*.sql` that has already been executed (for example, merge subsequent patches into `001_system_init.sql`), the current file hash is inconsistent with the ledger at startup, and the kernel refuses to continue startup to prevent historical data drift.
 
 ### solve
 
@@ -130,7 +130,7 @@ Common reasons in order:
 1. `postgres` health check failed → `admin-api` has no available database at all; first confirm that `bash deploy/dev/infra.sh` has pulled up postgres (`docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml ps`).
 2. The brand new library triggers the `system_oauth_audit` unattributed error in item 1 of this article.
 3. The `001_system_init` checksum on the old volume was altered (item 2).
-4. `jobs-runner` or API `DATABASE` is connected to the host `127.0.0.1`: `127.0.0.1` in the container is the container itself, and the container configuration must use the service name `postgres` (refer to `backend/etc/admin-api.docker.yaml`).
+4. `jobs-runner` or API `DATABASE` is connected to the host `127.0.0.1`: `127.0.0.1` in the container is the container itself, and the container configuration must use the service name `postgres` (refer to `server/etc/admin-api.docker.yaml`).
 
 ## 8. The page can be opened but the interface is 404/502, or the Vite proxy cannot be connected.
 

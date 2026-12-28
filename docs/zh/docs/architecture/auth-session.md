@@ -1,6 +1,6 @@
 # 认证与会话安全
 
-dragz 的登录态由 **JWT Access Token（放在前端内存 + Authorization 头）** 和 **HttpOnly Refresh Token Cookie（数据库存哈希账本）** 组成。它兼顾了无状态 JWT 的轻量校验和「随时踢下线、改密即失效」的服务端可控性。
+**知序**的登录态由 **JWT Access Token（放在前端内存 + Authorization 头）** 和 **HttpOnly Refresh Token Cookie（数据库存哈希账本）** 组成。它兼顾了无状态 JWT 的轻量校验和「随时踢下线、改密即失效」的服务端可控性。
 
 ## 1. 登录流程总览
 

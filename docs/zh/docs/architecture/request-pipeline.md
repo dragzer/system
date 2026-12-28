@@ -1,6 +1,6 @@
 # 请求处理链与事务模型
 
-dragz 的中间件链顺序定义在 `backend/internal/kernel/router.go`，实现注入在 `backend/internal/httpapi/routes.go` 的 `Hooks()` 中。理解这个顺序，是排查「为什么权限不足返回了 404」「为什么审计日志没写」「为什么越权 SQL 查不到数据」的关键。
+**知序**的中间件链顺序定义在 `server/internal/kernel/router.go`，实现注入在 `server/internal/httpapi/routes.go` 的 `Hooks()` 中。理解这个顺序，是排查「为什么权限不足返回了 404」「为什么审计日志没写」「为什么越权 SQL 查不到数据」的关键。
 
 ![请求处理链](/diagrams/request-chain.svg)
 
@@ -113,7 +113,7 @@ return requirePasswordChanged(next) // 最外层，最先执行
 
 ### AuditFinalizer 与 TxOutcome
 
-传统做法在 Handler 返回时直接写一条「操作成功」审计日志，但如果此时业务事务最终 `Rollback` 失败（或 500 回滚），审计日志就成了假成功。dragz 的做法是：
+传统做法在 Handler 返回时直接写一条「操作成功」审计日志，但如果此时业务事务最终 `Rollback` 失败（或 500 回滚），审计日志就成了假成功。**知序**的做法是：
 
 - 业务 `Tenant` 事务在 Commit 成功后把 `outcome.Committed` 设为 `true`；
 - `defer finalizer.Run()` 在 `Tenant` 中间件函数返回的最后阶段执行审计写入（因为 `Tenant` 包装了 `Audit` 和 `Handler` 之外，注意 `Audit` 位于 `Tenant` 内层），它能读到最终的 `TxOutcome` 与真实 HTTP 状态码；

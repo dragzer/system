@@ -11,8 +11,8 @@ LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEV_DIR="$(cd "$LIB_DIR/.." && pwd)"
 DEPLOY_DIR="$(cd "$DEV_DIR/.." && pwd)"
 ROOT_DIR="$(cd "$DEPLOY_DIR/.." && pwd)"
-BACKEND_DIR="$ROOT_DIR/backend"
-WEB_DIR="$ROOT_DIR/frontend/admin"
+SERVER_DIR="$ROOT_DIR/server"
+WEB_DIR="$ROOT_DIR/admin"
 
 # ---------------------------------------------------------------------------
 # output

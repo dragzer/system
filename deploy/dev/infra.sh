@@ -31,8 +31,8 @@ done
 
 echo
 log "infrastructure is up — run the services on the host:"
-note "cd backend && go run ./cmd/admin-api -f etc/admin-api.local.yaml"
-note "cd backend && go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml"
+note "cd server && go run ./cmd/admin-api -f etc/admin-api.local.yaml"
+note "cd server && go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml"
 echo
 # The API connects as dragz_app (no BYPASSRLS) so row-level security is
 # enforced; dragz_admin is the initdb superuser and is only used to

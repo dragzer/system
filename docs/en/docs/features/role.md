@@ -3,7 +3,7 @@
 Role management is responsible for allocating permissions within the tenant: checking menus and buttons for roles, and setting data permission ranges (DataScope). Role and permission data is stored under the tenant dimension (`sys_role` with `tenant_id` and RLS enabled).
 
 - **Menu**: Tenant Center → Role Management (code: `system_role`, `route_path = /settings/roles`, component `/system/role/index`)
-- **Backend source code**: `backend/internal/httpapi/rbac.go`, `internal/store/rbac.go`, `internal/menuperm`
+- **Backend source code**: `server/internal/httpapi/rbac.go`, `internal/store/rbac.go`, `internal/menuperm`
 
 ## 1. Core Rules
 
@@ -76,4 +76,4 @@ Shared drop-down interface description: `/api/system/options/departments`, `posi
 ## 5. Related reading
 
 - Permissions model, Casbin quads, and cache convergence details: [RBAC and data permissions](/architecture/rbac-datascope)
-- Frontend button visibility and `hasAccessByCodes`: [Front-end permissions and internationalization](/frontend/permission-i18n)
+- Frontend button visibility and `hasAccessByCodes`: [Front-end permissions and internationalization](/admin/permission-i18n)

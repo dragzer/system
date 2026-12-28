@@ -2,11 +2,11 @@
 
 本章使用官方脚手架工具 `dzb new-plugin` 生成一个名为 `demo`（演示插件，ID 长度 4 位符合正则）的**独立插件仓库**骨架，带一张租户隔离表和前端页面；再通过 `dzb assemble` 装配进 staging 树并验证接口与菜单。
 
-> 本文后续的 `backend/plugins/demo/...` 等路径，均指 `dzb assemble` 之后的 **staging 树**（插件仓库内的对应源码在 `backend/` 与 `frontend/` 下）。
+> 本文后续的 `server/plugins/demo/...` 等路径，均指 `dzb assemble` 之后的 **staging 树**（插件仓库内的对应源码在 `server/` 与 `admin/` 下）。
 
 ## 1. 用 `dzb new-plugin` 生成骨架
 
-`dzb new-plugin` 会一次性生成独立插件仓库目录（`manifest.json`、`backend/plugin.go`、可选迁移文件、可选前端页面与语言片段）。它不再把插件写进核心仓库的 `plugins/all/all.go`，而是由 `dzb assemble` 在装配阶段插入。
+`dzb new-plugin` 会一次性生成独立插件仓库目录（`manifest.json`、`server/plugin.go`、可选迁移文件、可选前端页面与语言片段）。它不再把插件写进核心仓库的 `plugins/all/all.go`，而是由 `dzb assemble` 在装配阶段插入。
 
 ### 参数说明
 
@@ -27,7 +27,7 @@
 dzb new-plugin -id demo -dir ./demo -name "演示插件" -with-frontend -with-migration
 ```
 
-执行成功后会生成插件仓库目录并打印下一步提示（创建 manifest、`backend/plugin.go`、前端页面与迁移）。
+执行成功后会生成插件仓库目录并打印下一步提示（创建 manifest、`server/plugin.go`、前端页面与迁移）。
 
 ### 装配进 staging 并运行
 
@@ -35,11 +35,11 @@ dzb new-plugin -id demo -dir ./demo -name "演示插件" -with-frontend -with-mi
 # 1. 把核心 system 仓库导出成干净 staging 树
 dzb staging -system ../system -workspace ../staging -force
 
-# 2. 把插件源码装配进 staging（拷入 backend/plugins/demo、前端页面，并打补丁）
+# 2. 把插件源码装配进 staging（拷入 server/plugins/demo、前端页面，并打补丁）
 dzb assemble -workspace ../staging -dir ./demo
 
-# 3. 在 staging 中构建并运行后端（见 deploy/dev/backend.sh 或 go run ./cmd/admin-api）
-cd ../staging/backend && go build ./... && go test ./plugins/all/...
+# 3. 在 staging 中构建并运行后端（见 deploy/dev/server.sh 或 go run ./cmd/admin-api）
+cd ../staging/server && go build ./... && go test ./plugins/all/...
 ```
 
 :::warning 不传 `-with-frontend` 的注意事项
@@ -54,11 +54,11 @@ cd ../staging/backend && go build ./... && go test ./plugins/all/...
 ```text
 demo/
 ├── manifest.json          # 独立分发元数据（id: demo, version: 0.1.0, engineRange: ">=1.0.0 <2.0.0", ...）
-├── backend/
+├── server/
 │   ├── plugin.go          # Plugin 实现 Meta/Routes/Migrations，含 pingHandler
 │   └── migrations/
 │       └── 001_init.sql   # demo_item 表：id, tenant_id, name, created_at + RLS + 触发器
-└── frontend/
+└── admin/
     ├── pages/demo/
     │   └── index.tsx      # 占位页面（具名导出，以生成文件为准）
     ├── page-map.json      # '/demo/index' 映射条目
@@ -67,9 +67,9 @@ demo/
 
 `dzb assemble` 写入 staging 时自动修改的文件：
 
-- `backend/plugins/all/all.go`：在 `import` 块加入 `"dragz-admin/backend/plugins/demo"`，在切片里 `// scaffold:insert` 前插入 `demo.Plugin{},`。
-- `frontend/admin/src/router/page-map.tsx` 及 `page-map.test.tsx`：加入 `'/demo/index'` 的懒加载映射与测试清单项（由 `PatchPageMap` 写入）。
-- `frontend/admin/src/locales/zh.json` 与 `en.json`：合并 `pages.demo` 词条。
+- `server/plugins/all/all.go`：在 `import` 块加入 `"dragz-admin/server/plugins/demo"`，在切片里 `// scaffold:insert` 前插入 `demo.Plugin{},`。
+- `admin/src/router/page-map.tsx` 及 `page-map.test.tsx`：加入 `'/demo/index'` 的懒加载映射与测试清单项（由 `PatchPageMap` 写入）。
+- `admin/src/locales/zh.json` 与 `en.json`：合并 `pages.demo` 词条。
 
 `all.go` 中的 **`// scaffold:insert`（两个制表符缩进 `\t\t// scaffold:insert`）** 是自动注册锚点，**不要删**。手改 `all.go` 后跑 `gofmt -w plugins/all/all.go` 保证格式规整（`PatchAllGo` 依赖 `import (\n ... \n)` 块结构匹配）。
 
@@ -128,17 +128,17 @@ CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON demo_item
   FOR EACH ROW EXECUTE FUNCTION app_fill_tenant_id();
 ```
 
-同时记得给业务表加软删除 `deleted_at`、审计列和唯一索引（脚手架的初始 SQL 是最小可运行版，不含 `deleted_at` 和 `updated_at`——业务正式开发建议参照 [手写 CRUD 实战](/backend/crud-tutorial) 补全）。
+同时记得给业务表加软删除 `deleted_at`、审计列和唯一索引（脚手架的初始 SQL 是最小可运行版，不含 `deleted_at` 和 `updated_at`——业务正式开发建议参照 [手写 CRUD 实战](/server/crud-tutorial) 补全）。
 
 ## 4. 编译、启动并启用插件
 
 ### 第一步：编译验证
 
 ```bash
-cd backend
+cd server
 gofmt -w plugins/demo plugin/all 2>/dev/null || gofmt -w ./plugins/demo ./plugins/all
 go build ./...
-cd ../frontend/admin && pnpm typecheck
+cd ../admin && pnpm typecheck
 ```
 
 ### 第二步：启动后端与前端
@@ -161,7 +161,7 @@ cd ../frontend/admin && pnpm typecheck
 要让插件真正能存数据，建议按以下结构组织代码（参照官方 `member` 插件的文件分工）：
 
 ```text
-backend/plugins/demo/
+server/plugins/demo/
 ├── plugin.go        # 只放 Meta、Routes、Migrations、Start 声明（路由表清单）
 ├── handlers.go      # 所有 http.HandlerFunc：参数解析、校验、调 service/repo、httpx.OK/Fail
 ├── service.go       # 业务规则、领域校验、事件发布
@@ -216,7 +216,7 @@ func listItemsHandler(ctx *app.Context) http.HandlerFunc {
 - **路由/权限改完立即重启生效**：改 `Routes()` 或 `Meta` 后需要重启 `admin-api`（内存中的路由树是启动时 `kernel.Build` 构建的，不支持运行期增删路由路径，只支持启用开关 Gate）。重启时 `RunStartup` 会自动同步菜单和权限按钮。
 - **金样测试别忘了更新**：内置核心 `routes.golden` 只针对核心路由；但 `plugins/all` 的组件映射测试、前端 `page-map.test.tsx`、以及你改的权限按钮归属测试需要跑绿：
   ```bash
-  cd backend && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
-  cd ../frontend/admin && pnpm test
+  cd server && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
+  cd ../admin && pnpm test
   ```
-- **想把插件交付到另一个 dragz 工程**：直接执行 `dzb pack -plugin-dir ./demo -o ../dist/demo.zip` 即可生成标准交付包，流程详见 [独立打包与交付](/plugin/package)。
+- **想把插件交付到另一个知序工程**：直接执行 `dzb pack -plugin-dir ./demo -o ../dist/demo.zip` 即可生成标准交付包，流程详见 [独立打包与交付](/plugin/package)。

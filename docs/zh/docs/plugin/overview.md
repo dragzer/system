@@ -1,6 +1,6 @@
 # 插件体系总览
 
-dragz 采用 **编译期注册 + 运行期启停** 的插件模型。它借鉴了传统单体应用插件的模块边界和 SaaS 插件中心的生命周期管理，但刻意避开了运行时动态加载 `.so` 或远程脚本带来的安全与性能不确定性。
+**知序**采用 **编译期注册 + 运行期启停** 的插件模型。它借鉴了传统单体应用插件的模块边界和 SaaS 插件中心的生命周期管理，但刻意避开了运行时动态加载 `.so` 或远程脚本带来的安全与性能不确定性。
 
 ![插件生命周期](/diagrams/plugin-lifecycle.svg)
 
@@ -8,7 +8,7 @@ dragz 采用 **编译期注册 + 运行期启停** 的插件模型。它借鉴�
 
 一句话概括这套插件模型：
 
-> 插件以交付包（zip 或 GitHub 仓库）分发源码；在**构建期**通过 `dzb assemble` 合入宿主的 `backend/plugins/<id>` 与前端页面目录，然后编译出**同一个 Go 二进制**和**同一个前端 SPA 包**。运行时的启用/停用由 `platform/plugincenter` 管理，**不存在运行时热加载二进制**。
+> 插件以交付包（zip 或 GitHub 仓库）分发源码；在**构建期**通过 `dzb assemble` 合入宿主的 `server/plugins/<id>` 与前端页面目录，然后编译出**同一个 Go 二进制**和**同一个前端 SPA 包**。运行时的启用/停用由 `platform/plugincenter` 管理，**不存在运行时热加载二进制**。
 
 为什么选这个模型？
 
@@ -18,12 +18,12 @@ dragz 采用 **编译期注册 + 运行期启停** 的插件模型。它借鉴�
 
 ## 2. 与「独立包交付」两个维度的关系
 
-开发 dragz 插件时有两种来源，最终运行形态完全一致：
+开发 **知序**插件时有两种来源，最终运行形态完全一致：
 
 | 维度 | 核心内置插件（`system`） | 官方业务 / 第三方插件（如 `member`、`notice`） |
 | --- | --- | --- |
-| 源码位置 | 直接位于本仓库 `backend/plugins/system/` | 独立仓库（`dragzer/member`、`dragzer/notice` 等）或独立 zip 包，含 `manifest.json` + `backend/` + `frontend/` |
-| 进入主工程方式 | 直接在核心仓库开发，注册在 `backend/plugins/all/all.go` | 构建前在 staging 树执行 `dzb assemble -workspace <staging> -repo ...` 或 `-dir ...` / `-zip ...`，CLI 拷入 `backend/plugins/<id>`、前端页面并自动打补丁 |
+| 源码位置 | 直接位于本仓库 `server/plugins/system/` | 独立仓库（`dragzer/member`、`dragzer/notice` 等）或独立 zip 包，含 `manifest.json` + `server/` + `admin/` |
+| 进入主工程方式 | 直接在核心仓库开发，注册在 `server/plugins/all/all.go` | 构建前在 staging 树执行 `dzb assemble -workspace <staging> -repo ...` 或 `-dir ...` / `-zip ...`，CLI 拷入 `server/plugins/<id>`、前端页面并自动打补丁 |
 | `manifest.json` | 核心不需要 | 交付契约（校验版本、engineRange、依赖、组件列表），合入后同样体现在 `plugin.go` 的 `Meta()` 中；运行期不读 `manifest.json` 决定能否启动 |
 | 运行时启停与卸载 | 走 `sys_plugin` 表与 `plugincenter` 生命周期逻辑 | 完全一样 |
 
@@ -73,7 +73,7 @@ type Runner interface {
   - 首字符必须是小写字母 `a-z`；后续只能是**小写字母或数字**；
   - **总长度 3–16 位**；
   - **不能含下划线、连字符或大写字母**！例如 `crm`（3 位合法）、`crm2`（合法）、`my_shop`（含下划线，**非法**）、`crm-x`（含连字符，**非法**）、`ab`（长度 2，**非法**）。
-- **ID 的多重身份**：插件 ID 同时是目录名（`backend/plugins/<id>`）、数据库表建议前缀（如 `<id>_...`）、租户设置键命名空间前缀（`<id>.xxx`）和权限按钮归属插件标识（`sys_menu.plugin_id`）。
+- **ID 的多重身份**：插件 ID 同时是目录名（`server/plugins/<id>`）、数据库表建议前缀（如 `<id>_...`）、租户设置键命名空间前缀（`<id>.xxx`）和权限按钮归属插件标识（`sys_menu.plugin_id`）。
 - **菜单归属**：`Meta.Menus` 声明菜单，`ParentCode` 指向已有菜单 code（核心或插件菜单均可），`plugin_id` 由平台自动设为插件 ID。停用插件时平台用 SQL 裁剪其菜单，启用时恢复；具体同步规则见 [插件契约参考](/plugin/contract)。
 
 ## 5. 插件与核心的边界（Imports 纪律）
@@ -84,18 +84,18 @@ type Runner interface {
 - 除 `plugins/system`（P0 过渡期特例）外，插件不能 import `internal/httpapi`；
 - `platform` 和 `kernel` 不能 import `plugins/*`。
 
-插件标准可依赖的包（核心仓库 `backend/contracts/engine.json` 的 `allowedImportPrefixes` 列出白名单前缀，`dragzer/build` 的 `schemas/engine.json` 与之同步）：
+插件标准可依赖的包（核心仓库 `server/contracts/engine.json` 的 `allowedImportPrefixes` 列出白名单前缀，`dragzer/build` 的 `schemas/engine.json` 与之同步）：
 
-- `dragz-admin/backend/internal/plugin`（契约结构体与接口）
-- `dragz-admin/backend/internal/app`（`app.Context` 共享上下文）
-- `dragz-admin/backend/platform/eventbus`（跨插件事件总线）
-- `dragz-admin/backend/platform/httpx`、`internal/store`、`internal/jobs`、`internal/pluginstate`、`internal/auditlog`、`internal/pkg/{ctxkey,errors}`、`backend/migrations` 等宿主公开包
+- `dragz-admin/server/internal/plugin`（契约结构体与接口）
+- `dragz-admin/server/internal/app`（`app.Context` 共享上下文）
+- `dragz-admin/server/platform/eventbus`（跨插件事件总线）
+- `dragz-admin/server/platform/httpx`、`internal/store`、`internal/jobs`、`internal/pluginstate`、`internal/auditlog`、`internal/pkg/{ctxkey,errors}`、`server/migrations` 等宿主公开包
 
 此外，插件实际开发还**普遍使用**平台公开能力与内部基础包（因为它们不属于 `plugins/*` 互相引用）：
 
-- `dragz-admin/backend/platform/httpx`（`httpx.OK`、`httpx.Fail`、`httpx.Decode` 等统一响应封装——**必须用它，不要自己往 ResponseWriter 写非标准 JSON**）
-- `dragz-admin/backend/internal/store`（`DBTX`、共享 Repository 方法、`*store.DB` 等）
-- `dragz-admin/backend/internal/pkg/ctxkey`、`errors`、`i18n`（上下文取值、错误映射、延迟本地化消息）
+- `dragz-admin/server/platform/httpx`（`httpx.OK`、`httpx.Fail`、`httpx.Decode` 等统一响应封装——**必须用它，不要自己往 ResponseWriter 写非标准 JSON**）
+- `dragz-admin/server/internal/store`（`DBTX`、共享 Repository 方法、`*store.DB` 等）
+- `dragz-admin/server/internal/pkg/ctxkey`、`errors`、`i18n`（上下文取值、错误映射、延迟本地化消息）
 - 标准库与 `go.mod` 中已有的第三方库（额外第三方依赖需在 `manifest.json` 的 `goRequires` 中声明，见 [独立打包与交付](/plugin/package)）
 
 `AllowedImportPrefixes` 注释也明确说明它是「文档 + 组装期指导清单」，硬隔离靠 `check-imports.sh` 与插件间互不 import 的审查保证。
@@ -104,11 +104,11 @@ type Runner interface {
 
 | 插件 | 目录 | 特别属性 | 声明的能力 | 学习了哪个范本 |
 | --- | --- | --- | --- | --- |
-| `system` | `backend/plugins/system` | `Builtin: true`（不可停用、不可卸载） | `Routes()` 直接返回 `httpapi.Routes()`（核心全部路由） | 了解核心如何被纳入插件框架统一管理 |
-| `notice` | `dragzer/notice` 仓库（装配后落在 `backend/plugins/notice`） | `DependsOn: ["system"]`、`Order: 100`、`Jobber`（`notice.publish_due`） | 公告/收件箱路由、`Meta.Menus`（认领 `system_notice`）、`TenantSettings`（撤销时限）、`Migrations`（认领菜单 SQL）、`Runner.Start`（认领菜单 + 30s 公告循环） | 「如何把核心功能剥离成可插拔插件」的官方示范 |
-| `member` | `dragzer/member` 仓库（装配后落在 `backend/plugins/member`） | `DependsOn: ["system"]`、`NoUninstall: true`、`Order: 200`、4 个真实业务表 | 会员/等级/平台会员路由（含 `Platform: true` 平台接口）、4 个菜单、2 个租户设置、3 个审计模块 + `adjust` 审计动作、`Migrations`（4 张表 + 索引）、`Runner.Start`（订阅订单事件） | 「包含自有表、平台端+租户端双层模型、跨插件事件联动」的完整示范 |
+| `system` | `server/plugins/system` | `Builtin: true`（不可停用、不可卸载） | `Routes()` 直接返回 `httpapi.Routes()`（核心全部路由） | 了解核心如何被纳入插件框架统一管理 |
+| `notice` | `dragzer/notice` 仓库（装配后落在 `server/plugins/notice`） | `DependsOn: ["system"]`、`Order: 100`、`Jobber`（`notice.publish_due`） | 公告/收件箱路由、`Meta.Menus`（认领 `system_notice`）、`TenantSettings`（撤销时限）、`Migrations`（认领菜单 SQL）、`Runner.Start`（认领菜单 + 30s 公告循环） | 「如何把核心功能剥离成可插拔插件」的官方示范 |
+| `member` | `dragzer/member` 仓库（装配后落在 `server/plugins/member`） | `DependsOn: ["system"]`、`NoUninstall: true`、`Order: 200`、4 个真实业务表 | 会员/等级/平台会员路由（含 `Platform: true` 平台接口）、4 个菜单、2 个租户设置、3 个审计模块 + `adjust` 审计动作、`Migrations`（4 张表 + 索引）、`Runner.Start`（订阅订单事件） | 「包含自有表、平台端+租户端双层模型、跨插件事件联动」的完整示范 |
 
-官方业务插件已迁出本仓库：推荐动手前先把 `dragzer/member` 与 `dragzer/notice` 仓库的 `backend/plugin.go`（装配后位于 staging 的 `backend/plugins/<id>/plugin.go`）通读一遍。
+官方业务插件已迁出本仓库：推荐动手前先把 `dragzer/member` 与 `dragzer/notice` 仓库的 `server/plugin.go`（装配后位于 staging 的 `server/plugins/<id>/plugin.go`）通读一遍。
 
 ## 7. 下一步
 

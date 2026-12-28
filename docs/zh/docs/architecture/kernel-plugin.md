@@ -6,7 +6,7 @@
 
 ## 1. 注册与编译期开关
 
-所有插件集中注册在 `backend/plugins/all/all.go`：
+所有插件集中注册在 `server/plugins/all/all.go`：
 
 ```go
 func All() []plugin.Plugin {

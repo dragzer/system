@@ -1,14 +1,14 @@
 # 二次开发问题
 
-本篇面向基于 dragz 做业务定制与插件扩展的开发者，覆盖代码生成、sqlc、路由权限同步、OpenAPI 漂移、前端组件映射与 CI 门禁常见报错。
+本篇面向基于 **知序**做业务定制与插件扩展的开发者，覆盖代码生成、sqlc、路由权限同步、OpenAPI 漂移、前端组件映射与 CI 门禁常见报错。
 
 ## 1. `gen-module` 代码生成器相关问题
 
-生成命令（在仓库根目录或 `backend/` 视 `-root` 而定，`-root` 默认 `.` 指向 `backend/` 目录结构）：
+生成命令（在仓库根目录或 `server/` 视 `-root` 而定，`-root` 默认 `.` 指向 `server/` 目录结构）：
 
 ```bash
-go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./backend -dry-run   # 先预览
-go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./backend
+go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./server -dry-run   # 先预览
+go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./server
 ```
 
 ### 常见报错与原因
@@ -38,14 +38,14 @@ go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./backend
 4. 前端写页面并在 `src/router/page-map.tsx` 添加 `'/你的/component': named(() => import('@/pages/...'), 'ExportName'),` 映射。
 5. 执行 `go run ./cmd/gen-api` 重新生成 `api/openapi/openapi.json`。
 
-详细全流程示范见 [手写 CRUD 实战](/backend/crud-tutorial) 与 [代码生成器 gen-module](/backend/codegen)。
+详细全流程示范见 [手写 CRUD 实战](/server/crud-tutorial) 与 [代码生成器 gen-module](/server/codegen)。
 
 ## 2. sqlc 与数据访问层问题
 
 ### 改了 SQL 或表结构，`sqlc` 生成的类型和数据库对不上
 
-- `sqlc.yaml`（仓库根目录）配置：`schema: schema`（相对 `backend/` 为 `backend/schema`）、`queries: "queries/*.sql"`、`out: internal/store/sqlc`（包名 `sqlcstore`）。
-- `backend/schema/tables.sql` 是 sqlc 的 schema 快照，**它不一定与运行时 `plugin.sql` 的最终结果同步**（比如 `sys_menu.scope` 在运行期已被 `plugin.sql` DROP，但快照里还在）。改表后务必同步更新 `schema/tables.sql` 再重跑 `sqlc generate`。
+- `sqlc.yaml`（仓库根目录）配置：`schema: schema`（相对 `server/` 为 `server/schema`）、`queries: "queries/*.sql"`、`out: internal/store/sqlc`（包名 `sqlcstore`）。
+- `server/schema/tables.sql` 是 sqlc 的 schema 快照，**它不一定与运行时 `plugin.sql` 的最终结果同步**（比如 `sys_menu.scope` 在运行期已被 `plugin.sql` DROP，但快照里还在）。改表后务必同步更新 `schema/tables.sql` 再重跑 `sqlc generate`。
 - **列类型 override 陷阱**：sqlc 默认把 `int8`（`BIGINT`）映射成 `uint64`、可空 `int8` 映射成 `sql.NullInt64`、`numeric` 映射成 `string`。但 `sqlc.yaml` 对 `member` 表的积分/成长值列（`points`、`growth`、`min_growth`、`*_delta`、`points_after`、`growth_after`）单独 override 成了 **`int64`**，对 `sys_notice_read.read_at` override 成了 `sql.NullTime`。写查询前先查 `sqlc.yaml` 的 `overrides`，不要想当然以为所有 `BIGINT` 都是 `uint64`。
 
 ### 事务里执行 sqlc 查询却写不进去 / 报 RLS 或部分提交
@@ -59,9 +59,9 @@ go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./backend
 
 | 测试 | 位置 | 失败原因 | 修复方法 |
 | --- | --- | --- | --- |
-| `routes.golden` 比对测试 | `backend/internal/kernel/testdata/routes.golden` | 新增/修改/删除了路由声明（路径、方法、权限等）导致内核路由快照变化 | 确认改动是有意的之后，运行包内带 `-update` 的更新命令（Go golden 惯例，如 `go test ./internal/kernel/... -update`）重新生成黄金文件并提交 |
-| `TestGoldenButtons` | `backend/internal/menuperm/testdata/buttons.golden` | 路由的 `Permission`/`MenuCode` 变化引起按钮权限映射结果变化 | 同样确认后更新 buttons golden 并检查每个权限码都能解析到有效 `MenuCode`（不要留下 `unresolved`） |
-| `TestPluginMenuComponentsMapped` | `backend/plugins/all/pages_test.go` | 插件 `Meta.Menus` 的 `Component` 在前端 `page-map.tsx` 中没有对应条目 | 在前端补页面与 `page-map.tsx` 条目，或调整插件 `Component` 指向已存在的映射键 |
+| `routes.golden` 比对测试 | `server/internal/kernel/testdata/routes.golden` | 新增/修改/删除了路由声明（路径、方法、权限等）导致内核路由快照变化 | 确认改动是有意的之后，运行包内带 `-update` 的更新命令（Go golden 惯例，如 `go test ./internal/kernel/... -update`）重新生成黄金文件并提交 |
+| `TestGoldenButtons` | `server/internal/menuperm/testdata/buttons.golden` | 路由的 `Permission`/`MenuCode` 变化引起按钮权限映射结果变化 | 同样确认后更新 buttons golden 并检查每个权限码都能解析到有效 `MenuCode`（不要留下 `unresolved`） |
+| `TestPluginMenuComponentsMapped` | `server/plugins/all/pages_test.go` | 插件 `Meta.Menus` 的 `Component` 在前端 `page-map.tsx` 中没有对应条目 | 在前端补页面与 `page-map.tsx` 条目，或调整插件 `Component` 指向已存在的映射键 |
 
 :::tip 关于 `routes.go` 中的 `AnyOf` 与 `Audit: false`
 给只读下拉接口加 `AnyOf` 多码放行很方便，但写接口务必明确单一 `Permission` 和 `MenuCode`。纯高频写埋点（如 `POST /api/analytics/page-view`）可显式 `Audit: boolPtr(false)` 避免刷爆 `sys_operation_log`，普通业务写操作不要乱关审计。
@@ -72,7 +72,7 @@ go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./backend
 CI 报错类似 `git diff --exit-code -- api/openapi/openapi.json` 非空：
 
 ```bash
-cd backend
+cd server
 go run ./cmd/gen-api
 git add ../api/openapi/openapi.json
 ```
@@ -81,10 +81,10 @@ git add ../api/openapi/openapi.json
 
 ## 5. 后端 i18n 检查脚本失败（`check_fail_i18n.sh`）
 
-运行 `bash backend/scripts/check_fail_i18n.sh` 报错「missing key」时：
+运行 `bash server/scripts/check_fail_i18n.sh` 报错「missing key」时：
 
 - 脚本扫描范围：`internal/httpapi` 和 `internal/pkg/errors` 里的 `"errors.*"` 字符串、`internal` 和 `platform` 里的 `StoredMessage("...")` 以及 `"login_log.*"` 字符串。
-- 它同时检查 **`backend/internal/pkg/i18n/locale/zh.json` 和 `en.json`** 两份文件。
+- 它同时检查 **`server/internal/pkg/i18n/locale/zh.json` 和 `en.json`** 两份文件。
 - 解决方法：在两个 JSON 文件里补齐同一个 key 的中英文文案。如果你用了 `StoredMessage("errors.xxx")` 传模板参数，编码格式由 `i18n.StoredMessage` 处理（存 `"i18n:" + JSON{id, data}`），不要在代码里手动拼 i18n 字符串。
 
 ## 6. 前端二次开发问题
@@ -110,7 +110,7 @@ git add ../api/openapi/openapi.json
 ## 7. 跨插件调用与事件总线 `eventbus` 注意事项
 
 - `platform/eventbus` 是**进程内同步内存总线**：`bus.Publish` 在当前 goroutine 按注册顺序同步执行所有订阅者，单个返回 error 不会中断后续 handler，而是把所有错误用 `"; "` 拼接后统一返回；**没有退订接口**。
-- 不同插件之间不要直接 import 对方的 `internal` 包（`backend/contracts/engine.json` 的 `allowedImportPrefixes` 限定插件可依赖的白名单前缀，`scripts/check-imports.sh` 会做依赖方向检查）。跨插件协作优先走 `platform/eventbus` 事件或宿主公开契约。
+- 不同插件之间不要直接 import 对方的 `internal` 包（`server/contracts/engine.json` 的 `allowedImportPrefixes` 限定插件可依赖的白名单前缀，`scripts/check-imports.sh` 会做依赖方向检查）。跨插件协作优先走 `platform/eventbus` 事件或宿主公开契约。
 - 在事件回调里写数据库时要注意：**订阅者运行在发布者的 goroutine 里，不会自动继承你的租户事务**。像 `member` 插件的做法是：显式开启带 RLS bypass 的事务、从事件 payload 里显式传 `tenant_id` 并 `SET` 租户上下文、用 `recover()` 兜住 panic 避免订阅方异常拖垮上游主交易。
 
 ## 8. 提交前检查
@@ -118,6 +118,6 @@ git add ../api/openapi/openapi.json
 仓库当前**不提供** `.githooks` 目录（无随仓库分发的 Git 钩子），提交前请手动执行：
 
 1. 后端（改动涉及 Go 文件时）：`gofmt -l` 检查格式（非空先 `gofmt -w .`）、`go vet ./...`、`go test ./...`（本地不带 `-race`，CI 才带 `-race`）。
-2. 前端（改动涉及前端文件时）：在 `frontend/admin` 跑 `pnpm typecheck && pnpm lint`，并对本次 staged 的前端文件跑 `pnpm exec vitest related <files> --run --passWithNoTests`（只跑相关测试文件，加快速度）。
+2. 前端（改动涉及前端文件时）：在 `admin` 跑 `pnpm typecheck && pnpm lint`，并对本次 staged 的前端文件跑 `pnpm exec vitest related <files> --run --passWithNoTests`（只跑相关测试文件，加快速度）。
 
-完整 CI 还额外跑：真实 PostgreSQL 隔离测试（`verify-rls.sh`，本地设置 `DRAGZ_VERIFY_DSN` 才会运行对应真库测试，不设置时自动 skip）、`check-imports.sh`、`check-migrations.sh`、`check_fail_i18n.sh`、OpenAPI 零漂移和前端 `pnpm check:i18n` / 完整 `vitest run` / `pnpm build`。上线前建议本地把 CI 这一套完整跑一遍（参考 [测试与质量门禁](/backend/quality)）。
+完整 CI 还额外跑：真实 PostgreSQL 隔离测试（`verify-rls.sh`，本地设置 `DRAGZ_VERIFY_DSN` 才会运行对应真库测试，不设置时自动 skip）、`check-imports.sh`、`check-migrations.sh`、`check_fail_i18n.sh`、OpenAPI 零漂移和前端 `pnpm check:i18n` / 完整 `vitest run` / `pnpm build`。上线前建议本地把 CI 这一套完整跑一遍（参考 [测试与质量门禁](/server/quality)）。

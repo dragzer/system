@@ -54,8 +54,8 @@ A typical application is to guide SQL to automatically create 7 configuration pa
 ## 5. How to consume the menu on the frontend
 
 1. After logging in, the front-end requests `GET /api/auth/menus` to get the tree menu visible to the current user (`enabled` and filtered by role and package).
-2. Exactly match the component via `pageMap[menu.component]` (the `component` field starts with `/`, such as `/system/user/index`, and must be exactly the same as the key in `frontend/admin/src/router/page-map.tsx`).
+2. Exactly match the component via `pageMap[menu.component]` (the `component` field starts with `/`, such as `/system/user/index`, and must be exactly the same as the key in `admin/src/router/page-map.tsx`).
 3. When the component cannot be matched, the `UnknownComponentPage` bottom page is rendered instead of a white screen.
 4. Filter out `visible = false` nodes when rendering the sidebar.
 
-See [Routing and menu driven](/frontend/routing-menu) for the detailed mechanism.
+See [Routing and menu driven](/admin/routing-menu) for the detailed mechanism.

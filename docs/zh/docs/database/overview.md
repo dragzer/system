@@ -1,9 +1,9 @@
 # 设计规范与总表清单
 
-dragz 的数据库只支持 **PostgreSQL**（本地与 K3s 镜像统一使用 `postgres:16-alpine`）。整套 Schema 由两部分组成：
+**知序**的数据库只支持 **PostgreSQL**（本地与 K3s 镜像统一使用 `postgres:16-alpine`）。整套 Schema 由两部分组成：
 
-1. **核心基线迁移**：`backend/migrations/*.sql`（当前合并为 `001_system_init.sql`），由 `admin-api` 启动时的 `Bootstrap()` 按 `schema_migration` 台账增量执行。
-2. **启动引导语句（Bootstrap Statements）**：`backend/internal/store/sql/plugin.sql` 中 `-- name:` 标记的命名 SQL，编译进二进制后**每次启动幂等重放**，负责建插件/租户/操作员表、补齐菜单、迁移历史权限表、修正序列值和检查外键。真正的列增删以这里的最终执行结果为准。
+1. **核心基线迁移**：`server/migrations/*.sql`（当前合并为 `001_system_init.sql`），由 `admin-api` 启动时的 `Bootstrap()` 按 `schema_migration` 台账增量执行。
+2. **启动引导语句（Bootstrap Statements）**：`server/internal/store/sql/plugin.sql` 中 `-- name:` 标记的命名 SQL，编译进二进制后**每次启动幂等重放**，负责建插件/租户/操作员表、补齐菜单、迁移历史权限表、修正序列值和检查外键。真正的列增删以这里的最终执行结果为准。
 
 此外，每个非内置插件通过 `plugin.Migrator` 声明自己的迁移文件，记录在 `sys_plugin_migration` 中；`member` 插件的 4 张表就来自它自己的 `migrations/001_init.sql`。
 
@@ -21,7 +21,7 @@ dragz 的数据库只支持 **PostgreSQL**（本地与 K3s 镜像统一使用 `p
 | 唯一约束与软删除 | 软删除表不能用裸列唯一约束（否则删后无法重建同 code），应使用带 `WHERE deleted_at IS NULL` 的部分唯一索引 | `member_level` 的 `(tenant_id, code)` 部分唯一索引 |
 
 :::caution `schema/tables.sql` 是 sqlc 快照，不是运行时唯一事实
-仓库根目录的 `sqlc.yaml` 把 `backend/schema` 作为 sqlc 生成用的 schema 目录。它包含 `sys_menu.scope` 等历史列，而运行期 `Bootstrap()` 的 `NewPluginRepositoryAlterSysMenu14` 会执行 `ALTER TABLE sys_menu DROP COLUMN IF EXISTS scope`。因此**运行时真实列结构 = `001_system_init.sql` + `plugin.sql` 最终执行结果 + 已启用插件迁移**。
+仓库根目录的 `sqlc.yaml` 把 `server/schema` 作为 sqlc 生成用的 schema 目录。它包含 `sys_menu.scope` 等历史列，而运行期 `Bootstrap()` 的 `NewPluginRepositoryAlterSysMenu14` 会执行 `ALTER TABLE sys_menu DROP COLUMN IF EXISTS scope`。因此**运行时真实列结构 = `001_system_init.sql` + `plugin.sql` 最终执行结果 + 已启用插件迁移**。
 :::
 
 ## 2. 多租户与行级安全（RLS）规范

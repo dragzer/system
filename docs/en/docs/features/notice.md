@@ -10,13 +10,13 @@ Notification announcements (`notice` plugin) and site messages (shared core WebS
 `notice` is a plugin for `Order = 100` and `DependsOn = ["system"]`, which is **not enabled by default** (dark when shipped from the factory).
 
 1. Log in with the platform super manager and enter "Platform Management → Plugin Management" (`/platform/plugins`).
-2. Find `notice` and click "Install/Activate". The activation process will perform plugin migration (`backend/migrations/001_init.sql` of `dragzer/notice` repository), claim `plugin_id` of legacy menu `system_notice`, and synchronize menu and button permissions.
+2. Find `notice` and click "Install/Activate". The activation process will perform plugin migration (`server/migrations/001_init.sql` of `dragzer/notice` repository), claim `plugin_id` of legacy menu `system_notice`, and synchronize menu and button permissions.
 3. After enabling, "Notification Announcement" (`/settings/notices`, component `/system/notice/index`) appears under "Tenant Center" in the sidebar.
 4. **The effect of deactivating the plugin**: All `/api/system/notices`, `/api/system/my-notifications` and other `notice` plugin routes return **404** (consistent with the routing not existing byte level), the menu is removed from the sidebar; the background expiration announcement push loop stops delivery (the loop ticks every 30 seconds and checks the plugin enabled snapshot), but **all published table data are retained**.
 
 :::note Why are the three tables of notice not created during plugin migration, nor are they DROPed during uninstallation?
 `sys_notice`, `sys_notice_read`, `sys_notification` belong to the **core baseline table** (created in `001_system_init.sql`, and also used by core infrastructure such as WebSocket), therefore:
-- `backend/migrations/001_init.sql` in the `dragzer/notice` warehouse only does one thing: change the `system_notice` menu line `UPDATE` of `plugin_id = ''` in the baseline seed to `plugin_id = 'notice'`, retaining the original menu ID and all role/package authorizations.
+- `server/migrations/001_init.sql` in the `dragzer/notice` warehouse only does one thing: change the `system_notice` menu line `UPDATE` of `plugin_id = ''` in the baseline seed to `plugin_id = 'notice'`, retaining the original menu ID and all role/package authorizations.
 - `Meta.DropTables` of `notice` is **intentionally empty**, and uninstalling the plugin will never DROP these three core tables (this is different from the description in the old README, the source code shall prevail).
 :::
 
@@ -96,7 +96,7 @@ After the plugin is enabled, any logged in user can access the following interfa
 
 - Connection address: `GET /api/ws?token=<AccessToken>` (the route is declared as `Public: true`, because the browser WebSocket handshake cannot customize the `Authorization` header, and `wsHandler` parses and verifies the `?token=` parameters by itself).
 - WebSocket Hub belongs to the core shared transport layer (`ctx.WS`) and will not disappear when the `notice` plugin is uninstalled; the plugin front-end plugin `notification` determines whether to mount bells and connect sessions based on the enable list of `GET /api/auth/plugins`.
-- `onSessionStart` / `onSessionStop` of the frontend `PluginUI` automatically establishes or closes sessions when the plugin is enabled/disabled, see [Plugin front-end extension mechanism](/frontend/plugin-ui) for details.
+- `onSessionStart` / `onSessionStop` of the frontend `PluginUI` automatically establishes or closes sessions when the plugin is enabled/disabled, see [Plugin front-end extension mechanism](/admin/plugin-ui) for details.
 
 ## 5. Data sheet
 

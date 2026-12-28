@@ -10,7 +10,7 @@ This article focuses on the engineering practice of event bus and cross-plugin a
 
 ## 1. `platform/eventbus` API reference
 
-Source code: `backend/platform/eventbus/bus.go`. This is an **in-process synchronous pub/sub bus**, pure memory map + `sync.RWMutex` implementation, supporting the safe use of multiple goroutines concurrently.
+Source code: `server/platform/eventbus/bus.go`. This is an **in-process synchronous pub/sub bus**, pure memory map + `sync.RWMutex` implementation, supporting the safe use of multiple goroutines concurrently.
 
 ### 1.1 Structure definition
 
@@ -56,7 +56,7 @@ Corollary:
 
 ## 2. Implement the standard posture of publishing and subscribing in the plugin
 
-Refer to the actual writing method of the official `member` plugin (`dragzer/member` warehouse `backend/service.go`):
+Refer to the actual writing method of the official `member` plugin (`dragzer/member` warehouse `server/service.go`):
 
 ### 2.1 Subscription: Mount via `Runner.Start`
 
@@ -185,7 +185,7 @@ The event bus is only suitable for scenarios that are "loosely coupled, can tole
 
 | Demand scenario | Recommended method |
 | --- | --- |
-| Cross-process background task (HTTP process delivery, hope `jobs-runner` process execution) | **Asynq Queue** or write `sys_scheduled_job`/custom task list for `jobs-runner` to process (see [Complete solution to scheduled tasks](/backend/jobs)) |
+| Cross-process background task (HTTP process delivery, hope `jobs-runner` process execution) | **Asynq Queue** or write `sys_scheduled_job`/custom task list for `jobs-runner` to process (see [Complete solution to scheduled tasks](/server/jobs)) |
 | Real-time push browser notifications (even if the `notice` plugin is stopped, the underlying connection is still there) | Use `app.Context.WS` WebSocket Hub or write the core `sys_notification` table (notification bells are sent and received through the core channel) |
 | It is necessary to query the data of another module synchronously (such as verifying whether the department exists) | Use the platform repository shared on `app.Context` (such as core store services such as `ctx.Auth`), or provide a service interface without plugin dependencies under `platform/`; the plugin’s own cross-table query should be put into its own `queries/` + `sqlc` (see [Independent packaging and delivery](/plugin/package)) |
 | Check if the target plugin is currently enabled | `ctx.Plugins` (`pluginstate.Runtime` snapshot), first determine whether to enable and then decide to push/send events to avoid creating dirty data for disabled plugins. |

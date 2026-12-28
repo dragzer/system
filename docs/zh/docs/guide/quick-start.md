@@ -1,6 +1,6 @@
 # 快速开始
 
-本章带你在 **10 分钟内**把 dragz 跑起来。本仓库提供**本地开发**的两种运行方式（生产全栈镜像与部署见 [Docker Compose 全栈部署](/deploy/docker)，其资产位于 `dragzer/build` 仓库）：
+本章带你在 **10 分钟内**把 **知序**跑起来。本仓库提供**本地开发**的两种运行方式（生产全栈镜像与部署见 [Docker Compose 部署](/deploy/docker)，其资产位于 `dragzer/build` 仓库）：
 
 - **方式一（推荐体验）**：`deploy/dev/` 脚本启动本地基础设施容器，并在宿主机编译启动后端与前端。
 - **方式二（最贴近二次开发）**：Docker 只跑 PostgreSQL + Redis，后端用 `go run`、前端用 Vite 跑在宿主机上，改代码即时生效。
@@ -11,10 +11,10 @@
 | --- | --- |
 | 本地基础设施（PostgreSQL + Redis） | Linux 上的 Docker Engine + Compose v2 + Bash；**Windows 必须在 WSL2 内执行**，不支持在 Git Bash 中运行脚本，也不支持 macOS |
 | 本地源码开发（后端） | 上述基础设施环境 + Go 工具链（`go.mod` 声明 `go 1.26.0`）；建议同样在 Linux / WSL2 内 |
-| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可以配合 `deploy/dev/frontend.bat` / `.ps1` |
+| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可以配合 `deploy/dev/admin.bat` / `.ps1` |
 
 :::warning Windows 用户必读
-`deploy/dev/` 下的 `infra.sh` / `backend.sh` / `frontend.sh` **只支持 Linux / WSL2**。Windows 上请进入 WSL 发行版后再执行；仓库里的 `.bat` / `.ps1` 只覆盖 Windows 原生启动/重启前端 Vite 进程的场景。
+`deploy/dev/` 下的 `infra.sh` / `server.sh` / `admin.sh` **只支持 Linux / WSL2**。Windows 上请进入 WSL 发行版后再执行；仓库里的 `.bat` / `.ps1` 只覆盖 Windows 原生启动/重启前端 Vite 进程的场景。
 :::
 
 ## 2. 方式一：`deploy/dev/` 脚本一键启动
@@ -26,16 +26,16 @@
 bash deploy/dev/infra.sh
 
 # 编译并启动 admin-api 与 jobs-runner（输出到 .runlogs/，含健康检查）
-bash deploy/dev/backend.sh
+bash deploy/dev/server.sh
 
 # 启动前端 Vite 开发服务器（5279）
-bash deploy/dev/frontend.sh
+bash deploy/dev/admin.sh
 ```
 
 启动后验证状态与日志：
 
 ```bash
-bash deploy/dev/backend.sh --help           # 查看后端脚本用法
+bash deploy/dev/server.sh --help           # 查看后端脚本用法
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
 tail -f .runlogs/admin-api.host.log         # 后端日志
 ```
@@ -69,7 +69,7 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 ## 3. 方式二：本地源码开发（手动运行进程）
 
-这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `deploy/dev/backend.sh` 与 `deploy/dev/frontend.sh` 管理进程）。
+这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `deploy/dev/server.sh` 与 `deploy/dev/admin.sh` 管理进程）。
 
 ### 第一步：只启动 PostgreSQL 和 Redis
 
@@ -84,7 +84,7 @@ bash deploy/dev/infra.sh
 打开两个终端（建议在 WSL2 / Linux 中）：
 
 ```bash
-cd backend
+cd server
 
 # 终端 1：HTTP API 服务（端口 5280），负责数据库迁移、菜单同步、插件启动
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
@@ -100,7 +100,7 @@ go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml
 ### 第三步：启动前端开发服务器
 
 ```bash
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev
 ```
@@ -121,7 +121,7 @@ VITE_API_TARGET=http://192.168.1.100:5280 pnpm dev
    - `system`（系统核心）：`Builtin = true`，默认启用且不可停用。
    - 业务插件（`member` / `notice` 等）不再随核心仓库编译：它们由 `dragzer/build` 的对应 edition 装配进二进制，运行期未装配的插件不会出现在插件中心。
 3. **配置基础集成**：在「配置管理」中按需配置存储（未配置对象存储前可使用 `local` 本地存储）、邮件 SMTP 和短信网关；未配置默认邮件/短信网关时，相关验证码与测试按钮会显示禁用态和引导提示。
-4. **启用指标（可选）**：本地配置文件 `backend/etc/admin-api.yaml` 和 `jobs-runner.yaml` 默认只给 `jobs-runner` 开了 `Metrics.Enabled: true`，如需 API 请求指标请为 `admin-api` 也加上：
+4. **启用指标（可选）**：本地配置文件 `server/etc/admin-api.yaml` 和 `jobs-runner.yaml` 默认只给 `jobs-runner` 开了 `Metrics.Enabled: true`，如需 API 请求指标请为 `admin-api` 也加上：
 
 ```yaml
 Metrics:
@@ -138,7 +138,7 @@ cp deploy/compose/docker-compose.dev-infra.yml /tmp/dev-infra.local.yml
 docker compose -f /tmp/dev-infra.local.yml up -d
 ```
 
-宿主机 Go 服务的端口（5280）与前端端口（5279）分别由 `backend/etc/*.local.yaml` 与 `frontend/admin/vite.config.ts` 决定。生产环境的端口覆盖方式见 [Docker Compose 全栈部署](/deploy/docker)。
+宿主机 Go 服务的端口（5280）与前端端口（5279）分别由 `server/etc/*.local.yaml` 与 `admin/vite.config.ts` 决定。生产环境的端口覆盖方式见 [Docker Compose 部署](/deploy/docker)。
 
 ## 6. 一键验证脚本是否健康
 

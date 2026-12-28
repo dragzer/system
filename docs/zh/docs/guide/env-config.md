@@ -1,6 +1,6 @@
 # 配置文件全解
 
-后端两个进程都通过 `-f` 参数指定 YAML 配置文件，加载逻辑位于 `backend/internal/config/config.go`：
+后端两个进程都通过 `-f` 参数指定 YAML 配置文件，加载逻辑位于 `server/internal/config/config.go`：
 
 ```go
 conf.MustLoad(*configFile, &c, conf.UseEnv())
@@ -11,7 +11,7 @@ conf.MustLoad(*configFile, &c, conf.UseEnv())
 
 ## 1. admin-api.yaml 完整示例与字段说明
 
-参考文件：`backend/etc/admin-api.yaml`（本地开发）与 `backend/etc/admin-api.docker.yaml`（容器环境）。
+参考文件：`server/etc/admin-api.yaml`（本地开发）与 `server/etc/admin-api.docker.yaml`（容器环境）。
 
 ```yaml
 Name: admin-api
@@ -90,7 +90,7 @@ Metrics:
 
 ## 2. jobs-runner.yaml 字段说明
 
-参考文件：`backend/etc/jobs-runner.yaml`。
+参考文件：`server/etc/jobs-runner.yaml`。
 
 ```yaml
 Name: jobs-runner

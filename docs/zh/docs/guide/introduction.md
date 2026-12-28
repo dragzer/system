@@ -8,7 +8,7 @@
 
 ## 设计理念
 
-和常见的 Java / Go 后台脚手架相比，dragz 在设计上有几个鲜明的取舍：
+和常见的 Java / Go 后台脚手架相比，**知序**在设计上有几个鲜明的取舍：
 
 1. **数据库兜底多租户安全**：不把 `WHERE tenant_id = ?` 当作唯一防线。所有租户表启用 `FORCE ROW LEVEL SECURITY`，应用运行角色没有 `BYPASSRLS` 权限，漏写条件的 SQL 也读不到其它租户的数据。
 2. **权限模型单一**：没有独立的接口权限表，也没有第二棵授权树。`sys_menu` 里 `type = 'button'` 的行就是权限码，由路由声明在启动时自动同步。
@@ -37,7 +37,7 @@
 
 | 组件 | 版本 / 选型 | 用途 |
 | --- | --- | --- |
-| Go | `1.26.0`（`backend/go.mod`） | 开发语言 |
+| Go | `1.26.0`（`server/go.mod`） | 开发语言 |
 | go-zero | `v1.10.3` | 使用 `rest` HTTP 服务、`conf` 配置加载、`logx` 日志、`core/stores/redis`；**不使用 goctl 代码生成** |
 | PostgreSQL / pgx | PG 16 · `pgx/v5 v5.10.0` | 唯一数据库引擎，`database/sql` + stdlib 驱动 |
 | sqlc | `v2` 配置 | 由 `queries/*.sql` 生成类型安全的 `internal/store/sqlc` |

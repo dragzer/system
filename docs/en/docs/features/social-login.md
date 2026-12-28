@@ -22,7 +22,7 @@ Both `sys_social_provider` and `sys_social_user` carry the `user_type` field, wh
 - **Member configuration whitelist (`memberProviderTypes`)**: The third-party platform type whitelist reserved for C-side members in the code is **`wechat_mini` (WeChat mini program), `wechat_mp` (WeChat official account), `douyin` (TikTok)**.
 
 :::warning Member-side OAuth login has not yet opened routing
-The `Routes()` of the `dragzer/member` warehouse `backend/plugin.go` only contains member CRUD, level CRUD and platform member account CRUD**, and does not have a C-side member OAuth login interface (code comments mark the adapter and login endpoint for subsequent stages of planning). The `memberProviderTypes` whitelist currently applies to the logic related to member third-party binding configuration. Do not mistakenly think that members can already directly adjust `/api/member/auth/...` login.
+The `Routes()` of the `dragzer/member` warehouse `server/plugin.go` only contains member CRUD, level CRUD and platform member account CRUD**, and does not have a C-side member OAuth login interface (code comments mark the adapter and login endpoint for subsequent stages of planning). The `memberProviderTypes` whitelist currently applies to the logic related to member third-party binding configuration. Do not mistakenly think that members can already directly adjust `/api/member/auth/...` login.
 :::
 
 ### 1.3 Enable constraints for each type of list

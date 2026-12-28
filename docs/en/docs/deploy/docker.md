@@ -8,7 +8,7 @@ The construction of business images (`admin-api`, `jobs-runner`, `admin-web`, `p
 
 | content | Current location |
 | --- | --- |
-| Image Dockerfile | `dragzer/build` of `targets/{backend/admin-api,backend/jobs-runner,admin-web,postgres}` |
+| Image Dockerfile | `dragzer/build` of `targets/{server/admin-api,server/jobs-runner,admin-web,postgres}` |
 | Full stack Compose (local/production infrastructure) | `dragzer/build` of `deploy/compose/{docker-compose.yml,docker-compose.local.yml,docker-compose.prod-infra.yml}` |
 | Deployment script (`up.sh`/`ps.sh`/`logs.sh`/`down.sh`/`reset.sh`) | `dragzer/build` of `deploy/scripts/` |
 | k3s manifests and scripts | `dragzer/build` of `deploy/k3s/` |
@@ -21,13 +21,13 @@ The construction of business images (`admin-api`, `jobs-runner`, `admin-web`, `p
 `deploy/db/Dockerfile.postgres` in this warehouse bakes the SQL file into the image `/docker-entrypoint-initdb.d/`:
 
 ```dockerfile
-COPY backend/migrations/*.sql /docker-entrypoint-initdb.d/
+COPY server/migrations/*.sql /docker-entrypoint-initdb.d/
 COPY deploy/db/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
 ```
 
 - Benefits: It does not rely on the host directory of Docker Desktop, bind mount file sharing (the library can also be started directly on Windows unshared paths or CI runner).
 - `999_roles.sql` is deliberately executed after all `00N_*.sql` migrations to ensure that when it resets table/function ownership to `dragz_migrate` and authorizes `dragz_app`/`dragz_platform`, all tables created by migration already exist.
-- The SQL in the mirror is only executed once when the data volume is empty for the first time (initdb mechanism). Subsequent changes to `backend/migrations/` will not automatically apply to the existing volume. Instead, the `schema_migration` ledger increment when `admin-api` is started will be used to complete the new number migration. Plugin migration is executed as `dragz_migrate` when initiated by `admin-api`.
+- The SQL in the mirror is only executed once when the data volume is empty for the first time (initdb mechanism). Subsequent changes to `server/migrations/` will not automatically apply to the existing volume. Instead, the `schema_migration` ledger increment when `admin-api` is started will be used to complete the new number migration. Plugin migration is executed as `dragz_migrate` when initiated by `admin-api`.
 
 ## Production deployment
 

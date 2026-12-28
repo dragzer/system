@@ -1,6 +1,6 @@
 # Plugin contract reference
 
-This article is a complete reference manual for all structure fields and life cycle API behaviors of the backend plugins `Meta`, `Menu`, `TenantSetting`, `AuditEntry`, `Route`, `Migration`. All field definitions are subject to the `backend/internal/plugin/plugin.go` and `platform/plugincenter` source codes.
+This article is a complete reference manual for all structure fields and life cycle API behaviors of the backend plugins `Meta`, `Menu`, `TenantSetting`, `AuditEntry`, `Route`, `Migration`. All field definitions are subject to the `server/internal/plugin/plugin.go` and `platform/plugincenter` source codes.
 
 ## 1. Detailed explanation of `plugin.Meta` field
 
@@ -42,7 +42,7 @@ type Menu struct {
 2. **Why put declaration instead of migration**: Migration has a checksum freeze - once the migration is written, the menu `name` is misspelled or `id` crashes and it is permanently solidified; while the declarative menu will be realigned **every time it is started and every time the plugin is enabled**, and the configuration can be repaired by changing the declaration in the code.
 3. **Fields changed by the administrator are not overwritten**: `Name` and `Sort` are only used when **first inserted**; later, the administrator changes the name, adjusts the order in the menu management, and the plugin restarts and synchronizes** will not overwrite** the administrator's hard work. Structural ownership (`plugin_id`, parent-child ownership, routing and component alignment) is maintained synchronously by the platform.
 4. **Uniqueness and Conflicts**: `Code` must not conflict with other surviving lines in the entire `sys_menu` (including the core menu). If the `Code` declared by the plugin is already occupied by another plugin or manual menu, the synchronization will **loudly report an error failure** and will never be silently skipped or preempted.
-5. **Component mapping hard check**: Warehouse test `TestPluginMenuComponentsMapped` (`backend/plugins/all/pages_test.go`) will scan all non-empty `Component` in each plugin `Meta.Menus` in `all.All()`, requiring the front-end `page-map.tsx` text to contain the string key. Missing writing `page-map` will directly fail the test.
+5. **Component mapping hard check**: Warehouse test `TestPluginMenuComponentsMapped` (`server/plugins/all/pages_test.go`) will scan all non-empty `Component` in each plugin `Meta.Menus` in `all.All()`, requiring the front-end `page-map.tsx` text to contain the string key. Missing writing `page-map` will directly fail the test.
 6. **Performance when disabled and enabled**: When the plugin is disabled, the menu to which it belongs is hidden/cropped and no longer appears in the sidebar and `/auth/menus`; when it is re-enabled, the menu structure is restored as declared. When uninstalling a plugin, delete the menu and corresponding authorization association belonging to the plugin.
 
 ## 3. Detailed explanation of `plugin.Route` field

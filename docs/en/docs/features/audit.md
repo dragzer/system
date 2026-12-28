@@ -77,7 +77,7 @@ The `module` and `action` drop-down options are not hard-coded in the frontend, 
 
 ## 4. Scheduled tasks and execution logs
 
-The scheduled task page is placed under platform management (`Platform: true`). For the complete task mechanism, Cron syntax and 7 built-in cleanup processors, see [Complete solution to scheduled tasks](/backend/jobs).
+The scheduled task page is placed under platform management (`Platform: true`). For the complete task mechanism, Cron syntax and 7 built-in cleanup processors, see [Complete solution to scheduled tasks](/server/jobs).
 
 ### 4.1 Page location
 
@@ -100,7 +100,7 @@ The scheduled task page is placed under platform management (`Platform: true`). 
 
 ## 5. Log retention and cleaning
 
-Operation logs, login logs and token tables are automatically cleaned by scheduled tasks to avoid unlimited expansion (see [Complete solution to scheduled tasks](/backend/jobs) for details):
+Operation logs, login logs and token tables are automatically cleaned by scheduled tasks to avoid unlimited expansion (see [Complete solution to scheduled tasks](/server/jobs) for details):
 
 | task processor | seed retention period | Cleanup scope |
 | --- | --- | --- |

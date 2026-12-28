@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: server
     services:
       # The row-level-security, menu-sync and plugin-uninstall tests skip
       # themselves unless DRAGZ_VERIFY_DSN points at a disposable database, and
@@ -48,8 +48,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
       - name: gofmt
         run: |
@@ -84,7 +84,7 @@ jobs:
         run: |
           go run ./cmd/gen-api
           if ! git diff --exit-code -- api/openapi/openapi.json; then
-            echo "::error file=backend/api/openapi/openapi.json::openapi.json 与路由注册表不一致：请在 backend 下执行 go run ./cmd/gen-api 后提交"
+            echo "::error file=server/api/openapi/openapi.json::openapi.json 与路由注册表不一致：请在 server 下执行 go run ./cmd/gen-api 后提交"
             exit 1
           fi
 
@@ -98,8 +98,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
       # Superusers and BYPASSRLS roles are exempt from row-level security, so the
       # ordinary `go test` job (which connects as the database owner) cannot
@@ -108,14 +108,14 @@ jobs:
       # role, plain application role — applies every migration to an empty
       # database and runs the isolation tests as the application role.
       - name: Verify row-level security
-        run: bash backend/scripts/verify-rls.sh
+        run: bash server/scripts/verify-rls.sh
 
   frontend:
     name: Frontend (admin)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/admin
+        working-directory: admin
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,7 +130,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/admin/pnpm-lock.yaml
+          cache-dependency-path: admin/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -149,53 +149,3 @@ jobs:
 
       - name: Build
         run: pnpm run build
-
-  docs:
-    name: Docs (Docusaurus)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: website/pnpm-lock.yaml
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm build
-
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: website/build
-
-  deploy-pages:
-    name: Deploy to GitHub Pages
-    needs: docs
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      pages: write
-      id-token: write
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

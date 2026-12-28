@@ -25,7 +25,7 @@
 
 ## 3. 审计日志查询
 
-| 方法 | 路径 | 权限码 | MenuCode | 说明 |
+| 方法 | 路径 | 权限码 | 菜单码 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/system/logs/login` | `system:login-log:query` | — | 登录日志（IP、地点、设备类型、OS、浏览器、可疑标记、失败原因等过滤） |
 | GET | `/api/system/logs/operation` | `system:operation-log:query` | — | 操作日志分页列表（按模块、动作、操作人、时间范围、成败过滤） |
@@ -40,7 +40,7 @@
 
 全部带 `Platform: true`（平台级任务，不按普通租户隔离）：
 
-| 方法 | 路径 | 权限码 | MenuCode | 说明 |
+| 方法 | 路径 | 权限码 | 菜单码 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/system/jobs` | `system:job:manage` | — | 定时任务列表（`sys_scheduled_job`） |
 | GET | `/api/system/jobs/status` | `system:job:runtime` | — | 调度器运行态（队列、leader 状态等运行时信息） |

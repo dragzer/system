@@ -98,7 +98,7 @@ For detailed middleware sequence, see [Request processing chain and transactions
    → Update finished_at / success / output (truncated to 64KiB) / error_message (truncated to 4000 characters)
 ```
 
-See [Complete solution to scheduled tasks](/backend/jobs) for details.
+See [Complete solution to scheduled tasks](/server/jobs) for details.
 
 ## 5. Startup sequence panorama
 

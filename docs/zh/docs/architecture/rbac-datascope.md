@@ -1,6 +1,6 @@
 # RBAC 与数据权限
 
-dragz 的权限体系可以浓缩成一句话：**菜单按钮即权限码，角色勾选按钮，Casbin 在内存里判码，数据权限按角色并集过滤行。**
+**知序**的权限体系可以浓缩成一句话：**菜单按钮即权限码，角色勾选按钮，Casbin 在内存里判码，数据权限按角色并集过滤行。**
 
 ![RBAC 模型](/diagrams/rbac-model.svg)
 
@@ -20,7 +20,7 @@ dragz 的权限体系可以浓缩成一句话：**菜单按钮即权限码，角
 
 如果你熟悉芋道或若依，很容易上手，但有几个关键区别：
 
-| 对比点 | dragz | 常见传统 RBAC（若依/芋道风格） |
+| 对比点 | **知序** | 常见传统 RBAC（若依/芋道风格） |
 | --- | --- | --- |
 | 按钮权限存哪 | `sys_menu` 里 `type = 'button'` 的行，`code` 列即权限码 | 独立 `sys_menu` 按钮类型 + `perms` 字段（思路相近） |
 | 按钮由谁创建 | **主要由后端路由声明 `Permission` 自动同步**（`managed = true`） | 管理员手工在菜单页面逐个新增按钮 |
@@ -90,7 +90,7 @@ m = r.sub == p.sub && r.dom == p.dom && r.obj == p.obj && r.act == p.act
 
 ### 跨副本权限一致性（Epoch 广播）
 
-如果只在本地改完权限后刷新本进程 Casbin，其它副本的内存 Enforcer 会永远停留在旧规则上。dragz 用 Redis 里的一个版本戳解决（`internal/app/authorization.go`）：
+如果只在本地改完权限后刷新本进程 Casbin，其它副本的内存 Enforcer 会永远停留在旧规则上。**知序**用 Redis 里的一个版本戳解决（`internal/app/authorization.go`）：
 
 - `cache:perm:epoch`：每次调用 `ReloadAuthorization`（授权变更、套餐菜单调整、插件启停后的 AfterCommit 钩子）时，把当前纳秒时间戳写入该 Redis Key，同时更新本副本 `authzEpoch` 并重建 Enforcer。
 - 每个副本的后台协程每 **5 秒**（`DefaultWatchInterval`）检查一次 Redis 里的 epoch：如果发现比自己记录的 epoch 新（且不是自己刚写入的），就静默执行 `reloadPolicies` 重建内存 Enforcer，并更新本地记录的 epoch（不再回写 Redis，避免副本间互相触发乒乓重载）。

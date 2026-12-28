@@ -4,7 +4,7 @@
 
 ## 1. 参数配置
 
-| 方法 | 路径 | 权限码 / 平台限制 | MenuCode | 说明 |
+| 方法 | 路径 | 权限码 / 平台限制 | 菜单码 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/system/configs` | `system:config:query` / 平台 | `system_config_website` | 按 `?group=` 查询配置分组列表（如 `website`、`auth` 等）；敏感值脱敏返回 |
 | PUT | `/api/system/configs/:key` | `system:config:update` / 平台 | `system_config_website` | 更新指定键的配置值；写 `sys_config_log` 记录前后 JSON；`is_secret` 字段传空/掩码表示不改动原密文 |
@@ -21,7 +21,7 @@
 
 字典类型与字典项写操作都要求 `Platform: true`，写接口额外提供 `AnyOf` 兼容历史 `manage` 权限码：
 
-| 方法 | 路径 | 权限要求（含 AnyOf 替代项） | 平台 | 说明 |
+| 方法 | 路径 | 权限要求（含任一满足替代项） | 平台 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/system/dictionaries` | `system:dict:query` | 是 | 字典类型列表（支持 `keyword`、`enabled` 过滤） |
 | POST | `/api/system/dictionaries` | `system:dict:create` 或 `system:dict:manage` | 是 | 新建字典类型 |
@@ -37,7 +37,7 @@
 
 ### 3.1 存储配置（全部 `Platform: true`）
 
-| 方法 | 路径 | 权限码 | MenuCode |
+| 方法 | 路径 | 权限码 | 菜单码 |
 | --- | --- | --- | --- |
 | GET | `/api/system/storage-configs` | `system:config:storage` | `system_config_storage` |
 | POST | `/api/system/storage-configs` | `system:config:storage:create` | `system_config_storage` |

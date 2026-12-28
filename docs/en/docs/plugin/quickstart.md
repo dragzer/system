@@ -2,11 +2,11 @@
 
 This chapter uses the official scaffolding tool `dzb new-plugin` to generate an **independent plugin warehouse** skeleton named `demo` (demo plugin, ID length 4 digits conforms to the regular rules), with a tenant isolation table and front-end page; then assemble it into the staging tree through `dzb assemble` and verify the interface and menu.
 
-> The following paths such as `backend/plugins/demo/...` in this article refer to the **staging tree** after `dzb assemble` (the corresponding source code in the plugin warehouse is under `backend/` and `frontend/`).
+> The following paths such as `server/plugins/demo/...` in this article refer to the **staging tree** after `dzb assemble` (the corresponding source code in the plugin warehouse is under `server/` and `admin/`).
 
 ## 1. Use `dzb new-plugin` to generate the skeleton
 
-`dzb new-plugin` will generate an independent plugin warehouse directory (`manifest.json`, `backend/plugin.go`, optional migration files, optional front-end pages and language fragments) at one time. It no longer writes the plugin into `plugins/all/all.go` in the core repository, but is inserted by `dzb assemble` during the assembly phase.
+`dzb new-plugin` will generate an independent plugin warehouse directory (`manifest.json`, `server/plugin.go`, optional migration files, optional front-end pages and language fragments) at one time. It no longer writes the plugin into `plugins/all/all.go` in the core repository, but is inserted by `dzb assemble` during the assembly phase.
 
 ### Parameter description
 
@@ -27,7 +27,7 @@ Run in any directory (`dzb` needs to be installed, the source is the `dragzer/bu
 dzb new-plugin -id demo -dir ./demo -name "Demo Plugin" -with-frontend -with-migration
 ```
 
-After successful execution, the plugin warehouse directory will be generated and the next step prompt (create manifest, `backend/plugin.go`, front-end page and migration) will be printed.
+After successful execution, the plugin warehouse directory will be generated and the next step prompt (create manifest, `server/plugin.go`, front-end page and migration) will be printed.
 
 ### Assemble into staging and run
 
@@ -35,11 +35,11 @@ After successful execution, the plugin warehouse directory will be generated and
 # 1. Export the core system repository into a clean staging tree
 dzb staging -system ../system -workspace ../staging -force
 
-# 2. Assemble the plug-in source code into staging (copy into backend/plugins/demo, front-end page, and apply patches)
+# 2. Assemble the plug-in source code into staging (copy into server/plugins/demo, front-end page, and apply patches)
 dzb assemble -workspace ../staging -dir ./demo
 
-# 3. Build and run the backend in staging (see deploy/dev/backend.sh or go run ./cmd/admin-api)
-cd ../staging/backend && go build ./... && go test ./plugins/all/...
+# 3. Build and run the backend in staging (see deploy/dev/server.sh or go run ./cmd/admin-api)
+cd ../staging/server && go build ./... && go test ./plugins/all/...
 ```
 
 :::warning Notes on not transmitting `-with-frontend`
@@ -54,11 +54,11 @@ After execution, the plugin warehouse directory structure is as follows:
 ```text
 demo/
 ├── manifest.json          # Distribute metadata independently (id: demo, version: 0.1.0, engineRange: ">=1.0.0 <2.0.0", ...)
-├── backend/
+├── server/
 │   ├── plugin.go          # Plugin Implement Meta/Routes/Migrations, including pingHandler
 │   └── migrations/
 │       └── 001_init.sql   # demo_item Table: id, tenant_id, name, created_at + RLS + trigger
-└── frontend/
+└── admin/
     ├── pages/demo/
     │   └── index.tsx      # Placeholder page (named export, subject to the generated file)
     ├── page-map.json      # '/demo/index' map entry
@@ -67,9 +67,9 @@ demo/
 
 `dzb assemble` Files automatically modified when writing staging:
 
-- `backend/plugins/all/all.go`: Add `"dragz-admin/backend/plugins/demo"` to the `import` block, and insert `demo.Plugin{},` before `// scaffold:insert` in the slice.
-- `frontend/admin/src/router/page-map.tsx` and `page-map.test.tsx`: Add `'/demo/index'`'s lazy loading mapping and test manifest items (written by `PatchPageMap`).
-- `frontend/admin/src/locales/zh.json` and `en.json`: merge `pages.demo` entries.
+- `server/plugins/all/all.go`: Add `"dragz-admin/server/plugins/demo"` to the `import` block, and insert `demo.Plugin{},` before `// scaffold:insert` in the slice.
+- `admin/src/router/page-map.tsx` and `page-map.test.tsx`: Add `'/demo/index'`'s lazy loading mapping and test manifest items (written by `PatchPageMap`).
+- `admin/src/locales/zh.json` and `en.json`: merge `pages.demo` entries.
 
 **`// scaffold:insert` (two tabs indented `\t\t// scaffold:insert`)** in `all.go` is an automatically registered anchor point, **do not delete**. Manually modify `all.go` and then run `gofmt -w plugins/all/all.go` to ensure the format is regular (`PatchAllGo` relies on `import (\n ... \n)` block structure matching).
 
@@ -128,17 +128,17 @@ CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON demo_item
   FOR EACH ROW EXECUTE FUNCTION app_fill_tenant_id();
 ```
 
-At the same time, remember to add soft delete `deleted_at`, audit columns and unique indexes to the business table (the initial SQL of the scaffolding is the minimum executable version, excluding `deleted_at` and `updated_at` - for formal business development suggestions, please refer to [Handwritten CRUD practice](/backend/crud-tutorial) for completion).
+At the same time, remember to add soft delete `deleted_at`, audit columns and unique indexes to the business table (the initial SQL of the scaffolding is the minimum executable version, excluding `deleted_at` and `updated_at` - for formal business development suggestions, please refer to [Handwritten CRUD practice](/server/crud-tutorial) for completion).
 
 ## 4. Compile, start and enable the plugin
 
 ### Step 1: Compile Verification
 
 ```bash
-cd backend
+cd server
 gofmt -w plugins/demo plugin/all 2>/dev/null || gofmt -w ./plugins/demo ./plugins/all
 go build ./...
-cd ../frontend/admin && pnpm typecheck
+cd ../admin && pnpm typecheck
 ```
 
 ### Step 2: Start the backend and frontend
@@ -161,7 +161,7 @@ Enter **Platform Management → Plugin Management** (`/platform/plugins`) on the
 To allow the plugin to truly store data, it is recommended to organize the code according to the following structure (refer to the file division of the official `member` plugin):
 
 ```text
-backend/plugins/demo/
+server/plugins/demo/
 ├── plugin.go        # Only put Meta, Routes, Migrations, and Start statements (route table list)
 ├── handlers.go      # All http.HandlerFunc: parameter parsing, verification, service/repo adjustment,httpx.OK/Fail
 ├── service.go       # Business rules, domain verification, event publishing
@@ -216,7 +216,7 @@ After enabling it, it is recommended to verify the life cycle behavior yourself 
 - **Restart to take effect immediately after the routing/permissions are changed**: After changing `Routes()` or `Meta`, you need to restart `admin-api` (the routing tree in the memory is built by `kernel.Build` at startup, and does not support adding or deleting routing paths during runtime, only enabling the switch Gate). `RunStartup` will automatically synchronize menus and permission buttons when restarting.
 - **Don’t forget to update the golden sample test**: The built-in core `routes.golden` is only for core routing; but the component mapping test of `plugins/all`, the front-end `page-map.test.tsx`, and the permission button ownership test you changed need to run green:
   ```bash
-  cd backend && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
-  cd ../frontend/admin && pnpm test
+  cd server && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
+  cd ../admin && pnpm test
   ```
 - **Want to deliver the plugin to another dragz project**: Directly execute `dzb pack -plugin-dir ./demo -o ../dist/demo.zip` to generate a standard delivery package. For details, see [Independent packaging and delivery](/plugin/package).

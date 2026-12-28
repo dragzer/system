@@ -2,14 +2,14 @@
 
 dragz has **three sets of mutually independent and sequentially connected migration mechanisms**. Understanding their boundaries can avoid 90% of startup errors and "changed SQL does not take effect" problems:
 
-1. **PostgreSQL first empty volume initialization**: `/docker-entrypoint-initdb.d/` directly executes `backend/migrations/*.sql` in the order of file names, and then executes `999_roles.sql` (`deploy/db/postgres-init.sql`).
-2. **Core Migrations**: When `admin-api` starts, `backend/migrations/*.sql` is executed from `PluginRepository.Bootstrap()` → `applyCoreMigrations()`, and the `schema_migration` table is used for accounting.
+1. **PostgreSQL first empty volume initialization**: `/docker-entrypoint-initdb.d/` directly executes `server/migrations/*.sql` in the order of file names, and then executes `999_roles.sql` (`deploy/db/postgres-init.sql`).
+2. **Core Migrations**: When `admin-api` starts, `server/migrations/*.sql` is executed from `PluginRepository.Bootstrap()` → `applyCoreMigrations()`, and the `schema_migration` table is used for accounting.
 3. **Bootstrap Statements**: Each time `Bootstrap()` has no transaction ledger after core migration, **idempotent replay** About hundreds of `-- name:` named SQLs in `plugin.sql`, and foreign key assertions and sequence calibrations are performed.
 4. **Plugin Migrations**: The `[]plugin.Migration` declared by the plugin is executed by `platform/migrate.Engine` according to the plugin, and is accounted with `sys_plugin_migration`. This usually occurs when the plugin is enabled or started to pull up the plugin.
 
 ## 1. Complete execution sequence at startup
 
-Exact steps for `Bootstrap()` (codes located at `backend/internal/store/plugin.go` and `core_migrate.go`):
+Exact steps for `Bootstrap()` (codes located at `server/internal/store/plugin.go` and `core_migrate.go`):
 
 1. Enable `app.rls_bypass` on context and single connection (bootstrap cross-tenant structure repair).
 2. Connect using **`MigrateDataSource`** (`ctx.SchemaDB`, the `dragz_migrate` role; fallback to `DataSource` when left blank). Directly using `dragz_app` to run the migration will report `SQLSTATE 42501` (`dragz_app` does not have CREATE permission on the public schema).
@@ -24,7 +24,7 @@ Exact steps for `Bootstrap()` (codes located at `backend/internal/store/plugin.g
 
 ### 2.1 File naming rules
 
-`backend/migrations/embed.go` has **hard check** for filenames:
+`server/migrations/embed.go` has **hard check** for filenames:
 
 - Must match **`NNN_snake_name.sql`**: three digit prefix + underscore + name with only lowercase letters/numbers/underscores.
 - The three-digit prefix is **globally unique**. Repeated prefixes (such as two `002_...`) will directly report an error in `migrations.List()`.
@@ -72,7 +72,7 @@ In production or databases with existing data, it is prohibited to delete ledger
 
 Assume that the current maximum number of the warehouse is `001` (`001_system_init.sql`):
 
-1. Create a new `backend/migrations/002_add_something.sql` (the number is based on the current maximum prefix + 1, `001` cannot be reused).
+1. Create a new `server/migrations/002_add_something.sql` (the number is based on the current maximum prefix + 1, `001` cannot be reused).
 2. SQL is written in idempotent form, for example:
    ```sql
    BEGIN;
@@ -80,8 +80,8 @@ Assume that the current maximum number of the warehouse is `001` (`001_system_in
    COMMIT;
    ```
 3. There is no need to change `migrations/embed.go` (`//go:embed *.sql` is automatically packaged).
-4. If the table structure is changed and you want the `sqlc` type to be synchronized, update `backend/schema/tables.sql` synchronously and then run sqlc generation again.
-5. Before submission, execute `bash scripts/check-migrations.sh` (migration naming and content specification check) and `go test ./migrations/...` (corresponding to `backend/migrations/files_test.go`) under `backend/`.
+4. If the table structure is changed and you want the `sqlc` type to be synchronized, update `server/schema/tables.sql` synchronously and then run sqlc generation again.
+5. Before submission, execute `bash scripts/check-migrations.sh` (migration naming and content specification check) and `go test ./migrations/...` (corresponding to `server/migrations/files_test.go`) under `server/`.
 
 :::tip Do I still need to write `plugin.sql` after the table structure is changed?
 `plugin.sql` is an idempotent boot layer that will be executed every time it is started. It is suitable for logic related to startup state convergence such as menu rename/move, dictionary seed completion, sequence correction, and migration of old permission tables. Pure table structure evolution should be placed in the number migration file. Both may do `ADD COLUMN IF NOT EXISTS`, but make sure `plugin.sql` does not overwrite the values ​​just changed by the new migration back to the old values.

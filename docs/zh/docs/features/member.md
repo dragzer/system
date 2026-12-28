@@ -62,7 +62,7 @@
 
 `member` 插件的 `Start` 方法调用 `NewService(ctx, ctx.DB).SubscribeEvents()`，在平台事件总线（`platform/eventbus`）上订阅两个外部主题：
 
-| 订阅主题 | 期望 payload 字段 | 会员动作 |
+| 订阅主题 | 期望消息载荷字段 | 会员动作 |
 | --- | --- | --- |
 | `mall.order.paid` | `tenant_id`、`member_user_id`、`pay_amount_fen`（单位：**分**） | 按租户比例与等级倍率计算并增加积分、成长值 |
 | `mall.order.refunded` | `tenant_id`、`member_user_id`、`refund_amount_fen`（单位：**分**） | 按退款金额回退/扣减相应积分 |
@@ -86,7 +86,7 @@
 
 插件在 `Meta.Menus` 声明 4 个菜单节点：
 
-| code | 名称 | 类型 | 父级 | route_path | 前端 component |
+| 菜单编码 | 名称 | 类型 | 父级 | 路由路径 | 前端组件 |
 | --- | --- | --- | --- | --- | --- |
 | `member` | 会员中心 | directory | `settings` | `/settings/member` | （无） |
 | `member_list` | 租户会员 | page | `member` | `/member/list` | `/member/list` |
@@ -140,7 +140,7 @@
 
 ## 7. 会员插件专用错误码速查
 
-| 业务码 | HTTP | 错误 i18n Key / 含义 |
+| 业务码 | HTTP 状态码 | 国际化键 / 含义 |
 | --- | --- | --- |
 | 40001 | 400 | `errors.member.fields_invalid`：字段非法（如积分与成长值同时调 0） |
 | 40002 | 400 | `errors.member.default_level_missing`：未设置默认等级 |

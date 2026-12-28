@@ -14,7 +14,7 @@ permission "system:oauth-audit:query" of built-in plugin "system" has no owning 
 
 ### 根因（源码核对）
 
-- `backend/internal/httpapi/routes.go` 声明了路由 `GET /api/system/logs/oauth`，并带 `Permission: "system:oauth-audit:query"`、`MenuCode: "system_oauth_audit"`、`MenuName: "查询绑定日志"`。
+- `server/internal/httpapi/routes.go` 声明了路由 `GET /api/system/logs/oauth`，并带 `Permission: "system:oauth-audit:query"`、`MenuCode: "system_oauth_audit"`、`MenuName: "查询绑定日志"`。
 - 前端 `page-map.tsx` 也已注册了对应组件：`'/system/log/oauth'` → `OAuthAuditPage`（`src/pages/system/oauth-audit`）。
 - 但是 `001_system_init.sql` 和 `plugin.sql` 都**没有插入 `code = 'system_oauth_audit'` 的菜单行**。权限同步器（`menuperm.Build`）解析 `MenuCode` 时找不到 `MenuCodeIndex` 对应项，把它归入 `unresolved`；`plugincenter` 的 `syncPermissionMenus` 对**内置插件**的未解析权限采取 fail-closed 策略，直接返回错误拒绝启动。
 - 已修复此菜单种子、或后来手工补了该菜单行的数据库不受影响；全新环境或重建卷后第一次启动才会踩中。
@@ -47,7 +47,7 @@ WHERE p.code = 'operations' AND p.deleted_at IS NULL
 
 ### 根因
 
-`schema_migration` 台账记录了每个核心 SQL 文件应用时的 **SHA-256** 校验和（`core_migrate.go`）。如果修改了已经执行过的 `backend/migrations/NNN_*.sql`（例如把后续补丁合并进 `001_system_init.sql`），启动时当前文件哈希与台账不一致，内核拒绝继续启动以防历史数据漂移。
+`schema_migration` 台账记录了每个核心 SQL 文件应用时的 **SHA-256** 校验和（`core_migrate.go`）。如果修改了已经执行过的 `server/migrations/NNN_*.sql`（例如把后续补丁合并进 `001_system_init.sql`），启动时当前文件哈希与台账不一致，内核拒绝继续启动以防历史数据漂移。
 
 ### 解决
 
@@ -112,7 +112,7 @@ database application role "..." is a superuser or has BYPASSRLS; use a separate 
 
 ### 端口被占用（5432 / 6379 / 5280 / 5279）
 
-本地开发时复制一份 `deploy/compose/docker-compose.dev-infra.yml` 改宿主机端口后用 `docker compose -f <副本> up -d` 启动即可，不要直接改仓库里的 compose 文件；生产端口覆盖方式见 [Docker Compose 全栈部署](/deploy/docker)。
+本地开发时复制一份 `deploy/compose/docker-compose.dev-infra.yml` 改宿主机端口后用 `docker compose -f <副本> up -d` 启动即可，不要直接改仓库里的 compose 文件；生产端口覆盖方式见 [Docker Compose 部署](/deploy/docker)。
 
 ### `admin-api` 容器一直 unhealthy 或 `up.sh` 等待 `/api/health` 超时
 
@@ -130,7 +130,7 @@ docker logs --tail=100 dragz-admin-api-1
 1. `postgres` 健康检查未过 → `admin-api` 根本没有可用数据库；先确认 `bash deploy/dev/infra.sh` 已把 postgres 拉起（`docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml ps`）。
 2. 全新库触发本文第 1 条的 `system_oauth_audit` 未归属错误。
 3. 老卷上的 `001_system_init` 校验和被改动（第 2 条）。
-4. `jobs-runner` 或 API 的 `DATABASE` 连的是宿主机 `127.0.0.1`：容器里 `127.0.0.1` 是容器自己，容器配置必须用服务名 `postgres`（参考 `backend/etc/admin-api.docker.yaml`）。
+4. `jobs-runner` 或 API 的 `DATABASE` 连的是宿主机 `127.0.0.1`：容器里 `127.0.0.1` 是容器自己，容器配置必须用服务名 `postgres`（参考 `server/etc/admin-api.docker.yaml`）。
 
 ## 8. 页面能开但接口 404 / 502，或 Vite 代理连不上
 

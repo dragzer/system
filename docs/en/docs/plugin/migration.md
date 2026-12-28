@@ -1,12 +1,12 @@
 # Plugin database migration
 
-The database table changes of the plugin are managed by implementing the optional interface `Migrator` to provide SQL files, and the bottom layer is executed by the platform migration engine **`platform/migrate`**. It and core baseline migration (`backend/migrations/`) are two sets of mechanisms with independent accounting and independent life cycles.
+The database table changes of the plugin are managed by implementing the optional interface `Migrator` to provide SQL files, and the bottom layer is executed by the platform migration engine **`platform/migrate`**. It and core baseline migration (`server/migrations/`) are two sets of mechanisms with independent accounting and independent life cycles.
 
 ## 1. Comparison of two sets of migration mechanisms
 
 | Comparative item | Core baseline migration | Plugin migration (this article) |
 | --- | --- | --- |
-| code location | `backend/migrations/NNN_name.sql` | `backend/plugins/<id>/migrations/<version>_<name>.sql` |
+| code location | `server/migrations/NNN_name.sql` | `server/plugins/<id>/migrations/<version>_<name>.sql` |
 | Loading method | `migrations/embed.go` Embed | Plugin's own `//go:embed migrations/*.sql` embed |
 | executor | `admin-api` core bootstrap process at startup | `platform/migrate.Engine`, triggered by `plugincenter` during the plugin installation/activation/startup process |
 | version field | Three-digit prefix (`001`, etc., `check-migrations.sh` constraint) | `plugin.Migration.Version` string (**sorted lexicographically**), `Notice`/`member` uses `"001"`, `"002"` to pad three digits with zeros |
@@ -25,7 +25,7 @@ import (
 	"path"
 	"strings"
 
-	"dragz-admin/backend/internal/plugin"
+	"dragz-admin/server/internal/plugin"
 )
 
 //go:embed migrations/*.sql
@@ -101,7 +101,7 @@ Any plugin table with tenant data must contain:
 3. `CREATE POLICY` uses `app_rls_bypass() OR tenant_id = app_current_tenant_id()` as both `USING` and `WITH CHECK`;
 4. It is recommended to add `BEFORE INSERT` trigger to call `app_fill_tenant_id()` and automatically fill the default `tenant_id` with session `app.tenant_id`.
 
-These three auxiliary functions are installed into the database by core multi-tenant migration and can be called directly by plugin migration (**Do not redefine or overwrite them in your own migration**). For a more complete DDL template, see [Handwritten CRUD practice](/backend/crud-tutorial).
+These three auxiliary functions are installed into the database by core multi-tenant migration and can be called directly by plugin migration (**Do not redefine or overwrite them in your own migration**). For a more complete DDL template, see [Handwritten CRUD practice](/server/crud-tutorial).
 
 ## 4. Migration execution guarantee (`platform/migrate/engine.go`)
 

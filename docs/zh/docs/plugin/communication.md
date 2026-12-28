@@ -1,6 +1,6 @@
 # 跨插件通信
 
-在 dragz 中，**插件不能直接 import 另一个插件的 Go 包**（`scripts/check-imports.sh` 强制拦截 `plugins/foo` 引用 `plugins/bar`）。如果两个插件需要协作（例如「商城插件」支付成功后通知「会员插件」加积分），通过以下三种合规方式进行：
+在 **知序**中，**插件不能直接 import 另一个插件的 Go 包**（`scripts/check-imports.sh` 强制拦截 `plugins/foo` 引用 `plugins/bar`）。如果两个插件需要协作（例如「商城插件」支付成功后通知「会员插件」加积分），通过以下三种合规方式进行：
 
 1. **进程内事件总线 `platform/eventbus`**（最常用，解耦发布者与订阅者）；
 2. **`app.Context` 共享上下文中的平台能力**（数据库连接、Redis、WebSocket、插件启用态查询、公开配置等）；
@@ -10,7 +10,7 @@
 
 ## 1. `platform/eventbus` API 参考
 
-源码：`backend/platform/eventbus/bus.go`。这是一个**进程内（in-process）同步 pub/sub 总线**，纯内存 map + `sync.RWMutex` 实现，支持多 goroutine 并发安全使用。
+源码：`server/platform/eventbus/bus.go`。这是一个**进程内（in-process）同步 pub/sub 总线**，纯内存 map + `sync.RWMutex` 实现，支持多 goroutine 并发安全使用。
 
 ### 1.1 结构定义
 
@@ -56,7 +56,7 @@ err := bus.Publish(ctx, ev)
 
 ## 2. 在插件里实现发布与订阅的标准姿势
 
-参考官方 `member` 插件的真实写法（`dragzer/member` 仓库 `backend/service.go`）：
+参考官方 `member` 插件的真实写法（`dragzer/member` 仓库 `server/service.go`）：
 
 ### 2.1 订阅：通过 `Runner.Start` 挂载
 
@@ -185,7 +185,7 @@ func (s *Service) publish(ctx context.Context, name string, payload map[string]a
 
 | 需求场景 | 推荐方式 |
 | --- | --- |
-| 跨进程后台任务（HTTP 进程投递，希望 `jobs-runner` 进程执行） | **Asynq 队列**或写 `sys_scheduled_job` / 自定义任务表让 `jobs-runner` 处理（见 [定时任务全解](/backend/jobs)） |
+| 跨进程后台任务（HTTP 进程投递，希望 `jobs-runner` 进程执行） | **Asynq 队列**或写 `sys_scheduled_job` / 自定义任务表让 `jobs-runner` 处理（见 [定时任务全解](/server/jobs)） |
 | 实时推送浏览器通知（即使 `notice` 插件停了，底层连接也在） | 使用 `app.Context.WS` WebSocket Hub 或写核心 `sys_notification` 表（通知铃铛通过核心通道收发） |
 | 需要同步查询另一个模块的数据（如校验部门是否存在） | 使用 `app.Context` 上共享的平台 Repository（例如 `ctx.Auth` 等核心 store 服务），或在 `platform/` 下提供无插件依赖的服务接口；插件自有的跨表查询应放进自己的 `queries/` + `sqlc`（见 [独立打包与交付](/plugin/package)） |
 | 检查目标插件当前是否启用 | `ctx.Plugins`（`pluginstate.Runtime` 快照），先判断启用再决定推送/发事件，避免给停用插件制造脏数据 |

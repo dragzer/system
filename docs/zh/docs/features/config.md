@@ -1,8 +1,8 @@
 # 配置中心
 
-dragz 的配置分为四层，理解这四层的关系对运维和二次开发都很重要：
+**知序**的配置分为四层，理解这四层的关系对运维和二次开发都很重要：
 
-1. **进程静态配置（YAML 文件）**：`backend/etc/admin-api.yaml` 与 `jobs-runner.yaml`，通过 `conf.UseEnv()` 支持环境变量覆盖。控制监听端口、数据库 DSN、JWT 密钥、Asynq 时区等启动级参数（见 [配置文件全解](/guide/env-config)）。
+1. **进程静态配置（YAML 文件）**：`server/etc/admin-api.yaml` 与 `jobs-runner.yaml`，通过 `conf.UseEnv()` 支持环境变量覆盖。控制监听端口、数据库 DSN、JWT 密钥、Asynq 时区等启动级参数（见 [配置文件全解](/guide/env-config)）。
 2. **全局参数配置（`sys_config`）**：数据库中的业务参数，由超管在「配置管理」维护，部分键允许租户覆盖。
 3. **租户参数覆盖（`sys_tenant_config`）**：租户管理员在「租户设置」里针对 `tenant_overridable = true` 的键设置本租户的值，删除覆盖即恢复全局值。
 4. **集成配置实体表**：邮件 SMTP（`sys_mail_config`）、存储（`sys_storage_config`）、短信（`sys_sms_config`）、社交登录（`sys_social_provider`）各自有独立表与专用 CRUD 接口，不走通用 `sys_config` 键值。
@@ -11,7 +11,7 @@ dragz 的配置分为四层，理解这四层的关系对运维和二次开发�
 
 「配置管理」菜单（`system_config`）位于**平台管理**下（`route_path = /platform/config`，组件 `/system/config/index`）。页面内部通过 URL 查询参数 `?tab=...` 切换 7 个标签页，每个标签页对应一个 `visible = FALSE` 的隐藏页面菜单节点，用于挂载该标签页的按钮权限：
 
-| 标签页 | `?tab=` 值 | 菜单 code（按钮父节点） | 对应权限前缀 |
+| 标签页 | 标签参数值 | 菜单码（按钮父节点） | 对应权限前缀 |
 | --- | --- | --- | --- |
 | 网站配置 | `website` | `system_config_website` | `system:config:query` / `update` |
 | 邮件配置 | `mail` | `system_config_mail` | `system:config:mail:*` |
@@ -47,7 +47,7 @@ dragz 的配置分为四层，理解这四层的关系对运维和二次开发�
 
 基线种子写入的核心配置键如下：
 
-| `config_key` | 分组 | 默认值 | `tenant_overridable` | 作用 |
+| 配置键 | 分组 | 默认值 | 租户可覆盖 | 作用 |
 | --- | --- | --- | --- | --- |
 | `system.dateTimeFormat` | basic | `YYYY-MM-DD HH:mm:ss` | ✅ 是 | 日期时间格式 |
 | `system.companyName` | basic | `''` | ✅ 是 | 公司名称/平台品牌名 |

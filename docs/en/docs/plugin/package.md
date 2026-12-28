@@ -31,18 +31,7 @@ This mechanism is implemented by the `internal/pluginpkg` package in the `dragze
 
 The top-level directory name is in fixed format (`manifest.PackageDirName()`): **`plugin-<id>-v<version>`**, for example `plugin-demo-v0.1.0/`.
 
-```text
-plugin-demo-v0.1.0/
-├── manifest.json                 # Package metadata (required)
-├── backend/                      # Backend plug-in source code (required directory): corresponding to the host backend/plugins/<id>/ content
-│   ├── plugin.go
-│   ├── handlers.go
-│   └── migrations/001_init.sql
-└── frontend/
-    ├── pages/                    # Front-end page directory collection (subpath deduced by manifest.Components)
-    │   └── demo/                 # Corresponds to component /demo/index (remove the last /index)
-    │       ├── index.tsx
-    │       └── plugin-ui.tsx     # Optional: Shell extension entry (PluginUI is exported by default)
+```textplugin-demo-v0.1.0/├── manifest.json                 # Package metadata (required)├── server/                      # Backend plug-in source code (required directory): corresponding to the host server/plugins/<id>/ content│   ├── plugin.go│   ├── handlers.go│   └── migrations/001_init.sql└── admin/    ├── pages/                    # Front-end page directory collection (subpath deduced by manifest.Components)    │   └── demo/                 # Corresponds to component /demo/index (remove the last /index)    │       ├── index.tsx    │       └── plugin-ui.tsx     # Optional: Shell extension entry (PluginUI is exported by default)
     ├── locales/                  # Optional: entry fragment
     │   ├── en.json               # Contains only { "pages": { "demo": { ... } } }
     │   └── zh.json
@@ -80,15 +69,7 @@ dzb pack -from-host -workspace ../staging -id demo -o dist/plugin-demo-v0.1.0.zi
 | `-o` | Output zip file path; if empty, the default is to write to the current working directory `./plugin-<id>-v<ver>.zip` |
 | `-dir` | Output the unpacked warehouse layout directory; **mutually exclusive with `-o`** |
 
-### What does the packaging process do?
-
-1. Read `manifest.json` in the root directory of `-plugin-dir` and verify (engine version, ID regularity, component list, etc.) to force it to be consistent with `-id` (if passed in).
-2. Write `backend/`, `frontend/pages/`, `frontend/locales/`, `frontend/page-map.json` and other files into the package according to a fixed layout (reject `go.mod`/`package.json`, etc.).
-3. `-from-host` extracts `pages.<id>` chunks from host `zh.json`/`en.json` and scans host `page-map.tsx` to generate `frontend/page-map.json`.
-4. Output the zip or directory and prompt the recipient on how to install it in the terminal.
-
-## 3. Use `dzb assemble` to install the plugin package
-
+### What does the packaging process do?1. Read `manifest.json` in the root directory of `-plugin-dir` and verify (engine version, ID regularity, component list, etc.) to force it to be consistent with `-id` (if passed in).2. Write `server/`, `admin/pages/`, `admin/locales/`, `admin/page-map.json` and other files into the package according to a fixed layout (reject `go.mod`/`package.json`, etc.).3. `-from-host` extracts `pages.<id>` chunks from host `zh.json`/`en.json` and scans host `page-map.tsx` to generate `admin/page-map.json`.4. Output the zip or directory and prompt the recipient on how to install it in the terminal.## 3. Use `dzb assemble` to install the plugin package
 Command: `dzb assemble -workspace <staging root directory> ...` (`-workspace` should point to the staging tree created by `dzb staging`; when passing `-system`, staging will be exported first if the workspace does not exist).
 
 ### 3.1 Full parameter solution
@@ -155,20 +136,7 @@ dzb assemble -workspace ../staging -zip dist/plugin-demo-v0.2.0.zip -force
 ### 3.4 Finishing must-do list after assembly
 
 `dzb assemble` only does file copying and string patching. After completion, it must be executed in the **staging workspace** (the root directory pointed to by `-workspace`):
-
-```bash
-# 1. Backend formatting + dependency sorting (if go get is added manually) + compilation and testing
-cd backend
-gofmt -w plugins/all/all.go plugins/<id>
-go build ./...
-go test ./plugins/all/... ./internal/menuperm/...
-
-# 2. Front-end type checking and entry alignment
-cd ../frontend/admin
-pnpm check:i18n
-pnpm typecheck
-
-# 3. Check that all menu Components have named exports
+```bash# 1. Backend formatting + dependency sorting (if go get is added manually) + compilation and testingcd servergofmt -w plugins/all/all.go plugins/<id>go build ./...go test ./plugins/all/... ./internal/menuperm/...# 2. Front-end type checking and entry alignmentcd ../adminpnpm check:i18npnpm typecheck# 3. Check that all menu Components have named exports
 pnpm exec vitest run src/router/page-map.test.tsx
 ```
 
@@ -176,7 +144,4 @@ After passing the check, recompile and deploy the `admin-api` / `jobs-runner` / 
 
 ## 4. The difference between uninstallation (uninstallation) and runtime uninstallation
 
-Please distinguish between two levels of "uninstallation":
-
-1. **Uninstall during runtime (click "Uninstall" on the plugin management interface)**: Only DROP the plugin business table, clean up `sys_plugin` records/menu/migration accounting/tenant settings, **will not delete the plugin Go source code and front-end files that have been merged in the host code file**. Therefore, the plugins that were uninstalled during runtime are still in the plugin list the next time you restart (they are not enabled and can be reinstalled), but the data has been cleared.
-2. **Source code level removal (completely remove a plugin from the deliverable)**: Do not delete the patch manually in the host repository; the correct approach is to modify edition/lock (or directly use `dzb staging` to rebuild a new staging workspace and only assemble the required plugin) so that the plugin no longer appears in the assembly tree. If you really need to manually remove it from a staging tree, delete the `backend/plugins/<id>` and corresponding front-end `src/pages/...` directories, and remove the corresponding import and array items from `plugins/all/all.go`, `page-map.tsx`, `page-map.test.tsx`, and `registry.tsx`; after deletion, run `go build ./...` and `pnpm typecheck` to confirm that there are no residual references. The `dragzer/system` core repository itself no longer contains the `member` / `notice` source code.
+Please distinguish between two levels of "uninstallation":1. **Uninstall during runtime (click "Uninstall" on the plugin management interface)**: Only DROP the plugin business table, clean up `sys_plugin` records/menu/migration accounting/tenant settings, **will not delete the plugin Go source code and front-end files that have been merged in the host code file**. Therefore, the plugins that were uninstalled during runtime are still in the plugin list the next time you restart (they are not enabled and can be reinstalled), but the data has been cleared.2. **Source code level removal (completely remove a plugin from the deliverable)**: Do not delete the patch manually in the host repository; the correct approach is to modify edition/lock (or directly use `dzb staging` to rebuild a new staging workspace and only assemble the required plugin) so that the plugin no longer appears in the assembly tree. If you really need to manually remove it from a staging tree, delete the `server/plugins/<id>` and corresponding front-end `src/pages/...` directories, and remove the corresponding import and array items from `plugins/all/all.go`, `page-map.tsx`, `page-map.test.tsx`, and `registry.tsx`; after deletion, run `go build ./...` and `pnpm typecheck` to confirm that there are no residual references. The `dragzer/system` core repository itself no longer contains the `member` / `notice` source code.

@@ -39,7 +39,7 @@
 | 删除配置 | DELETE | `/api/system/storage-configs/:id` | `system:config:storage:delete` |
 | 连通性测试 | POST | `/api/system/storage-configs/:id/test` | `system:config:storage:test`（审计动作 `execute`） |
 
-测试时会写入 `_storage-test/` 前缀的探针文件；残留的测试文件由定时任务 **`cleanup.storage_test_files`**（默认 `retentionHours` 种子为 1 小时，代码默认 24，最大 168 小时）定期清理，见 [定时任务全解](/backend/jobs)。
+测试时会写入 `_storage-test/` 前缀的探针文件；残留的测试文件由定时任务 **`cleanup.storage_test_files`**（默认 `retentionHours` 种子为 1 小时，代码默认 24，最大 168 小时）定期清理，见 [定时任务全解](/server/jobs)。
 
 ## 2. 文件管理与引用机制
 

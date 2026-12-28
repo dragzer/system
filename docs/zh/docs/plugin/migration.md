@@ -1,12 +1,12 @@
 # 插件数据库迁移
 
-插件的数据库表变更通过实现可选接口 `Migrator` 提供 SQL 文件来管理，底层由平台迁移引擎 **`platform/migrate`** 执行。它和核心基线迁移（`backend/migrations/`）是两套**独立记账、独立生命周期**的机制。
+插件的数据库表变更通过实现可选接口 `Migrator` 提供 SQL 文件来管理，底层由平台迁移引擎 **`platform/migrate`** 执行。它和核心基线迁移（`server/migrations/`）是两套**独立记账、独立生命周期**的机制。
 
 ## 1. 两套迁移机制对比
 
 | 对比项 | 核心基线迁移 | 插件迁移（本篇） |
 | --- | --- | --- |
-| 代码位置 | `backend/migrations/NNN_name.sql` | `backend/plugins/<id>/migrations/<version>_<name>.sql` |
+| 代码位置 | `server/migrations/NNN_name.sql` | `server/plugins/<id>/migrations/<version>_<name>.sql` |
 | 加载方式 | `migrations/embed.go` 嵌入 | 插件自己的 `//go:embed migrations/*.sql` 嵌入 |
 | 执行者 | `admin-api` 启动时的核心 bootstrap 流程 | `platform/migrate.Engine`，由 `plugincenter` 在插件安装/启用/启动流程中触发 |
 | 版本字段 | 三位数字前缀（`001` 等，`check-migrations.sh` 约束） | `plugin.Migration.Version` 字符串（**按字典序排序**），`Notice`/`member` 用 `"001"`、`"002"` 补零三位数 |
@@ -25,7 +25,7 @@ import (
 	"path"
 	"strings"
 
-	"dragz-admin/backend/internal/plugin"
+	"dragz-admin/server/internal/plugin"
 )
 
 //go:embed migrations/*.sql
@@ -101,7 +101,7 @@ func (Plugin) Migrations() []plugin.Migration {
 3. `CREATE POLICY` 使用 `app_rls_bypass() OR tenant_id = app_current_tenant_id()` 同时作为 `USING` 与 `WITH CHECK`；
 4. 建议加 `BEFORE INSERT` 触发器调用 `app_fill_tenant_id()`，自动用会话 `app.tenant_id` 填充缺省的 `tenant_id`。
 
-这三个辅助函数由核心多租户迁移安装到数据库中，插件迁移直接调用即可（**不要在自己的迁移里重新定义或覆盖它们**）。更完整的 DDL 模板见 [手写 CRUD 实战](/backend/crud-tutorial)。
+这三个辅助函数由核心多租户迁移安装到数据库中，插件迁移直接调用即可（**不要在自己的迁移里重新定义或覆盖它们**）。更完整的 DDL 模板见 [手写 CRUD 实战](/server/crud-tutorial)。
 
 ## 4. 迁移执行保证（`platform/migrate/engine.go`）
 

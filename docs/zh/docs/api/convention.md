@@ -1,6 +1,6 @@
 # 接口通用规范
 
-dragz 后端所有 HTTP 接口由 `admin-api` 进程提供，默认监听 **5280** 端口，业务接口统一以 `/api` 为前缀（K3s 中 Traefik 按 `/api/*` 转发到 `admin-api:5280`，其余路径转发到前端 Nginx）。
+**知序**后端所有 HTTP 接口由 `admin-api` 进程提供，默认监听 **5280** 端口，业务接口统一以 `/api` 为前缀（K3s 中 Traefik 按 `/api/*` 转发到 `admin-api:5280`，其余路径转发到前端 Nginx）。
 
 ## 1. 响应信封
 
@@ -37,7 +37,7 @@ dragz 后端所有 HTTP 接口由 `admin-api` 进程提供，默认监听 **5280
 
 - 成功通常返回 **HTTP 200** + `code: 0`。
 - 失败时 HTTP 状态码与业务码**同时非成功**：参数/业务错误常用 `400`/`409`，未认证返回 `401`，无权限/强制改密返回 `403`，未就绪或邮件/短信未配置返回 `503`。
-- 前端 `request.ts` 对两类信号做无感刷新重试：HTTP `401` 或业务码 **`40320`**（详见 [请求层与会话同步](/frontend/request-auth)）。因此第三方脚本不能只凭 HTTP 200 判断成功，必须检查 `code === 0`。
+- 前端 `request.ts` 对两类信号做无感刷新重试：HTTP `401` 或业务码 **`40320`**（详见 [请求层与会话同步](/admin/request-auth)）。因此第三方脚本不能只凭 HTTP 200 判断成功，必须检查 `code === 0`。
 - 个别失败场景使用 HTTP 200 + 非 0 `code` 或 HTTP 4xx/5xx + 非 0 `code`，以各接口实现为准；统一以 `code` 字段为准。
 
 ## 2. 请求头、Cookie 与通用参数
@@ -96,7 +96,7 @@ dragz 后端所有 HTTP 接口由 `admin-api` 进程提供，默认监听 **5280
 
 - 机器可读 OpenAPI 文件位于仓库 **`api/openapi/openapi.json`**，由命令生成：
   ```bash
-  cd backend
+  cd server
   go run ./cmd/gen-api
   ```
 - CI（`.github/workflows/ci.yml`）执行 `gen-api` 后运行 `git diff --exit-code -- api/openapi/openapi.json`，**只要改了 `Routes()`（路径、方法、权限、MenuCode 等）却忘了重新生成 `openapi.json`，流水线立即失败**。提交前务必重新生成并一起提交。
@@ -104,7 +104,7 @@ dragz 后端所有 HTTP 接口由 `admin-api` 进程提供，默认监听 **5280
 
 ## 7. 常见业务错误码速查
 
-完整错误码表与国际化机制见 [错误码与国际化](/backend/error-i18n)，这里列出联调最常用的：
+完整错误码表与国际化机制见 [错误码与国际化](/server/error-i18n)，这里列出联调最常用的：
 
 | 业务码 | HTTP | 含义与前端行为 |
 | --- | --- | --- |

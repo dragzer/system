@@ -4,7 +4,7 @@ The email module is responsible for the platform SMTP sending account, the cover
 
 - **Configuration Portal**: Platform Management → Configuration Management → "Email Configuration" tab (`?tab=mail`) and "Email Template" tab (`?tab=mail-template`)
 - **Email log page**: Operation and maintenance audit → Email log (code `system_mail_log`, `route_path = /operations/mail-logs`, component `/system/mail-log/index`)
-- **Underlying packages**: `platform/mailer`, `backend/internal/mailtemplate`, `internal/httpapi/settings.go` and `mail_template.go`
+- **Underlying packages**: `platform/mailer`, `server/internal/mailtemplate`, `internal/httpapi/settings.go` and `mail_template.go`
 
 ## 1. SMTP account configuration (`sys_mail_config`)
 

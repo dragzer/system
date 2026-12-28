@@ -153,11 +153,11 @@ The project provides one-click acceptance scripts and dedicated integration test
 
 ```bash
 # Execute under Linux / WSL2: start a one-time PG container + three roles + full migration, and run isolation tests with ordinary application roles
-bash backend/scripts/verify-rls.sh
+bash server/scripts/verify-rls.sh
 # Or execute it in the backend directory make verify-rls
 
 # If you manually run integration tests on an existing test library, you need to explicitly set the DSN (otherwise the relevant tests will be automatically skipped)
-cd backend
+cd server
 DRAGZ_VERIFY_DSN='postgres://dragz_app:...?sslmode=disable' \
 DRAGZ_VERIFY_PLATFORM_DSN='postgres://dragz_platform:...?sslmode=disable' \
   go test ./internal/store -run 'TenantRLS'

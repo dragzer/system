@@ -17,4 +17,4 @@ The conventions related to the core repository remain unchanged:
 
 - The database is still created by `deploy/db/postgres-init.sql` with three identities of `dragz_app` / `dragz_migrate` / `dragz_platform` and authorized; `Database.DataSource` that applies the connection string must use `dragz_app` (without `BYPASSRLS`), otherwise row-level isolation will not take effect.
 - Development convenience items must be turned off online: `AllowDevSecrets: false`, `CookieSecure: true`, non-default keys, `DB_BIND_IP` are only bound to the intranet address; see `dragzer/build/docs/secrets.md` for details.
-- The core migration is located in `backend/migrations/` (`001` baseline + subsequent `NNN_*.sql`); the plugin's own migration is delivered with the plugin package and executed as `dragz_migrate` when started by `admin-api`.
+- The core migration is located in `server/migrations/` (`001` baseline + subsequent `NNN_*.sql`); the plugin's own migration is delivered with the plugin package and executed as `dragz_migrate` when started by `admin-api`.

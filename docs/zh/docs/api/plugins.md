@@ -3,7 +3,7 @@
 `notice`（通知公告）与 `member`（会员中心）是独立插件仓库（`dragzer/notice`、`dragzer/member`），不随核心宿主 `dragzer/system` 编译。`dragzer/build` 按 edition 把插件装配进 staging 树后一起编译成 `admin-api` 二进制（`standard` 含 `notice`，`full` 含两者）；接口由各自插件包的 `Routes()` 声明，随插件在数据库中的 `enabled` 状态生效。
 
 :::info 插件停用时的接口表现
-插件被停用后，其路由守卫与生命周期按内核与插件中心的停用策略处理（`enabled = false` 持久化在 `sys_plugin`）；前端菜单在下次同步时隐藏对应入口，页面加载时若遇到 404 会触发节流插件状态同步（见 [请求层与会话同步](/frontend/request-auth)）。重启服务后只有 `enabled = true` 且依赖满足的插件会自动 `Start()`。
+插件被停用后，其路由守卫与生命周期按内核与插件中心的停用策略处理（`enabled = false` 持久化在 `sys_plugin`）；前端菜单在下次同步时隐藏对应入口，页面加载时若遇到 404 会触发节流插件状态同步（见 [请求层与会话同步](/admin/request-auth)）。重启服务后只有 `enabled = true` 且依赖满足的插件会自动 `Start()`。
 :::
 
 ## 1. `notice` 插件接口（15 条）
@@ -51,7 +51,7 @@
 
 ### 2.1 租户会员与等级（14 条，受权限码保护）
 
-| 方法 | 路径 | 权限码 | MenuCode | 说明 |
+| 方法 | 路径 | 权限码 | 菜单码 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/member/members` | `member:user:query` | `member_list` | 分页查询当前租户的会员档案（关联等级、成长值、积分） |
 | GET | `/api/member/members/:id` | `member:user:detail` | `member_list` | 查询会员详情 |
@@ -137,4 +137,4 @@ growth  = floor(amountFen * growthPerYuan  / 100)
 1. 在插件包的 `Routes() []plugin.Route` 中声明 `Method`、`Path`（以 `/api/` 开头）、`Permission`、`MenuCode`、`AuditModule`/`AuditAction`。
 2. 如果希望前端侧边栏出现入口：在 `Meta.Menus` 声明页面 `Menu`（`Code` 与路由 `MenuCode` 对应，`Component` 指向前端 `src/pages/` 下的目录键），并在前端 `src/pages/...` 提供页面组件；插件的 `page-map.json` 与语言包片段会在构建期由 `dzb assemble` 合并进 staging 宿主。
 3. 自定义模块的写操作审计：在 `Meta.AuditModules`（必要时还有 `Meta.AuditActions`）声明模块/动作编码与中英文名称，否则启动时的审计契约检查会报错。
-4. 核心仓库的 `api/openapi/openapi.json` 只覆盖纯核心路由：核心路由变化时运行 `cd backend && go run ./cmd/gen-api` 更新它并同步 `routes.golden` / `buttons.golden`；业务插件的路由/按钮由 `dragzer/build` 的按 edition OpenAPI 金样（`golden/openapi/*.json`）守护，插件仓库改动后按 build 仓库的 golden SOP 更新。
+4. 核心仓库的 `api/openapi/openapi.json` 只覆盖纯核心路由：核心路由变化时运行 `cd server && go run ./cmd/gen-api` 更新它并同步 `routes.golden` / `buttons.golden`；业务插件的路由/按钮由 `dragzer/build` 的按 edition OpenAPI 金样（`golden/openapi/*.json`）守护，插件仓库改动后按 build 仓库的 golden SOP 更新。

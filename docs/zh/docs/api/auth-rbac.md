@@ -1,6 +1,6 @@
 # 认证与权限接口
 
-本篇整理认证会话、个人资料、用户/部门/岗位/角色/菜单，以及租户成员与邀请相关接口。所有路由均来自 `backend/internal/httpapi/routes.go` 的真实声明。
+本篇整理认证会话、个人资料、用户/部门/岗位/角色/菜单，以及租户成员与邀请相关接口。所有路由均来自 `server/internal/httpapi/routes.go` 的真实声明。
 
 标记说明：
 - **公开**：`Public: true`，无需 Token。
@@ -130,7 +130,7 @@
 
 ## 6. 角色与菜单
 
-| 方法 | 路径 | 权限码 / AnyOf | 平台限制 | 说明 |
+| 方法 | 路径 | 权限码 / 任一满足 | 平台限制 | 说明 |
 | --- | --- | --- | --- | --- |
 | GET | `/api/system/roles` | `system:role:query` | — | 角色列表（`keyword`、`enabled`） |
 | POST | `/api/system/roles` | `system:role:create` | — | 新建角色 |
@@ -152,7 +152,7 @@
 
 这些只读选项接口用 `AnyOf` 让多个业务页面都能加载下拉框，而不必给无关角色硬塞查询权限：
 
-| 方法 | 路径 | 任一满足权限码（AnyOf） |
+| 方法 | 路径 | 任一满足权限码 |
 | --- | --- | --- |
 | GET | `/api/system/options/departments` | `system:department:query`、`system:role:query`、`system:role:update`、`system:role:grant`、`system:role:grants`、`system:member:query`、`system:member:invite`、`system:member:update` |
 | GET | `/api/system/options/positions` | `system:position:query`、`system:member:query`、`system:member:invite`、`system:member:update` |
@@ -163,7 +163,7 @@
 
 以下接口在**当前登录租户**上下文内操作（有 RLS 隔离），权限码带 `MenuCode`（如 `system_member`、`system_invite`）以绑定归属菜单：
 
-| 方法 | 路径 | 权限码（MenuCode） | 说明 |
+| 方法 | 路径 | 权限码（菜单码） | 说明 |
 | --- | --- | --- | --- |
 | GET | `/api/tenant/members` | `system:member:query`（`system_member`） | 当前租户成员列表（关联角色、部门、岗位） |
 | PUT | `/api/tenant/members/:id` | `system:member:update`（`system_member`） | 修改成员部门、角色、岗位、`is_tenant_admin` 等（保护最后一个租户管理员） |

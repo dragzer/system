@@ -28,7 +28,7 @@ A plugin-based admin foundation: **Go + go-zero + PostgreSQL + React**. Business
 ## Layout
 
 ```
-backend/
+server/
   api/                route registration and OpenAPI entry
   cmd/                admin-api (HTTP), jobs-runner (scheduler/worker), gen-api
   internal/
@@ -48,22 +48,21 @@ backend/
   queries/            sqlc SQL sources
   schema/             table snapshot aligned with migrations
   migrations/         bootstrap scripts that run only on an empty database
-  docs/               official documentation pages (zh-CN, per section)
+  docs/               official documentation pages (zh-CN, per section; site shell lives in dragzer/build/website/)
   etc/                config samples
 deploy/               local dev infrastructure (postgres/redis compose) and deploy/dev scripts
-frontend/admin/       admin frontend
-website/              Docusaurus site shell for docs/ (search, sidebars, theme)
+admin/       admin frontend
 images/               single source of truth for documentation screenshots (en/ English UI, cn/ Chinese UI; admin shots flat)
 ```
 
 ## Quick start
 
-Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `deploy/dev/frontend.ps1` / `frontend.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
+Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `deploy/dev/admin.ps1` / `admin.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
 
 ```bash
 bash deploy/dev/infra.sh             # start postgres + redis (containers, dev only)
-bash deploy/dev/backend.sh           # build + start admin-api and jobs-runner on the host
-bash deploy/dev/frontend.sh          # start the admin-ui Vite dev server (5279)
+bash deploy/dev/server.sh           # build + start admin-api and jobs-runner on the host
+bash deploy/dev/admin.sh          # start the admin-ui Vite dev server (5279)
 bash deploy/dev/infra.sh --stop      # stop postgres + redis
 ```
 
@@ -81,11 +80,11 @@ Production images, Compose stacks, k3s manifests and release artifacts are built
 ```bash
 bash deploy/dev/infra.sh                         # start postgres + redis only
 
-cd backend
+cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml   # only when scheduled jobs are needed
 
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev                                 # 5279, /api proxied to 127.0.0.1:5280
 ```
@@ -95,7 +94,7 @@ pnpm dev                                 # 5279, /api proxied to 127.0.0.1:5280
 All of these must be green before committing:
 
 ```bash
-cd backend
+cd server
 go build ./... && go vet ./... && go test ./...
 gofmt -l .                               # must be empty; CI fails otherwise
 bash scripts/check-imports.sh            # three-layer dependency direction
@@ -103,7 +102,7 @@ bash scripts/check-migrations.sh         # unique NNN_ migration prefixes
 bash scripts/check_fail_i18n.sh          # message keys aligned across zh/en
 go run ./cmd/gen-api                     # regenerate openapi.json when routes change
 
-cd ../frontend/admin
+cd ../admin
 pnpm typecheck && pnpm lint && pnpm check:i18n && pnpm test && pnpm build
 ```
 
@@ -147,7 +146,7 @@ tenant is not the same as losing platform access.
 - Only uninstall deletes data, and only for a plugin that is already **disabled**: one transaction drops the tables declared in `Meta.DropTables`, deletes the plugin's menus and migration bookkeeping, and the plugin is back to "never installed".
 - A plugin's menus are declared in `Meta.Menus` and keyed by `code`; the platform assigns the id, so a plugin never writes one. Migrations live in `plugins/<id>/migrations/NNN_*.sql` (append-only, checksum-verified).
 
-Writing a plugin: [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md).
+Writing a plugin: [server/docs/PLUGIN.md](server/docs/PLUGIN.md).
 
 ### Official plugin repositories
 
@@ -168,18 +167,18 @@ Every document exists in two languages: the plain filename is English, the `_CN.
 
 | Doc | Contents |
 |------|----------|
-| [website/README_CN.md](../zh/website/README.md) | **Official docs site** (Docusaurus, Chinese, 65 guide pages + home): guides, features, architecture, backend/frontend, plugin dev, database, API reference, deployment and FAQ; run `cd website && pnpm install && pnpm dev` |
-| [backend/docs/CONVENTIONS.md](backend/docs/CONVENTIONS.md) | Layering, errors and i18n, sqlc, authorization, permission buttons, plugins, bootstrap DDL and migrations |
-| [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md) | Plugin development guide: layout, contract, migrations, menus, permissions, self-check list |
-| [backend/docs/COMPONENTS.md](backend/docs/COMPONENTS.md) | Components and dependency inventory |
-| [backend/docs/NORMS_GAP.md](backend/docs/NORMS_GAP.md) | Settled norms and the multi-database playbook |
-| [frontend/admin/README.md](frontend/admin/README.md) | Frontend guide: menu-driven routing, permission codes, request layer, CRUD scaffolding, testing |
+| [website/README_CN.md](../zh/website/README.md) | **Official docs site** (Docusaurus, Chinese, 65 guide pages + home; site shell in `dragzer/build/website/`): guides, features, architecture, server/admin, plugin dev, database, API reference, deployment and FAQ; run `cd build/website && pnpm install && pnpm dev` |
+| [server/docs/CONVENTIONS.md](server/docs/CONVENTIONS.md) | Layering, errors and i18n, sqlc, authorization, permission buttons, plugins, bootstrap DDL and migrations |
+| [server/docs/PLUGIN.md](server/docs/PLUGIN.md) | Plugin development guide: layout, contract, migrations, menus, permissions, self-check list |
+| [server/docs/COMPONENTS.md](server/docs/COMPONENTS.md) | Components and dependency inventory |
+| [server/docs/NORMS_GAP.md](server/docs/NORMS_GAP.md) | Settled norms and the multi-database playbook |
+| [admin/README.md](admin/README.md) | Frontend guide: menu-driven routing, permission codes, request layer, CRUD scaffolding, testing |
 | [deploy/local-dev.md](../zh/docs/deploy/local-dev.md) | Local development setup, port conflicts, and deployment notes (Chinese; English to follow) |
 
 ## Known limitations
 
 - **Multi-replica convergence can lag up to 5 seconds**: every replica keeps its own plugin-state snapshot. `admin-api` runs a 5-second watcher after startup that re-reads `sys_plugin`, so a toggle on replica A reaches replica B within one interval at worst (no restart required). Redis subscription was not used: go-zero's redis client exposes no subscriber, and polling a table of a dozen rows is cheaper than one more connection plus reconnect / dropped-message handling. For faster convergence, lower `plugincenter.DefaultWatchInterval`.
-- **Single database engine**: PostgreSQL only. `Database.Driver` accepts `postgres`/`postgresql` and is validated at startup. Another engine needs a new store implementation (the `$1` placeholders in sqlc queries, `pqtype` and advisory locks are PG-specific); the business layer does not change. Extension steps: [NORMS_GAP.md](backend/docs/NORMS_GAP.md).
+- **Single database engine**: PostgreSQL only. `Database.Driver` accepts `postgres`/`postgresql` and is validated at startup. Another engine needs a new store implementation (the `$1` placeholders in sqlc queries, `pqtype` and advisory locks are PG-specific); the business layer does not change. Extension steps: [NORMS_GAP.md](server/docs/NORMS_GAP.md).
 - **Uninstall does not run down-migrations**: migrations are append-only, there are no `down` files. Uninstall relies on the plugin declaring its tables in `Meta.DropTables`; a missing declaration raises no error and leaves orphan tables behind (the self-check list covers this).
 
 ## License

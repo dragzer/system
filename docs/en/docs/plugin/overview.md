@@ -8,7 +8,7 @@ dragz adopts the plugin model of **registration during compilation + start and s
 
 Summarize this plugin model in one sentence:
 
-> The plugin distributes the source code in a delivery package (zip or GitHub repository); during the **build period**, it merges the host's `backend/plugins/<id>` and the front-end page directory through `dzb assemble`, and then compiles **the same Go binary** and **the same front-end SPA package**. Runtime enablement/disablement is managed by `platform/plugincenter`, and there is no runtime hot-loading of binaries.
+> The plugin distributes the source code in a delivery package (zip or GitHub repository); during the **build period**, it merges the host's `server/plugins/<id>` and the front-end page directory through `dzb assemble`, and then compiles **the same Go binary** and **the same front-end SPA package**. Runtime enablement/disablement is managed by `platform/plugincenter`, and there is no runtime hot-loading of binaries.
 
 Why choose this model?
 
@@ -22,8 +22,8 @@ There are two sources when developing the dragz plugin, and the final running fo
 
 | Dimensions | Core built-in plugin (`system`) | Official business/third-party plugins (such as `member`, `notice`) |
 | --- | --- | --- |
-| Source code location | Located directly in this warehouse `backend/plugins/system/` | Independent repository (`dragzer/member`, `dragzer/notice`, etc.) or independent zip package containing `manifest.json` + `backend/` + `frontend/` |
-| Enter the main project mode | Developed directly in the core warehouse and registered at `backend/plugins/all/all.go` | Before building, execute `dzb assemble -workspace <staging> -repo ...` or `-dir ...` / `-zip ...` in the staging tree. CLI copies `backend/plugins/<id>` and front-end pages and automatically patches them. |
+| Source code location | Located directly in this warehouse `server/plugins/system/` | Independent repository (`dragzer/member`, `dragzer/notice`, etc.) or independent zip package containing `manifest.json` + `server/` + `admin/` |
+| Enter the main project mode | Developed directly in the core warehouse and registered at `server/plugins/all/all.go` | Before building, execute `dzb assemble -workspace <staging> -repo ...` or `-dir ...` / `-zip ...` in the staging tree. CLI copies `server/plugins/<id>` and front-end pages and automatically patches them. |
 | `manifest.json` | The core does not need | The delivery contract (verification version, engineRange, dependencies, component list) will also be reflected in `Meta()` of `plugin.go` after integration; `manifest.json` will not be read during runtime to determine whether it can be started. |
 | Start, stop and uninstall during runtime | Go `sys_plugin` table with `plugincenter` life cycle logic | exactly the same |
 
@@ -73,7 +73,7 @@ After implementing `Start(ctx *app.Context) func()`:
   - The first character must be a lowercase letter `a-z`; subsequent characters can only be **lowercase letters or numbers**;
   - **Total length 3–16 bits**;
   - **No underscores, hyphens or capital letters**! For example, `crm` (3 digits are legal), `crm2` (valid), `my_shop` (with underscore, **illegal**), `crm-x` (with hyphen, **illegal**), `ab` (length 2, **illegal**).
-- **Multiple identities of IDs**: The plugin ID is simultaneously the directory name (`backend/plugins/<id>`), the recommended prefix for the database table (such as `<id>_...`), the tenant setting key namespace prefix (`<id>.xxx`), and the permission button ownership plugin ID (`sys_menu.plugin_id`).
+- **Multiple identities of IDs**: The plugin ID is simultaneously the directory name (`server/plugins/<id>`), the recommended prefix for the database table (such as `<id>_...`), the tenant setting key namespace prefix (`<id>.xxx`), and the permission button ownership plugin ID (`sys_menu.plugin_id`).
 - **Menu ownership**: `Meta.Menus` declares the menu, `ParentCode` points to the existing menu code (either core or plugin menu), `plugin_id` is automatically set as the plugin ID by the platform. The platform uses SQL to trim its menu when the plugin is disabled and restored when it is enabled; see [Plugin contract reference](/plugin/contract) for specific synchronization rules.
 
 ## 5. The boundary between plugins and core (Imports discipline)
@@ -84,18 +84,18 @@ After implementing `Start(ctx *app.Context) func()`:
 - Except for `plugins/system` (a special case during the P0 transition period), plugins cannot import `internal/httpapi`;
 - `platform` and `kernel` cannot import `plugins/*`.
 
-Plugin standards can rely on packages (`allowedImportPrefixes` of the core warehouse `backend/contracts/engine.json` lists the whitelist prefix, and `schemas/engine.json` of `dragzer/build` synchronizes with it):
+Plugin standards can rely on packages (`allowedImportPrefixes` of the core warehouse `server/contracts/engine.json` lists the whitelist prefix, and `schemas/engine.json` of `dragzer/build` synchronizes with it):
 
-- `dragz-admin/backend/internal/plugin` (contract structure and interface)
-- `dragz-admin/backend/internal/app` (`app.Context` shared context)
-- `dragz-admin/backend/platform/eventbus` (cross-plugin event bus)
-- `dragz-admin/backend/platform/httpx`, `internal/store`, `internal/jobs`, `internal/pluginstate`, `internal/auditlog`, `internal/pkg/{ctxkey,errors}`, `backend/migrations` and other host public packages
+- `dragz-admin/server/internal/plugin` (contract structure and interface)
+- `dragz-admin/server/internal/app` (`app.Context` shared context)
+- `dragz-admin/server/platform/eventbus` (cross-plugin event bus)
+- `dragz-admin/server/platform/httpx`, `internal/store`, `internal/jobs`, `internal/pluginstate`, `internal/auditlog`, `internal/pkg/{ctxkey,errors}`, `server/migrations` and other host public packages
 
 In addition, the actual development of plugins also **commonly uses** the platform's public capabilities and internal base packages (because they do not belong to `plugins/*` and refer to each other):
 
-- `dragz-admin/backend/platform/httpx` (`httpx.OK`, `httpx.Fail`, `httpx.Decode` and other unified response encapsulation - **must use it, do not write non-standard JSON to ResponseWriter yourself**)
-- `dragz-admin/backend/internal/store` (`DBTX`, shared Repository method, `*store.DB`, etc.)
-- `dragz-admin/backend/internal/pkg/ctxkey`, `errors`, `i18n` (context value, error mapping, delayed localization message)
+- `dragz-admin/server/platform/httpx` (`httpx.OK`, `httpx.Fail`, `httpx.Decode` and other unified response encapsulation - **must use it, do not write non-standard JSON to ResponseWriter yourself**)
+- `dragz-admin/server/internal/store` (`DBTX`, shared Repository method, `*store.DB`, etc.)
+- `dragz-admin/server/internal/pkg/ctxkey`, `errors`, `i18n` (context value, error mapping, delayed localization message)
 - The standard library and the third-party libraries already in `go.mod` (additional third-party dependencies need to be declared in `goRequires` of `manifest.json`, see [Independent packaging and delivery](/plugin/package))
 
 The `AllowedImportPrefixes` comment also clearly states that it is "documentation + assembly period guidance list", and the hard isolation is guaranteed by the review that `check-imports.sh` and the plugin do not import each other.
@@ -104,11 +104,11 @@ The `AllowedImportPrefixes` comment also clearly states that it is "documentatio
 
 | plugin | Directory | special attributes | declared capabilities | Which template did you study? |
 | --- | --- | --- | --- | --- |
-| `system` | `backend/plugins/system` | `Builtin: true` (cannot be deactivated or uninstalled) | `Routes()` directly returns `httpapi.Routes()` (all core routes) | Understand how the core is integrated into the plugin framework for unified management |
-| `notice` | `dragzer/notice` warehouse (falls into `backend/plugins/notice` after assembly) | `DependsOn: ["system"]`, `Order: 100`, `Jobber` (`notice.publish_due`) | Announcement/inbox routing, `Meta.Menus` (claim `system_notice`), `TenantSettings` (revoke time limit), `Migrations` (claim menu SQL), `Runner.Start` (claim menu + 30s announcement loop) | Official demonstration of "How to strip core functions into pluggable plugins" |
-| `member` | `dragzer/member` warehouse (falls into `backend/plugins/member` after assembly) | `DependsOn: ["system"]`, `NoUninstall: true`, `Order: 200`, 4 real business tables | Member/level/platform membership routing (including `Platform: true` platform interface), 4 menus, 2 tenant settings, 3 audit modules + `adjust` audit action, `Migrations` (4 tables + index), `Runner.Start` (subscription order event) | A complete demonstration of "including own tables, platform side + tenant side two-tier model, and cross-plugin event linkage" |
+| `system` | `server/plugins/system` | `Builtin: true` (cannot be deactivated or uninstalled) | `Routes()` directly returns `httpapi.Routes()` (all core routes) | Understand how the core is integrated into the plugin framework for unified management |
+| `notice` | `dragzer/notice` warehouse (falls into `server/plugins/notice` after assembly) | `DependsOn: ["system"]`, `Order: 100`, `Jobber` (`notice.publish_due`) | Announcement/inbox routing, `Meta.Menus` (claim `system_notice`), `TenantSettings` (revoke time limit), `Migrations` (claim menu SQL), `Runner.Start` (claim menu + 30s announcement loop) | Official demonstration of "How to strip core functions into pluggable plugins" |
+| `member` | `dragzer/member` warehouse (falls into `server/plugins/member` after assembly) | `DependsOn: ["system"]`, `NoUninstall: true`, `Order: 200`, 4 real business tables | Member/level/platform membership routing (including `Platform: true` platform interface), 4 menus, 2 tenant settings, 3 audit modules + `adjust` audit action, `Migrations` (4 tables + index), `Runner.Start` (subscription order event) | A complete demonstration of "including own tables, platform side + tenant side two-tier model, and cross-plugin event linkage" |
 
-The official business plugin has been moved out of this warehouse: it is recommended to read through `dragzer/member` and `backend/plugin.go` in the `dragzer/notice` warehouse (`backend/plugins/<id>/plugin.go` located in staging after assembly) before starting.
+The official business plugin has been moved out of this warehouse: it is recommended to read through `dragzer/member` and `server/plugin.go` in the `dragzer/notice` warehouse (`server/plugins/<id>/plugin.go` located in staging after assembly) before starting.
 
 ## 7. Next step
 

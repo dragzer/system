@@ -11,10 +11,10 @@ This chapter takes you up and running dragz in **10 minutes**. This warehouse pr
 | --- | --- |
 | Local infrastructure (PostgreSQL + Redis) | Docker Engine + Compose v2 + Bash on Linux; **Windows must execute within WSL2**, does not support running scripts in Git Bash, nor does it support macOS |
 | Local source code development (backend) | The above infrastructure environment + Go toolchain (`go.mod` declares `go 1.26.0`); recommended also within Linux / WSL2 |
-| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `deploy/dev/frontend.bat` / `.ps1` |
+| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `deploy/dev/admin.bat` / `.ps1` |
 
 :::warning A must-read for Windows users
-`infra.sh` / `backend.sh` / `frontend.sh` under `deploy/dev/` **Only supports Linux / WSL2**. On Windows, please enter the WSL distribution version before executing; `.bat` / `.ps1` in the warehouse only covers the scenario of Windows natively starting/restarting the front-end Vite process.
+`infra.sh` / `server.sh` / `admin.sh` under `deploy/dev/` **Only supports Linux / WSL2**. On Windows, please enter the WSL distribution version before executing; `.bat` / `.ps1` in the warehouse only covers the scenario of Windows natively starting/restarting the front-end Vite process.
 :::
 
 ## 2. Method 1: Start the `deploy/dev/` script with one click
@@ -26,16 +26,16 @@ Execute in the warehouse root directory:
 bash deploy/dev/infra.sh
 
 # Compile and start admin-api and jobs-runner (output to .runlogs/, including health check)
-bash deploy/dev/backend.sh
+bash deploy/dev/server.sh
 
 # Start the front-end Vite development server (5279)
-bash deploy/dev/frontend.sh
+bash deploy/dev/admin.sh
 ```
 
 Verify status and logs after startup:
 
 ```bash
-bash deploy/dev/backend.sh --help           # View backend script usage
+bash deploy/dev/server.sh --help           # View backend script usage
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
 tail -f .runlogs/admin-api.host.log         # Backend log
 ```
@@ -69,7 +69,7 @@ Password hashes are written to the database by the migration seed. If the databa
 
 ## 3. Method 2: Local source code development (manually run the process)
 
-This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`deploy/dev/backend.sh` and `deploy/dev/frontend.sh` can also be used to manage the process).
+This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`deploy/dev/server.sh` and `deploy/dev/admin.sh` can also be used to manage the process).
 
 ### Step 1: Start only PostgreSQL and Redis
 
@@ -84,7 +84,7 @@ The infrastructure is defined by `deploy/compose/docker-compose.dev-infra.yml` a
 Open two terminals (recommended in WSL2/Linux):
 
 ```bash
-cd backend
+cd server
 
 # Terminal 1: HTTP API service (port 5280), responsible for database migration, menu synchronization, and plugin startup
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
@@ -100,7 +100,7 @@ go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml
 ### Step 3: Start the front-end development server
 
 ```bash
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev
 ```
@@ -121,7 +121,7 @@ VITE_API_TARGET=http://192.168.1.100:5280 pnpm dev
    - `system` (system core): `Builtin = true`, enabled by default and cannot be disabled.
    - Business plugins (`member` / `notice`, etc.) are no longer compiled with the core repository: they are assembled into binaries by the corresponding edition of `dragzer/build`, and unassembled plugins during runtime will not appear in the plugin center.
 3. **Configuration Basic Integration**: Configure storage as needed in "Configuration Management" (`local` local storage can be used before object storage is configured), email SMTP and SMS gateway; when the default email/SMS gateway is not configured, the relevant verification code and test button will display a disabled state and a boot prompt.
-4. **Enable indicators (optional)**: The local configuration files `backend/etc/admin-api.yaml` and `jobs-runner.yaml` only enable `Metrics.Enabled: true` for `jobs-runner` by default. If you need API request indicators, please also add:
+4. **Enable indicators (optional)**: The local configuration files `server/etc/admin-api.yaml` and `jobs-runner.yaml` only enable `Metrics.Enabled: true` for `jobs-runner` by default. If you need API request indicators, please also add:
 
 ```yaml
 Metrics:
@@ -138,7 +138,7 @@ cp deploy/compose/docker-compose.dev-infra.yml /tmp/dev-infra.local.yml
 docker compose -f /tmp/dev-infra.local.yml up -d
 ```
 
-The port (5280) and front-end port (5279) of the host Go service are determined by `backend/etc/*.local.yaml` and `frontend/admin/vite.config.ts` respectively. For the port coverage method in the production environment, see [Docker Compose full stack deployment](/deploy/docker).
+The port (5280) and front-end port (5279) of the host Go service are determined by `server/etc/*.local.yaml` and `admin/vite.config.ts` respectively. For the port coverage method in the production environment, see [Docker Compose full stack deployment](/deploy/docker).
 
 ## 6. Verify whether the script is healthy with one click
 

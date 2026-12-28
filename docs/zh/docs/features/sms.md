@@ -4,7 +4,7 @@
 
 - **配置入口**：平台管理 → 配置管理 → 「短信配置」标签页（`/platform/config?tab=sms`）与「短信模板」标签页（`?tab=sms-template`）
 - **数据表**：`sys_sms_config`、`sys_sms_template` 及模板内容覆盖表
-- **底层包**：`backend/internal/sms`（Provider 适配器）与 `backend/internal/smstemplate`（模板目录）
+- **底层包**：`server/internal/sms`（Provider 适配器）与 `server/internal/smstemplate`（模板目录）
 
 ## 1. 短信网关配置（`sys_sms_config`）
 
@@ -12,7 +12,7 @@
 
 代码 `settings.go` 校验 `req.Provider` 只能是以下三者之一：
 
-| Provider | 说明 | 特有必填字段/配置 |
+| 服务商 | 说明 | 特有必填字段/配置 |
 | --- | --- | --- |
 | `aliyun` | 阿里云短信 | AccessKeyId、AccessKeySecret、SignName（签名）、地域等；通过签名 `sms/aliyun.go` 调用阿里云 API |
 | `tencent` | 腾讯云短信 | 除常规密钥与签名外，`AppID`（`SmsSdkAppId`）**必填**（`strings.TrimSpace(req.AppID) == ""` 拒绝保存），适配器在缺 AppID 时报 `missing SmsSdkAppId (app_id)` |
@@ -28,7 +28,7 @@
 
 ### 1.3 配置接口清单
 
-| 操作 | 方法 | 路径 | 权限码（均含 `Platform`） | 挂载菜单 |
+| 操作 | 方法 | 路径 | 权限码（均含平台标记） | 挂载菜单 |
 | --- | --- | --- | --- | --- |
 | 短信网关列表 | GET | `/api/system/sms-configs` | `system:config:sms` | `system_config_sms` |
 | 新增网关 | POST | `/api/system/sms-configs` | `system:config:sms:create` | `system_config_sms` |
@@ -42,7 +42,7 @@
 
 `smstemplate` 包内置 **4 个**业务场景模板编码：
 
-| 常量名 | 模板 Code | 用途 |
+| 常量名 | 模板编码 | 用途 |
 | --- | --- | --- |
 | `CodeUserRegister` | `user_register_code` | 手机号注册/登录验证码 |
 | `CodePasswordReset` | `password_reset_code` | 密码重置验证码 |

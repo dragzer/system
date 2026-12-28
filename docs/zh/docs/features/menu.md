@@ -54,8 +54,8 @@
 ## 5. 前端如何消费菜单
 
 1. 登录后前端请求 `GET /api/auth/menus` 拿到当前用户可见（`enabled` 且经角色与套餐过滤）的树形菜单。
-2. 通过 `pageMap[menu.component]` 精确匹配组件（`component` 字段以 `/` 开头，如 `/system/user/index`，必须与 `frontend/admin/src/router/page-map.tsx` 中的 key 完全一致）。
+2. 通过 `pageMap[menu.component]` 精确匹配组件（`component` 字段以 `/` 开头，如 `/system/user/index`，必须与 `admin/src/router/page-map.tsx` 中的 key 完全一致）。
 3. 匹配不到组件时渲染 `UnknownComponentPage` 兜底页，而不是白屏。
 4. 侧边栏渲染时过滤掉 `visible = false` 的节点。
 
-详细机制见 [路由与菜单驱动](/frontend/routing-menu)。
+详细机制见 [路由与菜单驱动](/admin/routing-menu)。

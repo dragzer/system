@@ -1,6 +1,6 @@
 # Plugin front-end access
 
-The plugin front-end code is located under `frontend/admin/src/pages/<pageDir>/` in the warehouse and is integrated with the backend in three ways: **Menu `Component` → `pageMap` mapping**, **`pages.<id>` international namespace** and **`PluginUI` shell slot**. This article explains these three connections and the packaging tool's automatic processing rules for them.
+The plugin front-end code is located under `admin/src/pages/<pageDir>/` in the warehouse and is integrated with the backend in three ways: **Menu `Component` → `pageMap` mapping**, **`pages.<id>` international namespace** and **`PluginUI` shell slot**. This article explains these three connections and the packaging tool's automatic processing rules for them.
 
 ## 1. Directory organization and `componentToPageDir` derivation rules
 
@@ -8,17 +8,17 @@ The plugin front-end code is located under `frontend/admin/src/pages/<pageDir>/`
 
 1. Remove `/` at the beginning and end of the string;
 2. If the last segment happens to be `"index"` and the total number of segments is greater than 1, **remove the last segment `index`**;
-3. The remaining part is the **subdirectory relative path** (`pageRel`) under `frontend/pages/` (in the delivery package) or `frontend/admin/src/pages/` (in the host).
+3. The remaining part is the **subdirectory relative path** (`pageRel`) under `admin/pages/` (in the delivery package) or `admin/src/pages/` (in the host).
 
 | Menu `Component` Statement | `componentToPageDir` results (`pageRel`) | The source code location in the plugin package (copied during assembly) | Assembled into host location |
 | --- | --- | --- | --- |
-| `/member/list` | `member/list` | `frontend/pages/member/list/` (entire directory) | `src/pages/member/list/` |
-| `/demo/index` | `demo` | `frontend/pages/demo/` | `src/pages/demo/` |
-| `/member/accounts` | `member/accounts` | `frontend/pages/member/accounts/` | `src/pages/member/accounts/` |
+| `/member/list` | `member/list` | `admin/pages/member/list/` (entire directory) | `src/pages/member/list/` |
+| `/demo/index` | `demo` | `admin/pages/demo/` | `src/pages/demo/` |
+| `/member/accounts` | `member/accounts` | `admin/pages/member/accounts/` | `src/pages/member/accounts/` |
 
 :::warning This mapping method has two pitfalls that are easy to step on.
-1. **Each `manifest.Components` item corresponds to a "directory" copy, not a single file copy**: `Assemble` is copied to the host `src/pages/<pageRel>` according to the `src = frontend/pages/<pageRel>` directory. If two menus declare `/foo/a/index` and `/foo/a/detail`, `pageRel` will become `foo/a` (the former removes the index) and `foo/a/detail` (the latter). If the directories overlap or the latter is not included in the package output, `package missing frontend page for ...` will be reported. Therefore, it is recommended that the Component of each page menu should use `<pluginID>/<page>/index` or `<pluginID>/<page>` and not nest directories with each other. For example, the three non-overlapping directory paths of `/member/list`, `/member/level`, and `/member/accounts` used by the `member` plugin are very clean (note that the corresponding directory of `/member/list` `member/list`, `member/list/index.tsx` are placed in this directory!).
-2. **Assembly only traverses the `manifest.Components` copy directory**: If your page directory is not in `manifest.Components` (for example, it is only a directory for fixed routing), it will not be copied during assembly! The mapping of non-menu fixed pages should be declared through `frontend/page-map.json`, and ensure that its code is located in a copied `pageRel` directory (`member` and `notice` both package and copy the subsidiary components and subpages in the main `pageRel` directory).
+1. **Each `manifest.Components` item corresponds to a "directory" copy, not a single file copy**: `Assemble` is copied to the host `src/pages/<pageRel>` according to the `src = admin/pages/<pageRel>` directory. If two menus declare `/foo/a/index` and `/foo/a/detail`, `pageRel` will become `foo/a` (the former removes the index) and `foo/a/detail` (the latter). If the directories overlap or the latter is not included in the package output, `package missing frontend page for ...` will be reported. Therefore, it is recommended that the Component of each page menu should use `<pluginID>/<page>/index` or `<pluginID>/<page>` and not nest directories with each other. For example, the three non-overlapping directory paths of `/member/list`, `/member/level`, and `/member/accounts` used by the `member` plugin are very clean (note that the corresponding directory of `/member/list` `member/list`, `member/list/index.tsx` are placed in this directory!).
+2. **Assembly only traverses the `manifest.Components` copy directory**: If your page directory is not in `manifest.Components` (for example, it is only a directory for fixed routing), it will not be copied during assembly! The mapping of non-menu fixed pages should be declared through `admin/page-map.json`, and ensure that its code is located in a copied `pageRel` directory (`member` and `notice` both package and copy the subsidiary components and subpages in the main `pageRel` directory).
 :::
 
 :::note Official `notice` plugin directory structure reference
@@ -52,7 +52,7 @@ export function DemoPage() {
 
 ### 2.2 `page-map.tsx` entry format (affects packaging identification)
 
-`dragzer/build` warehouse `internal/pluginpkg/frontend.go` uses regular expressions to reversely extract the entries owned by the plugin from the host `page-map.tsx` (written into `page-map.json` when packaging; independent plugin warehouses usually maintain `frontend/page-map.json` directly):
+`dragzer/build` warehouse `internal/pluginpkg/admin.go` uses regular expressions to reversely extract the entries owned by the plugin from the host `page-map.tsx` (written into `page-map.json` when packaging; independent plugin warehouses usually maintain `admin/page-map.json` directly):
 
 ```go
 '([^']+)'\s*:\s*named\(\(\)\s*=>\s*import\('@/pages/([^']+)'\),\s*'([^']+)'\)
@@ -83,7 +83,7 @@ The packaging and assembly tools also only recognize this path, not the entire `
 
 ### 3.1 When packaging (`extractPageLocale`)
 
-`dzb pack` extracts only from hosts `frontend/admin/src/locales/zh.json` and `en.json`:
+`dzb pack` extracts only from hosts `admin/src/locales/zh.json` and `en.json`:
 
 ```json
 {
@@ -96,11 +96,11 @@ The packaging and assembly tools also only recognize this path, not the entire `
 }
 ```
 
-`frontend/locales/zh.json` and `frontend/locales/en.json` generated into the delivery package. If there is no key `demo` in the host language package `pages`, the extracted fragment will be empty `{"pages":{}}`.
+`admin/locales/zh.json` and `admin/locales/en.json` generated into the delivery package. If there is no key `demo` in the host language package `pages`, the extracted fragment will be empty `{"pages":{}}`.
 
 ### 3.2 During assembly (`mergePageLocale`)
 
-`dzb assemble` reads `frontend/locales/{en,zh}.json` in the package (optional file, skip if not present):
+`dzb assemble` reads `admin/locales/{en,zh}.json` in the package (optional file, skip if not present):
 
 - Parse the JSON object `pages.<pluginID>` from it;
 - Merged into the `"pages": { ... }` object of the host `src/locales/{en,zh}.json` - **Does not overall format or rearrange the host's other language keys** (retains the order of the original sibling keys, only replaces or inserts the plugin's block);
@@ -143,7 +143,7 @@ export function createDemoItem(name: string) {
 
 ## 5. Shell extension entrance: `plugin-ui.tsx`’s automatic discovery rules
 
-If the plugin requires top bar widgets, banners, or post-login WebSocket session management (see [Plugin front-end extension mechanism](/frontend/plugin-ui)), place a file named **`plugin-ui.tsx`** at the root of the page directory and export by default objects that conform to the `PluginUI` interface:
+If the plugin requires top bar widgets, banners, or post-login WebSocket session management (see [Plugin front-end extension mechanism](/admin/plugin-ui)), place a file named **`plugin-ui.tsx`** at the root of the page directory and export by default objects that conform to the `PluginUI` interface:
 
 ```tsx
 // The file location must be exactly: <pageRel corresponding to the host directory>/plugin-ui.tsx
@@ -177,7 +177,7 @@ The two annotations `// scaffold:imports` and `// scaffold:insert` in `src/plugi
 
 | what you do | Develop directly in the host repository | Use `dzb assemble` to merge into the independent package/repository after development |
 | --- | --- | --- |
-| Where to put the page file | Directly write `src/pages/<pageRel>/...` | Put `frontend/pages/<pageRel>/...` in the package, and the assembly will be automatically copied to `src/pages/<pageRel>/...` |
-| `page-map.tsx` | Handwrite a line of `named(...)` and ensure the single quote format, and add the key to `backendComponents` of `page-map.test.tsx` | Assembly press `frontend/page-map.json` (priority) or `manifest.Components` to automatically adjust `PatchPageMap` to insert |
-| Entry `pages.<id>` | Handwrite into the host `zh.json` / `en.json` | Written under `frontend/locales/zh.json` and `en.json` in the package, `pages.<id>` is automatically merged into the host language file |
+| Where to put the page file | Directly write `src/pages/<pageRel>/...` | Put `admin/pages/<pageRel>/...` in the package, and the assembly will be automatically copied to `src/pages/<pageRel>/...` |
+| `page-map.tsx` | Handwrite a line of `named(...)` and ensure the single quote format, and add the key to `backendComponents` of `page-map.test.tsx` | Assembly press `admin/page-map.json` (priority) or `manifest.Components` to automatically adjust `PatchPageMap` to insert |
+| Entry `pages.<id>` | Handwrite into the host `zh.json` / `en.json` | Written under `admin/locales/zh.json` and `en.json` in the package, `pages.<id>` is automatically merged into the host language file |
 | `plugin-ui.tsx` | Manually register import and array items in `src/plugins/registry.tsx` | As long as it is placed under a certain `pageRel` directory root, the assembly will automatically adjust the `PatchPluginUI` registration |

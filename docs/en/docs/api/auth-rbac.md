@@ -1,6 +1,6 @@
 # Authentication and permission interface
 
-This article organizes authentication sessions, personal information, users/departments/positions/roles/menus, as well as interfaces related to tenant members and invitations. All routes are genuine claims from `backend/internal/httpapi/routes.go`.
+This article organizes authentication sessions, personal information, users/departments/positions/roles/menus, as well as interfaces related to tenant members and invitations. All routes are genuine claims from `server/internal/httpapi/routes.go`.
 
 Tag description:
 - **Public**: `Public: true`, no Token required.

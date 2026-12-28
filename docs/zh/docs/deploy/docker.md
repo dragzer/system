@@ -1,4 +1,4 @@
-# Docker Compose 全栈部署（迁至 build 仓库）
+# Docker Compose 部署（迁至 build 仓库）
 
 本仓库只保留**本地开发基础设施**：`deploy/compose/docker-compose.dev-infra.yml`（仅 `postgres` + `redis`）与 `deploy/dev/*` 开发脚本（见 [本地源码开发部署](/deploy/local-dev)）。
 
@@ -8,7 +8,7 @@
 
 | 内容 | 现在的位置 |
 | --- | --- |
-| 镜像 Dockerfile | `dragzer/build` 的 `targets/{backend/admin-api,backend/jobs-runner,admin-web,postgres}` |
+| 镜像 Dockerfile | `dragzer/build` 的 `targets/{server/admin-api,server/jobs-runner,admin-web,postgres}` |
 | 全栈 Compose（本地 / 生产基础设施） | `dragzer/build` 的 `deploy/compose/{docker-compose.yml,docker-compose.local.yml,docker-compose.prod-infra.yml}` |
 | 部署脚本（`up.sh` / `ps.sh` / `logs.sh` / `down.sh` / `reset.sh`） | `dragzer/build` 的 `deploy/scripts/` |
 | k3s 清单与脚本 | `dragzer/build` 的 `deploy/k3s/` |
@@ -21,13 +21,13 @@
 本仓库的 `deploy/db/Dockerfile.postgres` 把 SQL 文件**烘焙进镜像**的 `/docker-entrypoint-initdb.d/`：
 
 ```dockerfile
-COPY backend/migrations/*.sql /docker-entrypoint-initdb.d/
+COPY server/migrations/*.sql /docker-entrypoint-initdb.d/
 COPY deploy/db/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
 ```
 
 - 好处：不依赖 Docker Desktop 的宿主机目录 bind mount 文件共享（Windows 未共享路径或 CI runner 上也能直接起库）。
 - `999_roles.sql` 刻意排在所有 `00N_*.sql` 迁移之后执行，保证它重设表/函数所有权给 `dragz_migrate`、授权 `dragz_app`/`dragz_platform` 时，所有迁移建的表都已存在。
-- 镜像里的 SQL **只在数据卷为空的第一次启动执行一次**（initdb 机制），之后改 `backend/migrations/` 不会自动作用于已存在的卷，而是由 `admin-api` 启动时的 `schema_migration` 台账增量补齐新编号迁移。插件迁移由 `admin-api` 启动时以 `dragz_migrate` 身份执行。
+- 镜像里的 SQL **只在数据卷为空的第一次启动执行一次**（initdb 机制），之后改 `server/migrations/` 不会自动作用于已存在的卷，而是由 `admin-api` 启动时的 `schema_migration` 台账增量补齐新编号迁移。插件迁移由 `admin-api` 启动时以 `dragz_migrate` 身份执行。
 
 ## 生产部署
 

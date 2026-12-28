@@ -22,7 +22,7 @@
 - **会员配置白名单（`memberProviderTypes`）**：代码里为 C 端会员预留的第三方平台类型白名单是 **`wechat_mini`（微信小程序）、`wechat_mp`（微信公众号）、`douyin`（抖音）**。
 
 :::warning 会员端 OAuth 登录尚未开放路由
-`dragzer/member` 仓库 `backend/plugin.go` 的 `Routes()` 中**只包含会员 CRUD、等级 CRUD 和平台会员账号 CRUD**，并没有 C 端会员 OAuth 登录接口（代码注释标注适配器与登录端点为后续阶段规划）。`memberProviderTypes` 白名单目前作用于会员第三方绑定配置相关逻辑，不要误以为会员端已经可以直接调 `/api/member/auth/...` 登录。
+`dragzer/member` 仓库 `server/plugin.go` 的 `Routes()` 中**只包含会员 CRUD、等级 CRUD 和平台会员账号 CRUD**，并没有 C 端会员 OAuth 登录接口（代码注释标注适配器与登录端点为后续阶段规划）。`memberProviderTypes` 白名单目前作用于会员第三方绑定配置相关逻辑，不要误以为会员端已经可以直接调 `/api/member/auth/...` 登录。
 :::
 
 ### 1.3 每类型单启用约束

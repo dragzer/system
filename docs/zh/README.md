@@ -1,4 +1,4 @@
-# 知序（dragz）
+# **知序**
 
 [![CI](https://github.com/dragzer/system/actions/workflows/ci.yml/badge.svg)](https://github.com/dragzer/system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
@@ -30,7 +30,7 @@
 ## 目录结构
 
 ```
-backend/
+server/
   api/                路由注册与 OpenAPI 入口
   cmd/                admin-api（HTTP）、jobs-runner（调度/消费）、gen-api
   internal/
@@ -50,22 +50,21 @@ backend/
   queries/            sqlc 的 SQL 源
   schema/             与迁移对齐的表结构快照
   migrations/         只在空库执行的建库脚本
-  docs/               官方文档站正文（中文，按栏目分目录）
+  docs/               官方文档站正文（中文，按栏目分目录；站点外壳在 dragzer/build/website/）
   etc/                配置样例
 deploy/               本地开发基础设施（postgres/redis compose）与 deploy/dev 脚本
-frontend/admin/       管理后台
-website/              docs/ 的 Docusaurus 站点外壳（搜索、侧边栏、主题）
+admin/       管理后台
 images/               文档截图唯一来源：en/ 英文界面、cn/ 中文界面（admin 截图平铺）
 ```
 
 ## 快速开始
 
-需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `deploy/dev/frontend.ps1` / `frontend.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
+需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `deploy/dev/admin.ps1` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
 
 ```bash
 bash deploy/dev/infra.sh             # 起本地依赖 postgres + redis（容器，仅开发用）
-bash deploy/dev/backend.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
-bash deploy/dev/frontend.sh          # 启动 admin-ui Vite 开发服务器（5279）
+bash deploy/dev/server.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
+bash deploy/dev/admin.sh          # 启动 admin-ui Vite 开发服务器（5279）
 bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
 ```
 
@@ -83,11 +82,11 @@ bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
 ```bash
 bash deploy/dev/infra.sh                         # 只起 postgres + redis
 
-cd backend
+cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml   # 需要定时任务时
 
-cd frontend/admin
+cd admin
 pnpm install
 pnpm dev                                 # 5279，/api 代理到 127.0.0.1:5280
 ```
@@ -97,7 +96,7 @@ pnpm dev                                 # 5279，/api 代理到 127.0.0.1:5280
 提交前这些必须全绿：
 
 ```bash
-cd backend
+cd server
 go build ./... && go vet ./... && go test ./...
 gofmt -l .                               # 必须为空；CI 不通过则失败
 bash scripts/check-imports.sh            # 三层依赖方向
@@ -105,7 +104,7 @@ bash scripts/check-migrations.sh         # 迁移文件 NNN_ 前缀唯一
 bash scripts/check_fail_i18n.sh          # 文案 key 中英对齐
 go run ./cmd/gen-api                     # 路由变了要同步 openapi.json
 
-cd ../frontend/admin
+cd ../admin
 pnpm typecheck && pnpm lint && pnpm check:i18n && pnpm test && pnpm build
 ```
 
@@ -145,7 +144,7 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 - 插件自己的菜单写在 `Meta.Menus` 里、以 `code` 为键，id 由平台分配，插件不写；迁移放 `plugins/<id>/migrations/NNN_*.sql`（只增不改，checksum 校验）。
 - 跨插件通信走 `platform/eventbus`（`app.Context.Bus`）或 platform 接口，禁止互 import。
 
-写一个插件见 [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md)。
+写一个插件见 [server/docs/PLUGIN.md](server/docs/PLUGIN.md)。
 
 ### 官方插件仓库
 
@@ -166,13 +165,13 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 
 | 文档 | 内容 |
 |------|------|
-| [website/README.md](website/README.md) | **官方文档站**（Docusaurus，65 篇手册 + 首页）：新手入门、功能手册、架构设计、后端/前端手册、插件开发、数据库、接口文档、部署运维与 FAQ；`cd website && pnpm install && pnpm dev` 本地预览 |
-| [backend/docs/CONVENTIONS.md](backend/docs/CONVENTIONS.md) | 分层、错误与 i18n、sqlc、授权、权限按钮、插件、启动 DDL 与迁移 |
-| [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md) | 插件开发指南：目录、契约、迁移、菜单、权限、生成器、eventbus、自检清单 |
-| [backend/docs/SYSTEM_MIGRATION.md](backend/docs/SYSTEM_MIGRATION.md) | system / httpapi 迁移边界与停用闸门口径 |
-| [backend/docs/COMPONENTS.md](backend/docs/COMPONENTS.md) | 组件与依赖清单 |
-| [backend/docs/NORMS_GAP.md](backend/docs/NORMS_GAP.md) | 已拍板的规范与多库扩展 playbook |
-| [frontend/admin/README.md](frontend/admin/README.md) | 前端开发指南：菜单驱动路由、权限码、请求层、CRUD 脚手架、测试 |
+| [website/README.md](website/README.md) | **官方文档站**（Docusaurus，65 篇手册 + 首页，站点外壳位于 `dragzer/build/website/`）：新手入门、功能手册、架构设计、后端/前端手册、插件开发、数据库、接口文档、部署运维与 FAQ；`cd build/website && pnpm install && pnpm dev` 本地预览 |
+| [server/docs/CONVENTIONS.md](server/docs/CONVENTIONS.md) | 分层、错误与 i18n、sqlc、授权、权限按钮、插件、启动 DDL 与迁移 |
+| [server/docs/PLUGIN.md](server/docs/PLUGIN.md) | 插件开发指南：目录、契约、迁移、菜单、权限、生成器、eventbus、自检清单 |
+| [server/docs/SYSTEM_MIGRATION.md](server/docs/SYSTEM_MIGRATION.md) | system / httpapi 迁移边界与停用闸门口径 |
+| [server/docs/COMPONENTS.md](server/docs/COMPONENTS.md) | 组件与依赖清单 |
+| [server/docs/NORMS_GAP.md](server/docs/NORMS_GAP.md) | 已拍板的规范与多库扩展 playbook |
+| [admin/README.md](admin/README.md) | 前端开发指南：菜单驱动路由、权限码、请求层、CRUD 脚手架、测试 |
 | [deploy/local-dev.md](docs/deploy/local-dev.md) | 本地开发环境、端口冲突与部署说明 |
 
 ## 已知限制
@@ -183,7 +182,7 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
   重连/丢消息处理更划算。要更快的生效，把 `plugincenter.DefaultWatchInterval` 调小即可。
 - **单数据库引擎**：只有 PostgreSQL。`Database.Driver` 只接受 `postgres`/`postgresql`，启动时校验。
   换库需要新增一套 store 实现（sqlc 查询里的 `$1` 占位符、`pqtype`、advisory lock 都是 PG 专有），
-  业务层不动。扩展步骤见 [NORMS_GAP.md](backend/docs/NORMS_GAP.md)。
+  业务层不动。扩展步骤见 [NORMS_GAP.md](server/docs/NORMS_GAP.md)。
 - **卸载不做 down-migration**：迁移是只增不改的，没有 `down` 文件。卸载靠插件在 `Meta.DropTables`
   里显式声明自己建了哪些表；漏声明不会报错，只会留下孤儿表（自检清单里有这一项）。
 

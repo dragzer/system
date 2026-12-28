@@ -3,7 +3,7 @@
 角色管理负责租户内的权限分配：为角色勾选菜单与按钮、设置数据权限范围（DataScope）。角色与权限数据存储在租户维度下（`sys_role` 带 `tenant_id` 并启用 RLS）。
 
 - **菜单**：租户中心 → 角色管理（code：`system_role`，`route_path = /settings/roles`，组件 `/system/role/index`）
-- **后端源码**：`backend/internal/httpapi/rbac.go`、`internal/store/rbac.go`、`internal/menuperm`
+- **后端源码**：`server/internal/httpapi/rbac.go`、`internal/store/rbac.go`、`internal/menuperm`
 
 ## 1. 核心规则
 
@@ -76,4 +76,4 @@
 ## 5. 相关阅读
 
 - 权限模型、Casbin 四元组与缓存收敛细节：[RBAC 与数据权限](/architecture/rbac-datascope)
-- 前端按钮显隐与 `hasAccessByCodes`：[前端权限与国际化](/frontend/permission-i18n)
+- 前端按钮显隐与 `hasAccessByCodes`：[前端权限与国际化](/admin/permission-i18n)

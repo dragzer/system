@@ -1,6 +1,6 @@
 # Complete solution to configuration files
 
-Both backend processes specify YAML configuration files through the `-f` parameter, and the loading logic is located at `backend/internal/config/config.go`:
+Both backend processes specify YAML configuration files through the `-f` parameter, and the loading logic is located at `server/internal/config/config.go`:
 
 ```go
 conf.MustLoad(*configFile, &c, conf.UseEnv())
@@ -11,7 +11,7 @@ conf.MustLoad(*configFile, &c, conf.UseEnv())
 
 ## 1. admin-api.yaml complete example and field description
 
-Reference files: `backend/etc/admin-api.yaml` (local development) and `backend/etc/admin-api.docker.yaml` (container environment).
+Reference files: `server/etc/admin-api.yaml` (local development) and `server/etc/admin-api.docker.yaml` (container environment).
 
 ```yaml
 Name: admin-api
@@ -90,7 +90,7 @@ Metrics:
 
 ## 2. jobs-runner.yaml field description
 
-Reference document: `backend/etc/jobs-runner.yaml`.
+Reference document: `server/etc/jobs-runner.yaml`.
 
 ```yaml
 Name: jobs-runner

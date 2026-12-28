@@ -37,7 +37,7 @@ Compared with common Java/Go backend scaffolding, dragz has several distinct des
 
 | components | Version/Selection | Purpose |
 | --- | --- | --- |
-| Go | `1.26.0` (`backend/go.mod`) | development language |
+| Go | `1.26.0` (`server/go.mod`) | development language |
 | go-zero | `v1.10.3` | Use `rest` HTTP service, `conf` configuration loading, `logx` logs, `core/stores/redis`; **Does not use goctl code generation** |
 | PostgreSQL / pgx | PG 16 · `pgx/v5 v5.10.0` | The only database engine, `database/sql` + stdlib driver |
 | sqlc | `v2` configuration | Generate type-safe `internal/store/sqlc` from `queries/*.sql` |

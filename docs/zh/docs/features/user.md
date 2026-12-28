@@ -3,7 +3,7 @@
 用户管理面向的是**平台级全局账号**（`sys_user` 表）。`sys_user` 本身**没有 `tenant_id` 列**——同一个账号可以通过 `sys_tenant_member` 加入多个租户。正因为如此，用户管理的全部接口都带 `Platform: true`，只能由平台超级管理员（`is_super_admin`）调用。
 
 - **菜单**：平台管理 → 用户管理（code：`system_user`，`route_path = /platform/users`，组件 `/system/user/index`）
-- **后端源码**：`backend/internal/httpapi/user.go`、`routes.go`
+- **后端源码**：`server/internal/httpapi/user.go`、`routes.go`
 
 :::tip 租户内的人员管理在哪里？
 如果你只想管理「当前租户里的成员」（加角色、调部门、移出租户），请使用「租户中心 → 租户用户」页面（`/settings/members`，接口前缀 `/api/tenant/members`），见 [成员与邀请](/features/member-invite)。不要把全局用户管理授权给普通租户角色。

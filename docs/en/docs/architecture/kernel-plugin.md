@@ -6,7 +6,7 @@ The kernel consists of two parts: `internal/kernel` (stateless assembly: verific
 
 ## 1. Registration and compile-time switch
 
-All plugins are centrally registered at `backend/plugins/all/all.go`:
+All plugins are centrally registered at `server/plugins/all/all.go`:
 
 ```go
 func All() []plugin.Plugin {
