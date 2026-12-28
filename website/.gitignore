@@ -6,8 +6,8 @@ build-pages-v2/
 build-pages-v3/
 build-pages-v4/
 build-pages-v5/
+build-pages-v6/
 .docusaurus/
 *.tsbuildinfo
-static/screenshots/
-static/screenshots-zh/
+static/images/
 static/openapi/

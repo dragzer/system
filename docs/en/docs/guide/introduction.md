@@ -72,15 +72,15 @@ The project does not introduce Prometheus SDK, `internal/metrics` directly outpu
 
 | Login page | workbench |
 | --- | --- |
-| ![Login page](/screenshots/01-login.png) | ![workbench](/screenshots/02-dashboard.png) |
+| ![Login page](/images/en/01-login.png) | ![workbench](/images/en/02-dashboard.png) |
 
 | User management | Menu management |
 | --- | --- |
-| ![User management](/screenshots/03-users.png) | ![Menu management](/screenshots/04-menu.png) |
+| ![User management](/images/en/03-users.png) | ![Menu management](/images/en/04-menu.png) |
 
 | Plugin management | scheduled tasks |
 | --- | --- |
-| ![Plugin management](/screenshots/05-plugins.png) | ![scheduled tasks](/screenshots/06-jobs.png) |
+| ![Plugin management](/images/en/05-plugins.png) | ![scheduled tasks](/images/en/06-jobs.png) |
 
 ## Known Boundaries and Deliberate Limitations
 

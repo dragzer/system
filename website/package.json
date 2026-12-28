@@ -14,7 +14,7 @@
     "build:i18n": "docusaurus build --out-dir build-i18n",
     "preview": "docusaurus serve --port 4178",
     "preview:i18n": "docusaurus serve --dir build-i18n --port 5270 --host 127.0.0.1",
-    "preview:pages": "docusaurus serve --dir build-pages-v5 --port 5270 --host 127.0.0.1",
+    "preview:pages": "docusaurus serve --dir build-pages-v6 --port 5270 --host 127.0.0.1",
     "typecheck": "tsc"
   },
   "dependencies": {

@@ -15,15 +15,15 @@ A plugin-based admin foundation: **Go + go-zero + PostgreSQL + React**. Business
 
 | Sign in | Dashboard |
 | --- | --- |
-| ![Sign in](../../screenshots/01-login.png) | ![Dashboard](../../screenshots/02-dashboard.png) |
+| ![Sign in](../../images/en/01-login.png) | ![Dashboard](../../images/en/02-dashboard.png) |
 
 | Users | Menus |
 | --- | --- |
-| ![Users](../../screenshots/03-users.png) | ![Menus](../../screenshots/04-menu.png) |
+| ![Users](../../images/en/03-users.png) | ![Menus](../../images/en/04-menu.png) |
 
 | Plugin management | Scheduled jobs |
 | --- | --- |
-| ![Plugins](../../screenshots/05-plugins.png) | ![Scheduled jobs](../../screenshots/06-jobs.png) |
+| ![Plugins](../../images/en/05-plugins.png) | ![Scheduled jobs](../../images/en/06-jobs.png) |
 
 ## Layout
 
@@ -53,7 +53,7 @@ backend/
 deploy/               local dev infrastructure (postgres/redis compose) and deploy/dev scripts
 frontend/admin/       admin frontend
 website/              Docusaurus site shell for docs/ (search, sidebars, theme)
-screenshots/          single source of truth for documentation screenshots
+images/               single source of truth for documentation screenshots (en/ English UI, cn/ Chinese UI; admin shots flat)
 ```
 
 ## Quick start

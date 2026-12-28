@@ -17,15 +17,15 @@
 
 | 登录 | 工作台 |
 | --- | --- |
-| ![登录](../../screenshots-zh/01-login.png) | ![工作台](../../screenshots-zh/02-dashboard.png) |
+| ![登录](../../images/cn/01-login.png) | ![工作台](../../images/cn/02-dashboard.png) |
 
 | 用户管理 | 菜单管理 |
 | --- | --- |
-| ![用户管理](../../screenshots-zh/03-users.png) | ![菜单管理](../../screenshots-zh/04-menu.png) |
+| ![用户管理](../../images/cn/03-users.png) | ![菜单管理](../../images/cn/04-menu.png) |
 
 | 插件管理 | 定时任务 |
 | --- | --- |
-| ![插件管理](../../screenshots-zh/05-plugins.png) | ![定时任务](../../screenshots-zh/06-jobs.png) |
+| ![插件管理](../../images/cn/05-plugins.png) | ![定时任务](../../images/cn/06-jobs.png) |
 
 ## 目录结构
 
@@ -55,7 +55,7 @@ backend/
 deploy/               本地开发基础设施（postgres/redis compose）与 deploy/dev 脚本
 frontend/admin/       管理后台
 website/              docs/ 的 Docusaurus 站点外壳（搜索、侧边栏、主题）
-screenshots/          文档截图的唯一来源
+images/               文档截图唯一来源：en/ 英文界面、cn/ 中文界面（admin 截图平铺）
 ```
 
 ## 快速开始

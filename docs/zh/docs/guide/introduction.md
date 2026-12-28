@@ -72,15 +72,15 @@
 
 | 登录页 | 工作台 |
 | --- | --- |
-| ![登录页](/screenshots-zh/01-login.png) | ![工作台](/screenshots-zh/02-dashboard.png) |
+| ![登录页](/images/cn/01-login.png) | ![工作台](/images/cn/02-dashboard.png) |
 
 | 用户管理 | 菜单管理 |
 | --- | --- |
-| ![用户管理](/screenshots-zh/03-users.png) | ![菜单管理](/screenshots-zh/04-menu.png) |
+| ![用户管理](/images/cn/03-users.png) | ![菜单管理](/images/cn/04-menu.png) |
 
 | 插件管理 | 定时任务 |
 | --- | --- |
-| ![插件管理](/screenshots-zh/05-plugins.png) | ![定时任务](/screenshots-zh/06-jobs.png) |
+| ![插件管理](/images/cn/05-plugins.png) | ![定时任务](/images/cn/06-jobs.png) |
 
 ## 已知边界与刻意限制
 

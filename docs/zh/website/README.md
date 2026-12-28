@@ -2,7 +2,7 @@
 
 [English](../../en/website/README.md) | **中文**
 
-`website/` 是知序（dragz）官方文档站的 Docusaurus 3 外壳，中文正文位于 `docs/zh/docs/`，英文正文位于 `docs/en/docs/`，英文界面截图位于根 `screenshots/`、中文界面截图位于根 `screenshots-zh/`，各 edition 的 OpenAPI 规范位于 `website/openapi/`。
+`website/` 是知序（dragz）官方文档站的 Docusaurus 3 外壳，中文正文位于 `docs/zh/docs/`，英文正文位于 `docs/en/docs/`，界面截图位于根 `images/en/`（英文）与 `images/cn/`（中文），各 edition 的 OpenAPI 规范位于 `website/openapi/`。
 
 ## 特点
 
@@ -10,8 +10,8 @@
 - **中文优先**：默认语言为简体中文（`zh-Hans` / `zh-CN`），路由不带语言前缀（如 `/system/guide/introduction`）；英文版位于 `/system/en/` 前缀下，可通过右上角语言切换器访问。
 - **独立分栏侧边栏**：顶部导航与 10 个独立侧边栏分别在 `docusaurus.config.ts` 与 `sidebars.ts` 中显式维护，每个栏目只显示自己的侧边栏。
 - **本地全文搜索**：内置 `@easyops-cn/docusaurus-search-local`（支持中文分词、无需外部搜索服务），快捷键 `Ctrl/Cmd + K`。
-- **定制门户首页**：`src/pages/index.tsx`（路由 `/`），正文页的 Markdown 链接 `/guide/...` 与静态资源 `/diagrams/...`、`/diagrams-en/...`、`/screenshots/...`、`/screenshots-zh/...` 路径均直接对应站点根路径。
-- **静态资源与接口参考**：中英文界面截图分别来自根 `screenshots-zh/` 与 `screenshots/`，构建前由 `scripts/sync-assets.mjs` 清洁拷贝到 `static/` 下同名目录（已 gitignore）；`openapi/{core,standard,full}.json` 同步到 `static/openapi/`（已 gitignore），供 [接口参考](/api/reference) 页面的 edition 切换与下载使用；矢量架构图由 `node scripts/generate-diagrams.mjs`（中文）与 `node scripts/generate-diagrams.mjs --lang=en`（英文）生成到 `static/diagrams/` 与 `static/diagrams-en/`。
+- **定制门户首页**：`src/pages/index.tsx`（路由 `/`），正文页的 Markdown 链接 `/guide/...` 与静态资源 `/diagrams/...`、`/diagrams-en/...`、`/images/en/...`、`/images/cn/...` 路径均直接对应站点根路径。
+- **静态资源与接口参考**：中英文界面截图分别来自根 `images/cn/` 与 `images/en/`，构建前由 `scripts/sync-assets.mjs` 清洁拷贝到 `static/images/` 下同名目录（已 gitignore）；`openapi/{core,standard,full}.json` 同步到 `static/openapi/`（已 gitignore），供 [接口参考](/api/reference) 页面的 edition 切换与下载使用；矢量架构图由 `node scripts/generate-diagrams.mjs`（中文）与 `node scripts/generate-diagrams.mjs --lang=en`（英文）生成到 `static/diagrams/` 与 `static/diagrams-en/`。
 
 ## 本地运行
 
