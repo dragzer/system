@@ -75,8 +75,8 @@
 
 `id, provider_type VARCHAR(32), name, remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + 审计软删列。
 
-:::tip 单启用约束的历史变更
-仓库用户当前未提交改动把 `002_social_provider_one_enabled.sql` 合并进了 `001_system_init.sql`。由于 `001` 已经在老库的 `schema_migration` 里记了 SHA-256 校验和，**修改 `001` 会导致老库启动报 checksum 不匹配**；同时每个 `provider_type` 只能有一个启用配置的约束在全新库与已升级库之间要靠新增编号迁移保证。详见 [数据库迁移机制](/database/migration)。
+:::tip 单启用约束
+每个 `provider_type` 只能有一个启用配置的约束（`uk_social_provider_one_enabled`）直接建在核心基线 `001_system_init.sql` 中。该基线文件在已记录校验和的老库上不可修改，后续结构变更必须写成新的编号迁移文件。详见 [数据库迁移机制](/database/migration)。
 :::
 
 ### `sys_social_user`（12 列）与 `sys_social_bind_log`（18 列）

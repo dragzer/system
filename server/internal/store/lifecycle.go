@@ -1267,7 +1267,7 @@ func removeMemberTx(ctx context.Context, tx *Tx, tenantID, userID uint64) error 
 	// it so a later re-invite starts clean instead of resurrecting old unread
 	// items and read receipts. The guard function skips each table when a
 	// plugin has dropped it, so core membership removal never depends on the
-	// notice plugin's schema (see migrations/011_plugin_table_guards.sql).
+	// notice plugin's schema (see the guards in migrations/001_system_init.sql).
 	if _, err := tx.ExecContext(ctx, sqlQuery("removeMemberTxDeleteInbox"), tenantID, userID); err != nil {
 		return err
 	}

@@ -75,8 +75,8 @@ When no available email/SMS channels are configured, the relevant sending interf
 
 `id, provider_type VARCHAR(32), name, remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + Audit soft deletion.
 
-:::tip Historical changes to single enabled constraints
-The repository user has not yet committed changes to merge `002_social_provider_one_enabled.sql` into `001_system_init.sql`. Since `001` has already recorded the SHA-256 checksum in `schema_migration` of the old library, **modifying `001` will cause the old library to report a checksum mismatch at startup**; at the same time, each `provider_type` can only have one enabled configuration constraint, which must be guaranteed by new number migration between the new library and the upgraded library. See [Database migration mechanism](/database/migration) for details.
+:::tip Single-enabled constraint
+The constraint that allows at most one enabled configuration per `provider_type` (`uk_social_provider_one_enabled`) is defined directly in the core baseline `001_system_init.sql`. That baseline file must not be modified on databases that already recorded its checksum; any later schema change must be a new numbered migration file. See [Database migration mechanism](/database/migration) for details.
 :::
 
 ### `sys_social_user` (12 columns) vs. `sys_social_bind_log` (18 columns)

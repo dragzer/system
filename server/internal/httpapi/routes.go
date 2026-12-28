@@ -273,7 +273,7 @@ func Routes() []plugin.Route {
 		{Method: http.MethodGet, Path: "/api/system/mail-logs", Permission: "system:mail-log:query", MenuCode: "system_mail_log", Handler: listMailLogsHandler},
 
 		// ---- tenant config overrides ----
-		// Tenant settings page (migrations/081): the keys allowlisted by
+		// Tenant settings page: the keys allowlisted by
 		// sys_config.tenant_overridable, with override/reset. Appended at the
 		// end so routes.golden stays append-only.
 		{Method: http.MethodGet, Path: "/api/system/tenant-configs", Permission: "system:tenantConfig:query", MenuCode: "system_tenant_config", Handler: listTenantConfigsHandler},
@@ -284,7 +284,7 @@ func Routes() []plugin.Route {
 		// membership count column. Appended at the end so routes.golden stays
 		// append-only.
 		{Method: http.MethodGet, Path: "/api/system/users/:id/tenants", Platform: true, Permission: "system:user:tenants", Handler: listUserTenantsHandler},
-		// ---- mail templates (migrations/100) ----
+		// ---- mail templates ----
 		// Code-defined templates with DB overrides; the page lives under
 		// 系统管理. Appended at the end so routes.golden stays append-only.
 		{Method: http.MethodGet, Path: "/api/system/mail-templates", Platform: true, Permission: "system:mail-template:query", MenuCode: "system_config_mail_template", MenuName: "查询邮件模板", Handler: listMailTemplatesHandler},

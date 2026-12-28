@@ -83,7 +83,8 @@ type RefreshSession struct {
 	ID     uint64
 	UserID uint64
 	// TenantID is the tenant the session was opened in. Zero means the token
-	// predates migration 017 and the caller must re-derive the tenant.
+	// predates the tenant column on refresh tokens and the caller must
+	// re-derive the tenant.
 	TenantID  sql.NullInt64
 	Username  string
 	TokenHash string
@@ -120,7 +121,7 @@ func (r *AuthRepository) CountUsers() (int64, error) {
 // CreateBootstrapAdmin inserts the first administrator and grants it role 1 in one transaction, so a half-created admin cannot exist.
 func (r *AuthRepository) CreateBootstrapAdmin(username, passwordHash string) error {
 	// The bootstrap administrator belongs to the default tenant, which
-	// migrations/013 creates with id 1. The tenant is set explicitly rather
+	// 001_system_init.sql creates with id 1. The tenant is set explicitly rather
 	// than left to a trigger default: app_fill_tenant_id refuses to guess.
 	ctx := ctxkey.WithTenantID(ctxkey.WithRLSBypass(context.Background(), true), 1)
 	tx, err := r.db.BeginTx(ctx, nil)

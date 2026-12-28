@@ -110,37 +110,37 @@ func NewPluginRepository(db *DB) *PluginRepository {
 // applied and are not replayed — so a repair that lived only in an old file
 // still has to be asserted on every start.
 var bootstrapStatements = []string{
-	// Migration 084: rename the scheduled-job attempt log. Placed first because
+	// Rename the scheduled-job attempt log. Placed first because
 	// every statement below already addresses the new name, so an existing
 	// database must be renamed before they run.
 	sqlQuery("NewPluginRepositoryExecSysJobLog"),
 
-	// Column rename from migrations/026_rename_description_to_remark.sql, repeated
-	// here and placed first because bootstrap runs on every start while migrations
-	// only run against an empty volume: an existing database would otherwise still
-	// have description when the seeds below reference remark.
+	// Column rename description -> remark (part of the consolidated baseline),
+	// repeated here and placed first because bootstrap runs on every start while
+	// historical migrations are baselined rather than replayed: an existing
+	// database would otherwise still have description when the seeds below
+	// reference remark.
 	sqlQuery("NewPluginRepositoryExecColumns2"),
-	// Boolean conversion from migrations/027_is_columns_to_boolean.sql, also
-	// repeated here for databases that never ran the file. The partial index
+	// Boolean conversion for legacy is_* flags, also repeated here for databases
+	// that predate the consolidated baseline. The partial index
 	// depends on is_default in its predicate and must be dropped first; it is
 	// recreated below once every flag has become BOOLEAN.
 	sqlQuery("NewPluginRepositoryDropUkDictItemDefault"),
 	sqlQuery("NewPluginRepositoryExecCurrentType"),
-	// Enable/disable and flag boolean conversion from migrations/093_enabled_boolean.sql,
-	// repeated here for databases that never ran the file.
+	// Enable/disable and flag boolean conversion, repeated here for databases
+	// that predate the consolidated baseline.
 	sqlQuery("NewPluginRepositoryDropIdxStorageDefault"),
 	sqlQuery("NewPluginRepositoryExecColumns3"),
-	// Both names exist depending on whether 084_rename_job_log ran. Drop them
+	// Both names exist depending on whether the job-log rename ran. Drop them
 	// before the type change: `success = ANY(ARRAY[0,1])` is re-parsed against
 	// BOOLEAN and fails with `boolean = integer`.
 	sqlQuery("NewPluginRepositoryAlterSysScheduledJobLog"),
 	sqlQuery("NewPluginRepositoryAlterSysScheduledJobLog2"),
 	sqlQuery("NewPluginRepositoryExecBooleanFlags"),
 	sqlQuery("NewPluginRepositoryCreateIdxStorageDefault"),
-	// Data scope conversion from migrations/028_role_data_scope_smallint.sql,
-	// repeated here for existing databases that never ran the file (migrations
-	// only run on an empty volume). Without it data_scope stays VARCHAR while
-	// sqlc scans it as int16 and every role query fails with code 500.
+	// Data scope conversion, repeated here for existing databases that predate
+	// the consolidated baseline. Without it data_scope stays VARCHAR while sqlc
+	// scans it as int16 and every role query fails with code 500.
 	sqlQuery("NewPluginRepositoryExecCurrentType2"),
 	// A column default of 1 defeats app_fill_tenant_id: an INSERT that omits
 	// tenant_id lands in tenant 1 even when the session belongs elsewhere.
@@ -158,15 +158,15 @@ var bootstrapStatements = []string{
 	// sync (see SyncPermissionMenus), never by the admin UI.
 	sqlQuery("NewPluginRepositoryAlterSysMenu2"),
 	sqlQuery("NewPluginRepositoryAlterSysMenu3"),
-	// Dropped from the schema (see migrations/030): none of these was ever read
-	// back as behaviour an administrator could control.
+	// Dropped from the schema: none of these was ever read back as behaviour an
+	// administrator could control.
 	sqlQuery("NewPluginRepositoryAlterSysMenu4"),
 	sqlQuery("NewPluginRepositoryAlterSysMenu5"),
 	sqlQuery("NewPluginRepositoryAlterSysMenu6"),
 	sqlQuery("NewPluginRepositoryAlterSysMenu7"),
-	// Sidebar visibility came back in migrations/060. Keep the bootstrap
-	// idempotent for databases that predate the migration; UPDATE is never
-	// issued here so an administrator's choice survives restarts.
+	// Sidebar visibility came back in the consolidated baseline. Keep the
+	// bootstrap idempotent for older databases; UPDATE is never issued here so
+	// an administrator's choice survives restarts.
 	sqlQuery("NewPluginRepositoryAlterSysMenu8"),
 	// 1 = the row belongs to the route-table sync. Existing rows start at 0 and
 	// are flipped by the first sync, which is harmless: the sync only refuses to
@@ -175,28 +175,28 @@ var bootstrapStatements = []string{
 	// Dead since permission codes moved to sys_menu.code: the column was never
 	// populated by the seed and never read by any query.
 	sqlQuery("NewPluginRepositoryAlterSysMenu10"),
-	// Dropped from the schema (see migrations/033): the external notification
-	// channel plugin was retired. These run on every startup because migrations
-	// only touch an empty PGDATA.
+	// Dropped from the schema: the external notification channel plugin was
+	// retired. These run on every startup because historical migrations are
+	// baselined rather than replayed.
 	sqlQuery("NewPluginRepositoryDropSysUserNotifyPref"),
 	sqlQuery("NewPluginRepositoryDropNotifyLog"),
 	sqlQuery("NewPluginRepositoryDropNotifyTemplate"),
 	sqlQuery("NewPluginRepositoryDropNotifyChannel"),
-	// Webhooks and API tokens were retired (see migrations/037). Migrations
-	// only touch an empty PGDATA, so existing databases need the drop here.
+	// Webhooks and API tokens were retired. Existing databases still need the
+	// drop here because historical migrations are baselined rather than replayed.
 	sqlQuery("NewPluginRepositoryDropSysWebhook"),
 	sqlQuery("NewPluginRepositoryDropSysApiToken"),
 	sqlQuery("NewPluginRepositoryDeleteSysConfig"),
 	sqlQuery("NewPluginRepositoryDeleteSysPlanEntitlement"),
-	// Feature switches retired (see migrations/088). Quota.* entitlements stay.
+	// Feature switches retired. Quota.* entitlements stay.
 	sqlQuery("NewPluginRepositoryDeleteSysConfig2"),
 	sqlQuery("NewPluginRepositoryDeleteSysPlanEntitlement2"),
-	// Error logs were retired (see migrations/038). Existing databases need
-	// the table dropped here because migrations only touch an empty PGDATA.
+	// Error logs were retired. Existing databases need the table dropped here
+	// because historical migrations are baselined rather than replayed.
 	sqlQuery("NewPluginRepositoryDropSysErrorLog"),
-	// The bootstrap administrator is global rather than department-scoped
-	// (see migrations/039). The internal marker makes this a one-time repair,
-	// so a department chosen later through the UI survives subsequent restarts.
+	// The bootstrap administrator is global rather than department-scoped. The
+	// internal marker makes this a one-time repair, so a department chosen later
+	// through the UI survives subsequent restarts.
 	sqlQuery("NewPluginRepositoryExecSysConfig"),
 	// Business keys are unique among LIVE rows only (see schema/tables.sql).
 	// A database created before this change still carries a table constraint
@@ -207,7 +207,7 @@ var bootstrapStatements = []string{
 	// new records. Both halves are no-ops on a database built from the current
 	// migrations, so this block can stay forever.
 	//
-	// Migration 049: dictionaries become one global catalog. Run before the
+	// Dictionaries become one global catalog. Run before the
 	// unique indexes below are rebuilt — an old database holds one row per
 	// (tenant, code), which cannot satisfy a global unique index. Existing
 	// items are merged into the surviving type (live rows, highest tenant id),
@@ -215,7 +215,7 @@ var bootstrapStatements = []string{
 	// tenant_id column and skip the whole block.
 	sqlQuery("NewPluginRepositoryExecColumns5"),
 
-	// Migration 050: scheduled jobs become one global catalog. Same pattern as
+	// Scheduled jobs become one global catalog. Same pattern as
 	// dictionaries: merge duplicate codes, drop tenant_id / RLS, rebuild keys.
 	sqlQuery("NewPluginRepositoryExecColumns6"),
 
@@ -273,9 +273,8 @@ var bootstrapStatements = []string{
 	// startup backfill so upgrading does not re-blast every published notice.
 	sqlQuery("NewPluginRepositoryAlterSysNotice"),
 	sqlQuery("NewPluginRepositoryCreateIdxNoticeDueNotify"),
-	// Undo the short-lived scheduled_at split (mirrors
-	// migrations/034_drop_notice_scheduled_at.sql). Idempotent when the column
-	// was never added.
+	// Undo the short-lived scheduled_at split. Idempotent when the column was
+	// never added.
 	sqlQuery("NewPluginRepositoryExecColumns8"),
 	// Job identity is the row id. Move the translation anchor from job.<code>
 	// to job.<id> before dropping the column; the view must stop selecting the
@@ -287,7 +286,7 @@ var bootstrapStatements = []string{
 	// 清理到期租户 (tenant.purge_due) is retired: no longer seeded, existing
 	// rows are removed on boot.
 	sqlQuery("DeleteRetiredTenantPurgeJob"),
-	// Multi-tenant schema (migrations/013_multitenant.sql).
+	// Multi-tenant schema (consolidated into 001_system_init.sql).
 	// FORCE ROW LEVEL SECURITY applies to the table owner, so Bootstrap must
 	// SET app.rls_bypass=on before these statements run.
 	sqlQuery("NewPluginRepositoryCreateAppCurrentTenantId"),
@@ -320,9 +319,9 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryCreateSysUsageCounter"),
 	sqlQuery("NewPluginRepositoryCreateSysTenantQuota"),
 	sqlQuery("NewPluginRepositoryCreateSysTenantImpersonation"),
-	// 013_multitenant.sql dropped this column, but 017_refresh_token_tenant.sql
-	// restored it because a refresh session must remember its tenant. Keep the
-	// repair idempotent: add-if-missing, never drop (dropping here undid 017 on
+	// The multi-tenant baseline dropped this column, then a later change restored
+	// it because a refresh session must remember its tenant. Keep the repair
+	// idempotent: add-if-missing, never drop (dropping here undid that change on
 	// every boot and broke login with "column tenant_id does not exist").
 	sqlQuery("NewPluginRepositoryAlterSysRefreshToken"),
 	sqlQuery("NewPluginRepositoryAlterSysUserRole"),
@@ -331,7 +330,7 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysRoleMenu"),
 	sqlQuery("NewPluginRepositoryAlterSysFile"),
 	// FILE-QUOTA-001: delete releases quota only for files whose bytes were
-	// charged at upload time; see migrations/089_file_quota_consumed.sql.
+	// charged at upload time.
 	sqlQuery("NewPluginRepositoryAlterSysFile2"),
 	sqlQuery("NewPluginRepositoryAlterSysFileReference"),
 	sqlQuery("NewPluginRepositoryAlterSysNotice2"),
@@ -339,15 +338,15 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysNotification"),
 	sqlQuery("NewPluginRepositoryAlterSysOperationLog"),
 	sqlQuery("NewPluginRepositoryExec"),
-	// sys_config is platform-global (migrations/074). Drop the old mixed
-	// tenant_id column/RLS if an upgraded database still carries them, then
-	// keep a single unique key on config_key.
+	// sys_config is platform-global. Drop the old mixed tenant_id column/RLS if
+	// an upgraded database still carries them, then keep a single unique key on
+	// config_key.
 	sqlQuery("NewPluginRepositoryExecColumns12"),
 	sqlQuery("NewPluginRepositoryDrop"),
 	sqlQuery("NewPluginRepositoryDrop2"),
 	sqlQuery("NewPluginRepositoryDropAppFillConfigTenantId"),
-	// Tenant overrides of platform keys (migrations/074). Empty until a key
-	// is allowlisted for tenant writes.
+	// Tenant overrides of platform keys. Empty until a key is allowlisted for
+	// tenant writes.
 	sqlQuery("NewPluginRepositoryCreateSysTenantConfig"),
 	sqlQuery("NewPluginRepositoryCreateIdxTenantConfigTenant"),
 	sqlQuery("NewPluginRepositoryAlterSysConfigLog"),
@@ -358,8 +357,8 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysConfigLog3"),
 	sqlQuery("NewPluginRepositoryDrop3"),
 	sqlQuery("NewPluginRepositoryCreate"),
-	// Tenant-overridable gate (migrations/081 + 082). Basic site identity and
-	// the notice revoke window are allowlisted; security policy stays platform-only.
+	// Tenant-overridable gate. Basic site identity and the notice revoke window
+	// are allowlisted; security policy stays platform-only.
 	sqlQuery("NewPluginRepositoryAlterSysConfig"),
 	sqlQuery("NewPluginRepositoryUpdateSysConfig2"),
 	sqlQuery("NewPluginRepositoryUpdateSysConfig3"),
@@ -383,8 +382,8 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryInsertSysPlan"),
 	sqlQuery("NewPluginRepositoryInsertSysPlanEntitlement"),
 	sqlQuery("NewPluginRepositoryInsertSysTenant"),
-	// Same backfill as migrations/015_tenant_domains.sql. Runs after the
-	// default tenant exists so a fresh database gets slug 'default' too.
+	// Same backfill as the consolidated baseline. Runs after the default tenant
+	// exists so a fresh database gets slug 'default' too.
 	sqlQuery("NewPluginRepositoryExecSysTenant"),
 	sqlQuery("NewPluginRepositoryAlterSysTenant6"),
 	sqlQuery("NewPluginRepositoryDropUkTenantSlug"),
@@ -398,8 +397,8 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryCreateIdxJobLogUnfinished"),
 	sqlQuery("NewPluginRepositoryInsertSysTenantSubscription"),
 	// Soft-deleted accounts must not keep or regain memberships. Clean
-	// legacy orphans first, then install the write guard (migrations/076),
-	// then seed only live users into the default tenant.
+	// legacy orphans first, then install the write guard, then seed only live
+	// users into the default tenant.
 	sqlQuery("NewPluginRepositoryDeleteSysTenantMember"),
 	sqlQuery("NewPluginRepositoryCreateAppGuardDeletedUserMembership"),
 	sqlQuery("NewPluginRepositoryDrop4"),
@@ -410,9 +409,9 @@ var bootstrapStatements = []string{
 	// decrement a counter that never counted these members.
 	sqlQuery("NewPluginRepositoryUpdateSysTenantQuota"),
 	// ---------------------------------------------------------------------
-	// 019_tenant_lifecycle, repeated here because migrations only run against
-	// an empty data directory: an existing deployment reaches its schema
-	// through this list or not at all.
+	// Tenant lifecycle, repeated here because historical migrations are baselined
+	// rather than replayed: an existing deployment reaches its schema through
+	// this list or not at all.
 	// ---------------------------------------------------------------------
 	// Platform staff are people, not a membership flag. No tenant_id and no
 	// RLS: the directory is global, like sys_tenant_domain.
@@ -444,8 +443,8 @@ var bootstrapStatements = []string{
 	// Heal flag-only tenant admins: is_tenant_admin without the built-in
 	// tenant_admin role left the sidebar empty. Idempotent for fresh installs.
 	sqlQuery("NewPluginRepositoryInsertSysUserRole"),
-	// Outbound mail audit trail (migrations/073). Created here as well because
-	// migrations only run against an empty volume: an existing database would
+	// Outbound mail audit trail. Created here as well because historical
+	// migrations are baselined rather than replayed: an existing database would
 	// otherwise get the 邮件日志 menu with no table behind it.
 	//
 	// No app_fill_tenant_id trigger on purpose. tenant_id is always written
@@ -454,13 +453,13 @@ var bootstrapStatements = []string{
 	// platform send would then fail instead of recording the row.
 	sqlQuery("NewPluginRepositoryCreateSysMailLog"),
 	sqlQuery("NewPluginRepositoryAlterSysMailLog"),
-	// Mail logs reference the sys_mail_config account that sent them (098).
+	// Mail logs reference the sys_mail_config account that sent them.
 	sqlQuery("NewPluginRepositoryAlterSysMailLog4"),
-	// Send-attempt start time (099), distinct from the row-write created_at.
+	// Send-attempt start time, distinct from the row-write created_at.
 	sqlQuery("NewPluginRepositoryAlterSysMailLog5"),
-	// Mail templates (100): catalogue + per-language override tables and the
-	// mail-log snapshot columns. Created here too because migrations only run
-	// against an empty volume.
+	// Mail templates: catalogue + per-language override tables and the mail-log
+	// snapshot columns. Created here too because historical migrations are
+	// baselined rather than replayed.
 	sqlQuery("NewPluginRepositoryCreateSysMailTemplate"),
 	sqlQuery("NewPluginRepositoryCreateSysMailTemplateContent"),
 	sqlQuery("NewPluginRepositoryAlterSysMailLog6"),
@@ -471,9 +470,9 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysMailLog3"),
 	sqlQuery("NewPluginRepositoryDrop5"),
 	sqlQuery("NewPluginRepositoryCreate2"),
-	// Page-view beacon for workbench PV/UV (migrations/077). Created here too
-	// because migrations only run against an empty volume. tenant_id is always
-	// written explicitly under the request transaction; no fill trigger.
+	// Page-view beacon for workbench PV/UV. Created here too because historical
+	// migrations are baselined rather than replayed. tenant_id is always written
+	// explicitly under the request transaction; no fill trigger.
 	sqlQuery("NewPluginRepositoryCreateSysPageView"),
 	sqlQuery("NewPluginRepositoryCreateIdxPageViewTenantCreated"),
 	sqlQuery("NewPluginRepositoryCreateIdxPageViewTenantCreatedUser"),
@@ -489,7 +488,7 @@ var bootstrapStatements = []string{
 	// the retired SMTP on/off + sender fields have no consumer left.
 	sqlQuery("NewPluginRepositoryDeleteSysConfig3"),
 	// The FK needs a unique key on the parent pair. Creating it here also
-	// repairs a database that predates 016 on the upgrade path.
+	// repairs an older database on the upgrade path.
 	sqlQuery("NewPluginRepositoryCreateUkDepartmentTenantId"),
 	sqlQuery("NewPluginRepositoryExecSysTenantInvite"),
 	sqlQuery("NewPluginRepositoryAlterSysPlan"),
@@ -558,7 +557,7 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryInsertSysMenu7"),
 	sqlQuery("NewPluginRepositoryUpdateSysMenu4"),
 	sqlQuery("NewPluginRepositoryInsertSysRoleMenu3"),
-	// 租户设置 sits under 系统管理 after 成员管理 (27) (migrations/081).
+	// 租户设置 sits under 系统管理 after 成员管理 (27).
 	sqlQuery("NewPluginRepositoryInsertSysMenu8"),
 	sqlQuery("NewPluginRepositoryUpdateSysMenu5"),
 	sqlQuery("NewPluginRepositoryInsertSysRoleMenu4"),
@@ -566,11 +565,11 @@ var bootstrapStatements = []string{
 	// now sits ahead of 部门管理 (22).
 	sqlQuery("NewPluginRepositoryUpdateSysMenu6"),
 
-	// ---- schema hardening (migrations/022_schema_hardening.sql) ----------
-	// 016's tenant-composite FKs lived only in its own file. Historical files are
-	// baselined rather than replayed, so a database that never ran 016 would
-	// keep missing them. Parent keys and FKs are (re)created here on every
-	// start, which is also what keeps future rebuilds honest.
+	// ---- schema hardening ------------------------------------------------
+	// The tenant-composite FKs originally lived only in an incremental file.
+	// Historical files are baselined rather than replayed, so a database that
+	// never ran it would keep missing them. Parent keys and FKs are (re)created
+	// here on every start, which is also what keeps future rebuilds honest.
 	sqlQuery("NewPluginRepositoryCreateUkDepartmentTenantId2"),
 	sqlQuery("NewPluginRepositoryCreateUkPositionTenantId"),
 	sqlQuery("NewPluginRepositoryCreateUkRoleTenantId"),
@@ -632,7 +631,7 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysTenantInvite6"),
 	sqlQuery("NewPluginRepositoryAlterSysTenantInvite7"),
 
-	// ---- actor audit columns (migrations/023_actor_audit_columns.sql) ----
+	// ---- actor audit columns ----
 	// created_by/updated_by for tables a person maintains. 0 = no user
 	// context (bootstrap, seed, plugin migration, scheduled job). No FK: 0 is
 	// a sentinel, users are soft-deleted and platform operators act across
@@ -657,7 +656,7 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysAuthProvider2"),
 	sqlQuery("NewPluginRepositoryAlterSysStorageConfig"),
 	sqlQuery("NewPluginRepositoryAlterSysStorageConfig2"),
-	// migrations/087. Kept here because a baselined database does not replay it.
+	// Kept here because a baselined database does not replay historical files.
 	sqlQuery("NewPluginRepositoryAlterSysStorageConfig3"),
 	sqlQuery("NewPluginRepositoryCreateIdxUserAvatarFile"),
 	sqlQuery("NewPluginRepositoryAlterSysScheduledJob"),
@@ -672,9 +671,9 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysNotice4"),
 	sqlQuery("NewPluginRepositoryUpdateSysNotice"),
 
-	// ---- tenant, billing and membership audit columns
-	// (migrations/024_tenant_billing_audit.sql) ----
-	// The same convention as 023. Signup, provisioning, the free-plan seeds
+	// ---- tenant, billing and membership audit columns ----
+	// The same convention as the actor audit columns above. Signup,
+	// provisioning, the free-plan seeds
 	// and subscription transitions leave 0: no user is behind them.
 	sqlQuery("NewPluginRepositoryAlterSysTenant9"),
 	sqlQuery("NewPluginRepositoryAlterSysTenant10"),
@@ -687,15 +686,15 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysPlanEntitlement"),
 	sqlQuery("NewPluginRepositoryAlterSysPlanEntitlement2"),
 
-	// ---- department note field (migrations/025_department_remark.sql) ----
+	// ---- department note field ----
 	// Display-only: no logic branches on it, so an empty string is a valid value
 	// for every existing department. The column used to be named description;
-	// migrations/026_rename_description_to_remark.sql renames it on existing
-	// databases and merges the value when both columns are present.
+	// bootstrap renames it on existing databases and merges the value when both
+	// columns are present.
 	sqlQuery("NewPluginRepositoryAlterSysDepartment5"),
 
-	// ---- audit column on every table (migrations/031_actor_audit_all_tables.sql) ----
-	// 023/024 enumerated the business tables. The rule is now uniform: any table
+	// ---- audit column on every table ----
+	// The blocks above enumerated the business tables. The rule is now uniform: any table
 	// with created_at gets created_by and any table with updated_at gets
 	// updated_by, including logs, queues, relation tables and counters. Those
 	// keep 0 (no user context), which the column contract already defines. The
@@ -763,7 +762,7 @@ var retiredModuleStatements = []string{
 	// row so an unconfigured deployment has no sys_mail_config data.
 	sqlQuery("DeleteEmptyDefaultMailConfig"),
 	// 邮件模板独立页面 (removed 2026-12-17). It is now a tab of 配置管理 next to
-	// 邮件配置 (migrations/103); the permission buttons move under system_config.
+	// 邮件配置; the permission buttons move under system_config.
 	sqlQuery("RetireMailTemplatePageMenu"),
 	// 社交用户 (removed 2026-12-23). Bindings now live in 用户管理's edit drawer;
 	// the standalone page and its role grants go. The route sync retires the old
@@ -796,13 +795,13 @@ var seedStatements = []string{
 	sqlQuery("NewPluginRepositoryUpdateSysMenu14"),
 	// Platform console pages (2026-12-04). These are ordinary Permission
 	// routes, so re-parenting alone would give tenants a half-empty 平台管理
-	// folder; the plan/role grants are removed below and in migration 069.
+	// folder; the plan/role grants are removed below and in the retired-module cleanup.
 	sqlQuery("NewPluginRepositoryUpdateSysMenu16"),
 	sqlQuery("NewPluginRepositoryUpdateSysMenu17"),
 	sqlQuery("NewPluginRepositoryUpdateSysMenu18"),
 	// 组织权限 was folded into 系统管理; retire the empty directory and land
 	// the merged directory on its first page.
-	// 用户管理 is a platform-console page (2026-12-04, migration 071). Its
+	// 用户管理 is a platform-console page (2026-12-04). Its
 	// routes are ordinary Permission routes, so the plan/role grants are
 	// removed below alongside the re-parent.
 	sqlQuery("NewPluginRepositoryUpdateSysMenu19"),
@@ -830,7 +829,7 @@ var seedStatements = []string{
 	sqlQuery("NewPluginRepositoryDeleteSysRoleMenu8"),
 	sqlQuery("NewPluginRepositoryDeleteSysMenu7"),
 	// 成员管理 is re-parented once, in the membership seed above. 组织权限 was
-	// retired in 069; do not reintroduce a competing UPDATE here — one menu,
+	// retired earlier; do not reintroduce a competing UPDATE here — one menu,
 	// one owner.
 
 	// Seeded system dictionaries (migrations/001_system_init.sql seeds the same
@@ -841,12 +840,12 @@ var seedStatements = []string{
 	// so there is one type per code for every tenant.
 	sqlQuery("NewPluginRepositoryInsertSysDictType"),
 	sqlQuery("NewPluginRepositoryInsertSysDictItem"),
-	// Databases seeded before 080 still carry the old "未知" label. Keep the
+	// Databases seeded before the consolidated baseline still carry the old "未知" label. Keep the
 	// code (`unknown`) so the code→gender mapping stays stable, only fix the
 	// presentation label. Operators who edited it deliberately are left alone.
 	sqlQuery("NewPluginRepositoryUpdateSysDictItem2"),
 	// ---------------------------------------------------------------------
-	// 055_plan_menus_subscription_constraints
+	// Plan menus + subscription constraints
 	// ---------------------------------------------------------------------
 	// A plan owns its menus, a seat limit and a storage limit. The menu set is
 	// the tenant's upper bound, read on every request so a catalogue edit takes
@@ -869,7 +868,7 @@ var seedStatements = []string{
 	sqlQuery("NewPluginRepositoryExecPgConstraint2"),
 
 	// ---------------------------------------------------------------------
-	// 056_login_log_tenant
+	// Login log tenant
 	// ---------------------------------------------------------------------
 	// A login attempt belongs to a tenant. tenant_id 0 is "unattributed": the
 	// username matched no account, so no tenant can own the row. Deliberately
@@ -896,15 +895,15 @@ var seedStatements = []string{
 	sqlQuery("NewPluginRepositoryAlterSysMenu13"),
 	sqlQuery("NewPluginRepositoryAlterSysMenu14"),
 
-	// Mail templates (100): catalogue seed only. The page moved into 配置管理
-	// (2026-12-17, migrations/103); its old page-row seed statements were
+	// Mail templates: catalogue seed only. The page moved into 配置管理
+	// (2026-12-17); its old page-row seed statements were
 	// removed so the retired-module cleanup above is not undone on every boot.
 	sqlQuery("NewPluginRepositoryInsertSysMailTemplate"),
 	// 邮件配置测试 (mail_config_test) and its test-email endpoints were removed;
 	// drop the stale catalogue row on existing databases.
 	sqlQuery("DeleteRetiredMailConfigTestTemplate"),
 
-	// Config management tabs as hidden pages (2026-12-17, migrations/104).
+	// Config management tabs as hidden pages (2026-12-17).
 	// Keeps each tab's permission buttons grouped under its own page in the
 	// menu / grant tree without adding anything to the sidebar.
 	sqlQuery("NewPluginRepositoryInsertSysMenuConfigTabs"),
@@ -935,7 +934,7 @@ var seedStatements = []string{
 
 // withRLSBypass runs fn on one pooled connection with app.rls_bypass=on.
 //
-// migrations/013_multitenant.sql turns FORCE ROW LEVEL SECURITY on. The table
+// The multi-tenant baseline turns FORCE ROW LEVEL SECURITY on. The table
 // owner does not skip it, so bootstrap must SET app.rls_bypass=on. The setting
 // is cleared before the connection goes back to the pool. BeginTx also copies
 // ctxkey.RLSBypass into the transaction; statements that use the pool directly
@@ -1002,8 +1001,8 @@ func warnIfRLSBypassed(ctx context.Context, conn *sql.Conn) {
 }
 
 // requiredConstraints are the tenant-composite foreign keys that make a
-// cross-tenant reference impossible to store. They used to live only in
-// migrations/016. Historical files are baselined rather than replayed, so a
+// cross-tenant reference impossible to store. They used to live only in an
+// incremental file. Historical files are baselined rather than replayed, so a
 // rebuilt database can still miss them. Bootstrap creates them every start;
 // this check is what turns a regression in that list into a failed start
 // instead of a quiet integrity hole.

@@ -39,7 +39,7 @@ var seedMenuIDs = map[string]uint64{
 	// both own their API buttons since the 2026-12-19 permission split.
 	"system_invite":  96,
 	"system_job_log": 97,
-	// Hidden page rows for the 配置管理 tabs (migrations/104): the sidebar
+	// Hidden page rows for the 配置管理 tabs: the sidebar
 	// never shows them, but their permission buttons hang under them.
 	"system_config_website":       92,
 	"system_config_mail":          93,

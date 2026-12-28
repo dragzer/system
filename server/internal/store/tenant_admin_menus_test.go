@@ -152,7 +152,7 @@ WHERE rm.role_id = 9 AND m.code = $1`, code).Scan(&n); err != nil {
 	assertGranted("system:member:delete", false) // unbound button stays out
 	assertGranted("system_role", true)
 	assertGranted("organization", true) // ancestor of role/dept pages
-	assertGranted("settings", true)     // ancestor of system_member since migration 069
+	assertGranted("settings", true)     // ancestor of system_member since the platform page re-parenting
 	assertGranted("system_user", false)
 	assertGranted("system_menu", false)
 	assertGranted("platform_tenants", false)

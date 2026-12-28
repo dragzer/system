@@ -32,7 +32,7 @@ Key constraints:
 - **Metering, quota checks and rate limiting all happen inside the Hub**; business code must not instrument them, otherwise BYOS expansion will miss metering.
 - **Platform config changes take effect hot**: the Hub holds a versioned cache; saving in the admin UI increments the version to trigger a reload without restarting.
 
-## 2. Data model (migration `032_platform_service.sql`)
+## 2. Data model (core baseline `001_system_init.sql`)
 
 ### 2.1 Platform tables (no `tenant_id`, no tenant RLS)
 
@@ -175,7 +175,7 @@ err := h.SMS(tenantID).Send(ctx, phone, tplLogin, map[string]string{"code": code
 
 - No "Service Configuration" menu appears
 
-Menu seeds are written in migration 032 (platform-side secondary menu "Platform Administration → Service Configuration": Storage/SMS/Mail/AI/Payment/Auth; nothing new on the tenant side).
+Menu seeds are written in the core baseline `001_system_init.sql` (platform-side secondary menu "Platform Administration → Service Configuration": Storage/SMS/Mail/AI/Payment/Auth; nothing new on the tenant side).
 
 ## 5. Payment boundary (explicitly out of scope in v1)
 
@@ -186,7 +186,7 @@ Menu seeds are written in migration 032 (platform-side secondary menu "Platform 
 
 | Phase | Scope | Acceptance |
 | --- | --- | --- |
-| P1 | migration 032 + `internal/servicehub` skeleton + OSS scene migration (filestore config source switches from `sys_config` to `sys_platform_service`, legacy `sys_config` keys kept read-only for one version) | Uploads/downloads go through Hub, metering persists, admin can configure S3/local |
+| P1 | platform service tables in `001_system_init.sql` + `internal/servicehub` skeleton + OSS scene migration (filestore config source switches from `sys_config` to `sys_platform_service`, legacy `sys_config` keys kept read-only for one version) | Uploads/downloads go through Hub, metering persists, admin can configure S3/local |
 | P2 | SMS/Mail drivers + quota checks + rate limiting + platform CRUD/test UI + `SERVICE_QUOTA_EXCEEDED` error code | Over-quota tenants receive 429, callers display a prompt |
 | P3 | jobs-runner daily aggregation job (`sys_usage_daily` + counter reconciliation fixes) + cost analysis page + AI/payment scene integration | Cost analysis can report by tenant/scene |
 
@@ -197,4 +197,4 @@ Reserved but not implemented: `sys_tenant_service` (tenant override table) + two
 1. Shared key exhausted by a single tenant → Hub rate limiting + provider-side quota alerts as double protection.
 2. Platform tables have no RLS, relying on "tenant APIs expose no routes" → when adding routes, never register servicehub admin endpoints in the tenant-authenticated group.
 3. Metering writes to the DB on the request path → synchronous single-row upsert is acceptable in v1; at higher volume switch to async (buffered channel / separate queue) inside the Hub, transparent to callers.
-4. Dual config sources for filestore during migration → keep read compatibility for one version and clean up in 033, avoiding long-term dual tracks.
+4. Dual config sources for filestore during migration → keep read compatibility for one version and clean up in a later release, avoiding long-term dual tracks.

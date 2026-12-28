@@ -53,14 +53,14 @@
   ```
   **绝不自动修复或强行覆盖**，因为改历史文件会造成不同环境数据漂移。
 
-### 2.4 当前工作区的一个真实风险点
+### 2.4 基线合并的历史教训：为什么不能再改 `001_system_init.sql`
 
-当前 Git 工作区中有一份未提交改动：把 `002_social_provider_one_enabled.sql` 折叠合并进了 `001_system_init.sql` 并删除了 `002` 文件。
+历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 与 `002_scheduled_job_plugin_id.sql` 两个核心迁移文件。
 
-- 在**全新空数据卷**上：PostgreSQL initdb 或全新 `applyCoreMigrations` 只跑 `001`，一切正常。
-- 在**已经记录过旧版 `001_system_init` 校验和的老库**上：新版本二进制一启动就会因 `001` 的 SHA-256 变化而拒绝启动。
+- 在**全新空数据卷**上：PostgreSQL initdb 或全新 `applyCoreMigrations` 只跑当前文件，一切正常。
+- 在**已经记录过旧版 `001_system_init` 校验和的老库**上：一旦再次修改 `001`，新版本二进制一启动就会因 SHA-256 变化而拒绝启动。
 
-正确做法是把变更写进**新编号的增量文件**（例如 `003_social_provider_one_enabled.sql`），保持 `001_system_init.sql` 字节不变。若确实是在本地开发库上原地合并了 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
+正确做法是把变更写进**新编号的增量文件**（例如 `003_social_provider_one_enabled.sql`），保持 `001_system_init.sql` 字节不变。若确实是在本地开发库上原地修改过 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
 
 ```bash
 bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # 清空数据卷后重新初始化
@@ -70,9 +70,9 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 ## 3. 如何正确新增一个核心迁移
 
-假设仓库当前最大编号是 `001`（`001_system_init.sql`）：
+假设仓库当前最大编号是 `002`（`001_system_init.sql`、`002_scheduled_job_plugin_id.sql`）：
 
-1. 新建 `server/migrations/002_add_something.sql`（编号取当前最大前缀 + 1，不能复用 `001`）。
+1. 新建 `server/migrations/003_add_something.sql`（编号取当前最大前缀 + 1，不能复用已有前缀）。
 2. SQL 写成幂等形式，例如：
    ```sql
    BEGIN;

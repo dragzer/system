@@ -35,7 +35,7 @@ ON public.sys_social_provider (user_type, provider_type)
 WHERE (enabled AND (deleted_at IS NULL));
 ```
 
-含义：同一 `user_type` 下同一种厂商**最多只能启用一条**配置记录；未启用的草稿配置可以保存多条备用。新建/修改或启用配置时若撞此约束，后端会返回冲突错误，提示同类型已有启用项（与你在 `migrations/001_system_init.sql` 中合并的 `002_social_provider_one_enabled` 索引一致）。
+含义：同一 `user_type` 下同一种厂商**最多只能启用一条**配置记录；未启用的草稿配置可以保存多条备用。新建/修改或启用配置时若撞此约束，后端会返回冲突错误，提示同类型已有启用项（与 `migrations/001_system_init.sql` 中的 `uk_social_provider_one_enabled` 索引一致）。
 
 ## 2. 配置管理（社交配置 Tab）
 

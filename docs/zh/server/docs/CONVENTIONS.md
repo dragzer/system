@@ -49,7 +49,7 @@
    发版本。
 2. **预设数据** —— 迁移或插件种子创建的菜单、权限按钮、内置字典类型/条目、角色、部门、
    定时任务、存储配置。中文是**默认语言**，直接存在各自的文本列里；**没有翻译表**
-   （原来的 `sys_translation` 与翻译管理页已在 migrations/106 退役）。
+   （原来的 `sys_translation` 与翻译管理页已退役）。
    **代码定义实体** —— 菜单页/目录、权限按钮、内置字典类型与条目、`operation.*`
    审计标签 —— 的英文文案放在前端语言包
    （`admin/src/locales/{zh,en}.json`）里，key 固定为 `menu.<code>` /
@@ -107,9 +107,9 @@
   `-- name:` 块。
 - `schema/tables.sql` 是 `migrations/` 跑完之后的 sqlc 快照。改列的迁移要在同一次改动里更新这个文件。
 - 表命名：`sys_*` 是核心基线拥有；编译期插件自有表用 `<插件id>_*`（如 `member_user`、`member_level`），不带 `sys_`；历史外置的 `sys_notice*` 是过渡期例外。`dzb new-plugin` 生成的占位表也遵循 `<id>_item`（脚手架与打包/装配均在 `dragzer/build` 仓库）。
-- 自由文本的「备注」列一律叫 **`remark`**，不叫 `description`（`sys_position`、`sys_department`、`sys_config`、`sys_plan`）。API/JSON 字段跟列名走。旧库由 `migrations/026_rename_description_to_remark.sql` 改名，同一条语句也放在 `bootstrapStatements` 开头，升级时不必手工 `psql`。
-- 名叫 `is_*` 的标志是 **BOOLEAN**（`DEFAULT FALSE`），不是 SMALLINT 0/1。SQL 谓词用 `TRUE`/`FALSE`。启停列（用户、角色、租户、任务等上的 `enabled`）以及其它非 `is_` 布尔（`managed`、`success`、`must_change_password` 等）也是 **BOOLEAN**；`migrations/027_is_columns_to_boolean.sql` 及后续迁移负责转换存量库。
-- `tenant_id BIGINT NOT NULL` 不设列默认值。`app_fill_tenant_id` 触发器只补 NULL/0，所以 `DEFAULT 1` 会把别的租户的写入静默送进租户 1。种子数据写明租户；`migrations/029_drop_tenant_id_default.sql`（以及插件迁移 `004`）去掉旧默认值。
+- 自由文本的「备注」列一律叫 **`remark`**，不叫 `description`（`sys_position`、`sys_department`、`sys_config`、`sys_plan`）。API/JSON 字段跟列名走。存量库的改名语句放在 `bootstrapStatements` 开头，升级时不必手工 `psql`。
+- 名叫 `is_*` 的标志是 **BOOLEAN**（`DEFAULT FALSE`），不是 SMALLINT 0/1。SQL 谓词用 `TRUE`/`FALSE`。启停列（用户、角色、租户、任务等上的 `enabled`）以及其它非 `is_` 布尔（`managed`、`success`、`must_change_password` 等）也是 **BOOLEAN**；存量库的转换由 `bootstrapStatements` 完成。
+- `tenant_id BIGINT NOT NULL` 不设列默认值。`app_fill_tenant_id` 触发器只补 NULL/0，所以 `DEFAULT 1` 会把别的租户的写入静默送进租户 1。种子数据写明租户；旧默认值由 `bootstrapStatements`（以及插件迁移）去掉。
 - 新增另一种数据库：见 [NORMS_GAP_CN.md](NORMS_GAP.md) 的 playbook —— 不要重写业务逻辑
 
 ### 核心迁移

@@ -56,7 +56,7 @@ belongs to before changing it:
    roles, departments, scheduled jobs and storage configs created by migrations
    or plugin seeds. Chinese is the **default language** and stays inline in
    each table's text column; there is **no translation table** (the former
-   `sys_translation` and its management page were retired in migrations/106).
+   `sys_translation` and its management page were retired).
    Labels for **code-defined entities** — menu pages/directories, permission
    buttons, built-in dictionary types and items, and the `operation.*` audit
    labels — live in the frontend locale packs
@@ -111,9 +111,9 @@ Frontend copy conventions: [`admin/README.md`](../../admin/README.md#internation
 - Only two dynamic shapes are allowed with `sqlQuery`: ① a `%s` template in the `.sql` file plus `fmt.Sprintf` at the call site (cutoff cleanups, `columnEnabled`'s dynamic table name); ② a config-driven SQL builder kept entirely in code (currently only `dict_refs.go` and `jobs/storage_orphans.go`; justify any new one in a code comment). Never glue SQL fragments together with string `+`.
 - The `bootstrapStatements` texts live in `internal/store/sql/plugin.sql` (the list itself is `var bootstrapStatements = []string{ sqlQuery(...) … }`); add a matching `-- name:` block when extending the list.
 - `schema/tables.sql` is the sqlc snapshot of the schema after `migrations/` have run. A migration that changes columns updates that file in the same change.
-- Free-text "note" columns are named **`remark`**, never `description` (`sys_position`, `sys_department`, `sys_config`, `sys_plan`). The API/JSON field follows the column name. Legacy databases are migrated by `migrations/026_rename_description_to_remark.sql`, whose rename is repeated at the top of `bootstrapStatements` so a server upgrade does not need a manual `psql` step.
-- Flags named `is_*` are **BOOLEAN** (`DEFAULT FALSE`), never SMALLINT 0/1. SQL predicates use `TRUE`/`FALSE`. Enable/disable columns (`enabled` on users, roles, tenants, jobs, …) and other non-`is_` booleans (`managed`, `success`, `must_change_password`, …) are **BOOLEAN** as well; `migrations/027_is_columns_to_boolean.sql` and later migrations convert existing databases.
-- `tenant_id BIGINT NOT NULL` never has a column default. The `app_fill_tenant_id` trigger only replaces NULL/0, so `DEFAULT 1` silently routes writes from other tenants into tenant 1. Bootstrap seeds name the tenant explicitly; `migrations/029_drop_tenant_id_default.sql` (and plugin migrations `004`) remove the old default from existing databases.
+- Free-text "note" columns are named **`remark`**, never `description` (`sys_position`, `sys_department`, `sys_config`, `sys_plan`). The API/JSON field follows the column name. Legacy databases are renamed at the top of `bootstrapStatements` so a server upgrade does not need a manual `psql` step.
+- Flags named `is_*` are **BOOLEAN** (`DEFAULT FALSE`), never SMALLINT 0/1. SQL predicates use `TRUE`/`FALSE`. Enable/disable columns (`enabled` on users, roles, tenants, jobs, …) and other non-`is_` booleans (`managed`, `success`, `must_change_password`, …) are **BOOLEAN** as well; `bootstrapStatements` converts existing databases.
+- `tenant_id BIGINT NOT NULL` never has a column default. The `app_fill_tenant_id` trigger only replaces NULL/0, so `DEFAULT 1` silently routes writes from other tenants into tenant 1. Bootstrap seeds name the tenant explicitly; old defaults are removed by `bootstrapStatements` (and plugin migrations).
 - Adding another database: see [NORMS_GAP.md](NORMS_GAP.md) playbook — do not rewrite logic
 
 ### Core migrations

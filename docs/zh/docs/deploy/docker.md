@@ -9,9 +9,9 @@
 | 内容 | 现在的位置 |
 | --- | --- |
 | 镜像 Dockerfile | `dragzer/build` 的 `targets/{server/admin-api,server/jobs-runner,admin-web,postgres}` |
-| 全栈 Compose（本地 / 生产基础设施） | `dragzer/build` 的 `deploy/compose/{docker-compose.yml,docker-compose.local.yml,docker-compose.prod-infra.yml}` |
-| 部署脚本（`up.sh` / `ps.sh` / `logs.sh` / `down.sh` / `reset.sh`） | `dragzer/build` 的 `deploy/scripts/` |
-| k3s 清单与脚本 | `dragzer/build` 的 `deploy/k3s/` |
+| 全栈 Compose（本地 / 生产基础设施） | `dragzer/build` 的 `deploy/local/compose/{docker-compose.yml,docker-compose.local.yml}` 与 `deploy/prod/compose/docker-compose.prod-infra.yml` |
+| 部署脚本（`up.sh` / `ps.sh` / `logs.sh` / `down.sh` / `reset.sh`） | `dragzer/build` 的 `deploy/local/`（Windows `.bat` 统一调用 WSL bash） |
+| k3s 清单与脚本 | `dragzer/build` 的 `deploy/prod/k3s/` |
 | 装配、校验、打包、发行 | `dzb` CLI（见 `dragzer/build/README.md` 与 `docs/deploy.md`） |
 | 本地开发基础设施（postgres + redis） | 本仓库 `deploy/compose/docker-compose.dev-infra.yml` |
 | RLS 角色与授权 SQL | 本仓库 `deploy/db/postgres-init.sql` |

@@ -9,9 +9,9 @@ The construction of business images (`admin-api`, `jobs-runner`, `admin-web`, `p
 | content | Current location |
 | --- | --- |
 | Image Dockerfile | `dragzer/build` of `targets/{server/admin-api,server/jobs-runner,admin-web,postgres}` |
-| Full stack Compose (local/production infrastructure) | `dragzer/build` of `deploy/compose/{docker-compose.yml,docker-compose.local.yml,docker-compose.prod-infra.yml}` |
-| Deployment script (`up.sh`/`ps.sh`/`logs.sh`/`down.sh`/`reset.sh`) | `dragzer/build` of `deploy/scripts/` |
-| k3s manifests and scripts | `dragzer/build` of `deploy/k3s/` |
+| Full stack Compose (local/production infrastructure) | `dragzer/build` of `deploy/local/compose/{docker-compose.yml,docker-compose.local.yml}` and `deploy/prod/compose/docker-compose.prod-infra.yml` |
+| Deployment script (`up.sh`/`ps.sh`/`logs.sh`/`down.sh`/`reset.sh`) | `dragzer/build` of `deploy/local/` (Windows `.bat` wrappers call WSL bash) |
+| k3s manifests and scripts | `dragzer/build` of `deploy/prod/k3s/` |
 | Assembly, verification, packaging, distribution | `dzb` CLI (see `dragzer/build/README.md` and `docs/deploy.md`) |
 | Local development infrastructure (postgres + redis) | This warehouse `deploy/compose/docker-compose.dev-infra.yml` |
 | RLS roles and authorization SQL | This warehouse `deploy/db/postgres-init.sql` |

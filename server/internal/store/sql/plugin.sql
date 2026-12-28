@@ -2925,7 +2925,7 @@ WHERE is_default = TRUE
   AND password_encrypted = ''
 
 -- name: NewPluginRepositoryCreateSysMailTemplate
--- Mail templates (migrations/100). Platform-global: no tenant_id, no RLS.
+-- Mail templates. Platform-global: no tenant_id, no RLS.
 CREATE TABLE IF NOT EXISTS sys_mail_template (
   id BIGSERIAL PRIMARY KEY,
   code VARCHAR(100) NOT NULL UNIQUE,
@@ -2970,7 +2970,7 @@ ON CONFLICT (code) DO NOTHING
 DELETE FROM sys_mail_template WHERE code = 'mail_config_test'
 
 -- name: RetireMailTemplatePageMenu
--- 邮件模板 became a tab of 配置管理 (2026-12-17, migrations/103). Re-parent the
+-- 邮件模板 became a tab of 配置管理 (2026-12-17). Re-parent the
 -- permission buttons under system_config, then retire the standalone page row.
 -- Idempotent: matches nothing after the first run.
 UPDATE sys_menu child
@@ -2998,7 +2998,7 @@ WHERE code = 'system_mail_template'
     WHERE child.parent_id = sys_menu.id AND child.deleted_at IS NULL
   );
 -- name: NewPluginRepositoryInsertSysMenuConfigTabs
--- 配置管理 tabs as hidden pages (2026-12-17, migrations/104). The sidebar
+-- 配置管理 tabs as hidden pages (2026-12-17). The sidebar
 -- filters visible = TRUE, so these rows only shape the menu / grant tree and
 -- give every tab's permission buttons a parent. Idempotent.
 INSERT INTO sys_menu

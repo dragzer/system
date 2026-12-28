@@ -53,14 +53,14 @@ The transaction model of core migration and plugin migration is **different**, w
   ```
   **Never automatically repair or force overwrite**, because changing historical files will cause data drift in different environments.
 
-### 2.4 A real risk point in the current workspace
+### 2.4 A historical lesson from baseline consolidation: why `001_system_init.sql` must not change again
 
-There is an uncommitted change in the current Git workspace: folding `002_social_provider_one_enabled.sql` and merging it into `001_system_init.sql` and deleting the `002` file.
+Historically, incremental migrations such as `002..013` and `002_social_provider_one_enabled` were folded into `001_system_init.sql` and the original files were deleted. The repository now keeps only two core migration files: `001_system_init.sql` and `002_scheduled_job_plugin_id.sql`.
 
-- On **fresh empty data volume**: PostgreSQL initdb or fresh `applyCoreMigrations` just run `001` and everything works fine.
-- On an old library that has recorded the checksum of the old version of `001_system_init`: the new version of the binary will refuse to start due to the SHA-256 change of `001` as soon as it is started.
+- On a **fresh empty data volume**: PostgreSQL initdb or a fresh `applyCoreMigrations` runs only the current files, and everything works fine.
+- On an old database that has recorded the checksum of an older `001_system_init`: once `001` is edited again, the new binary refuses to start because its SHA-256 changed.
 
-The correct approach is to write the changes into a **newly numbered delta file** (for example, `003_social_provider_one_enabled.sql`), leaving the `001_system_init.sql` bytes unchanged. If `001` is indeed merged in place on the local development library and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
+The correct approach is to write the changes into a **newly numbered delta file** (for example, `003_social_provider_one_enabled.sql`), leaving the `001_system_init.sql` bytes unchanged. If `001` was indeed edited in place on a local development database and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
 
 ```bash
 bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # Clear the data volume and then re-initialize it
@@ -70,9 +70,9 @@ In production or databases with existing data, it is prohibited to delete ledger
 
 ## 3. How to correctly add a new core migration
 
-Assume that the current maximum number of the warehouse is `001` (`001_system_init.sql`):
+Assume that the current maximum prefix in the repository is `002` (`001_system_init.sql`, `002_scheduled_job_plugin_id.sql`):
 
-1. Create a new `server/migrations/002_add_something.sql` (the number is based on the current maximum prefix + 1, `001` cannot be reused).
+1. Create a new `server/migrations/003_add_something.sql` (the number is based on the current maximum prefix + 1; existing prefixes cannot be reused).
 2. SQL is written in idempotent form, for example:
    ```sql
    BEGIN;

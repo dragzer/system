@@ -35,7 +35,7 @@ ON public.sys_social_provider (user_type, provider_type)
 WHERE (enabled AND (deleted_at IS NULL));
 ```
 
-Meaning: Only one configuration record of the same manufacturer can be enabled under the same `user_type`; multiple unenabled draft configurations can be saved for backup. If you hit this constraint when creating/modifying or enabling a configuration, the backend will return a conflict error, indicating that there is already an enabled item of the same type (consistent with the `002_social_provider_one_enabled` index you merged in `migrations/001_system_init.sql`).
+Meaning: Only one configuration record of the same manufacturer can be enabled under the same `user_type`; multiple unenabled draft configurations can be saved for backup. If you hit this constraint when creating/modifying or enabling a configuration, the backend will return a conflict error, indicating that there is already an enabled item of the same type (consistent with the `uk_social_provider_one_enabled` index in `migrations/001_system_init.sql`).
 
 ## 2. Configuration Management (Social Configuration Tab)
 
