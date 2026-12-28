@@ -1,193 +1,192 @@
-# dragz（知序）
+# 知序（dragz）
 
 [![CI](https://github.com/dragzer/system/actions/workflows/ci.yml/badge.svg)](https://github.com/dragzer/system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**English** | [中文](README_CN.md)
+[English](docs/en/README.md) | **中文**
 
-A plugin-based admin foundation: **Go + go-zero + PostgreSQL + React**. Business features plug in at compile time, and the codebase is organised around plugin boundaries as a starting point for secondary development.
+一个插件式后台底座：**Go + go-zero + PostgreSQL + React**。业务功能以编译期插件的形式接入，按插件边界组织，作为二次开发的起点。
 
-- Backend: go-zero rest, pgx + sqlc, Casbin (3-tuple), asynq (scheduled jobs), go-i18n
-- Frontend: React 19 + TypeScript + Ant Design + Vite + zustand
-- Data: PostgreSQL 16 (only engine) + Redis 7.4 (cache / queue)
+> 为什么叫「知序」：知者，认知边界；序者，各安其位——业务插件按边界接入，路由、权限、菜单、任务井然有序。
 
-## Screenshots
+- 后端：go-zero rest、pgx + sqlc、Casbin（3 元组）、asynq（定时任务）、go-i18n
+- 前端：React 19 + TypeScript + Ant Design + Vite + zustand
+- 数据：PostgreSQL 16（唯一引擎）+ Redis 7.4（缓存 / 队列）
 
-| Sign in | Dashboard |
+## 界面预览
+
+| 登录 | 工作台 |
 | --- | --- |
-| ![Sign in](screenshots/01-login.png) | ![Dashboard](screenshots/02-dashboard.png) |
+| ![登录](screenshots/01-login.png) | ![工作台](screenshots/02-dashboard.png) |
 
-| Users | Menus |
+| 用户管理 | 菜单管理 |
 | --- | --- |
-| ![Users](screenshots/03-users.png) | ![Menus](screenshots/04-menu.png) |
+| ![用户管理](screenshots/03-users.png) | ![菜单管理](screenshots/04-menu.png) |
 
-| Plugin management | Scheduled jobs |
+| 插件管理 | 定时任务 |
 | --- | --- |
-| ![Plugins](screenshots/05-plugins.png) | ![Scheduled jobs](screenshots/06-jobs.png) |
+| ![插件管理](screenshots/05-plugins.png) | ![定时任务](screenshots/06-jobs.png) |
 
-## Layout
+## 目录结构
 
 ```
 backend/
-  api/                route registration and OpenAPI entry
-  cmd/                admin-api (HTTP), jobs-runner (scheduler/worker), gen-api
+  api/                路由注册与 OpenAPI 入口
+  cmd/                admin-api（HTTP）、jobs-runner（调度/消费）、gen-api
   internal/
-    app/              runtime Context (dependency wiring + auth helpers)
-    httpapi/          HTTP layer: routes, handlers, middleware chain
-      logic/          orchestration layer (handlers never depend on store directly)
-    kernel/           route table assembly, plugin registry, route baseline
-    menuperm/         permission code → menu button mapping as pure functions (stdlib only)
-    plugin/           plugin contract (Meta / Route / Plugin)
-    pluginstate/      boundary package for plugin enabled state (stdlib only)
-    store/            data access (SQL lives in queries/, sqlc output in store/sqlc)
-    security/         tokens, key encryption, private key parsing
-    jobs/             scheduled job contract and runner
-    pkg/              error mapping, i18n, ctx keys, casbin wrapper
-  platform/           platform capabilities (migrate engine, plugincenter)
-  plugins/            business plugins (system is core)
-  queries/            sqlc SQL sources
-  schema/             table snapshot aligned with migrations
-  migrations/         bootstrap scripts that run only on an empty database
-  docs/               official documentation pages (zh-CN, per section)
-  etc/                config samples
-deploy/               local dev infrastructure (postgres/redis compose) and deploy/dev scripts
-frontend/admin/       admin frontend
-website/              Docusaurus site shell for docs/ (search, sidebars, theme)
-screenshots/          single source of truth for documentation screenshots
+    app/              应用运行时 Context（依赖装配 + 鉴权辅助）
+    httpapi/          HTTP 层：路由、处理器、中间件链
+      logic/          编排层（处理器不直接依赖 store）
+    kernel/           路由表构建、插件注册表、路由基线
+    menuperm/         权限码 → 菜单按钮的纯函数映射（仅依赖标准库）
+    plugin/           插件契约（Meta / Route / Plugin）
+    pluginstate/      插件启用状态的边界包（仅依赖标准库）
+    store/            数据访问层（SQL 在 queries/，sqlc 生成到 store/sqlc）
+    security/         令牌、密钥加密、私钥解析
+    jobs/             定时任务契约与执行器
+    pkg/              错误映射、i18n、ctx key、casbin 包装
+  platform/           平台能力（migrate 引擎、plugincenter 插件中心）
+  plugins/            业务插件（system 为核心）
+  queries/            sqlc 的 SQL 源
+  schema/             与迁移对齐的表结构快照
+  migrations/         只在空库执行的建库脚本
+  docs/               官方文档站正文（中文，按栏目分目录）
+  etc/                配置样例
+deploy/               本地开发基础设施（postgres/redis compose）与 deploy/dev 脚本
+frontend/admin/       管理后台
+website/              docs/ 的 Docusaurus 站点外壳（搜索、侧边栏、主题）
+screenshots/          文档截图的唯一来源
 ```
 
-## Quick start
+## 快速开始
 
-Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `deploy/dev/frontend.ps1` / `frontend.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
+需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `deploy/dev/frontend.ps1` / `frontend.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
 
 ```bash
-bash deploy/dev/infra.sh             # start postgres + redis (containers, dev only)
-bash deploy/dev/backend.sh           # build + start admin-api and jobs-runner on the host
-bash deploy/dev/frontend.sh          # start the admin-ui Vite dev server (5279)
-bash deploy/dev/infra.sh --stop      # stop postgres + redis
+bash deploy/dev/infra.sh             # 起本地依赖 postgres + redis（容器，仅开发用）
+bash deploy/dev/backend.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
+bash deploy/dev/frontend.sh          # 启动 admin-ui Vite 开发服务器（5279）
+bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
 ```
 
-After startup:
+启动后：
 
-- Admin: <http://127.0.0.1:5279>
-- Health: <http://127.0.0.1:5280/api/health>
-- Metrics (Prometheus text): <http://127.0.0.1:5280/api/metrics>, after turning on `Metrics.Enabled`
-- Default account `admin` / `Dragz123` (password change is forced on first login)
+- 管理后台 <http://127.0.0.1:5279>
+- 健康检查 <http://127.0.0.1:5280/api/health>
+- 指标（Prometheus 文本格式）<http://127.0.0.1:5280/api/metrics>，需在配置里打开 `Metrics.Enabled`
+- 默认账号 `admin` / `Dragz123`（首次登录强制改密）
 
-Production images, Compose stacks, k3s manifests and release artifacts are built and shipped from the [dragzer/build](https://github.com/dragzer/build) repository (`dragzer-build` CLI); this repository only keeps the local dev infrastructure under `deploy/`.
+生产镜像、Compose 栈、k3s 清单与发行产物统一由 [dragzer/build](https://github.com/dragzer/build) 仓库（`dzb` CLI）构建与交付；本仓库只在 `deploy/` 保留本地开发基础设施。
 
-## Local development (backend outside containers)
+## 本地开发（不用容器跑后端）
 
 ```bash
-bash deploy/dev/infra.sh                         # start postgres + redis only
+bash deploy/dev/infra.sh                         # 只起 postgres + redis
 
 cd backend
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
-go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml   # only when scheduled jobs are needed
+go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml   # 需要定时任务时
 
 cd frontend/admin
 pnpm install
-pnpm dev                                 # 5279, /api proxied to 127.0.0.1:5280
+pnpm dev                                 # 5279，/api 代理到 127.0.0.1:5280
 ```
 
-## Quality gate
+## 质量门禁
 
-All of these must be green before committing:
+提交前这些必须全绿：
 
 ```bash
 cd backend
 go build ./... && go vet ./... && go test ./...
-gofmt -l .                               # must be empty; CI fails otherwise
-bash scripts/check-imports.sh            # three-layer dependency direction
-bash scripts/check-migrations.sh         # unique NNN_ migration prefixes
-bash scripts/check_fail_i18n.sh          # message keys aligned across zh/en
-go run ./cmd/gen-api                     # regenerate openapi.json when routes change
+gofmt -l .                               # 必须为空；CI 不通过则失败
+bash scripts/check-imports.sh            # 三层依赖方向
+bash scripts/check-migrations.sh         # 迁移文件 NNN_ 前缀唯一
+bash scripts/check_fail_i18n.sh          # 文案 key 中英对齐
+go run ./cmd/gen-api                     # 路由变了要同步 openapi.json
 
 cd ../frontend/admin
 pnpm typecheck && pnpm lint && pnpm check:i18n && pnpm test && pnpm build
 ```
 
-Machines with `make` can run `make verify` (the backend group above).
+有 `make` 的机器可以直接 `make verify`（等价于上面后端那组）。
 
-**A commit is only allowed after tests pass.** A pre-commit hook enforces this:
-backend gofmt / go vet / go test in full, plus frontend typecheck / lint and the
-vitest tests related to the staged files. The full frontend suite still runs in
-CI on every push/PR. Enable the hook once per clone — hooks are not versioned
-by git:
+**测试没通过，不允许提交。** 仓库当前**不内置** pre-commit 钩子（无 `.githooks` 目录），
+提交前请自行执行上面这组检查：后端 gofmt / go vet / go test 全量，前端
+typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push / PR 时强制执行，
+包括真实 PostgreSQL 的 RLS 隔离验证与 OpenAPI 零漂移检查。
 
-```bash
-git config core.hooksPath .githooks
-```
+## 架构铁律
 
-Skipping it with `--no-verify` is reserved for broken builds that CI must catch,
-not a routine shortcut.
+1. **三层单向依赖**：`plugins/ → platform/ → kernel/`。插件之间不互相 import，只通过 eventbus / platform 接口通信；kernel 和 platform 不认识任何具体插件。`scripts/check-imports.sh` 强制这一条。
+2. **权限码就是菜单按钮**：每个权限码是 `sys_menu` 里 `type='button'` 的一行，码存在 `code` 列。没有独立的接口权限表，也没有第二棵授权树。路由表是唯一真源，启动时自动同步按钮。
+3. **插件停用即 404**：路由闸门在认证**外层**，匿名请求拿到的响应与"路径不存在"逐字节相同。菜单在 SQL 层按插件裁剪，停用插件的码和页面一起消失。
 
-## Architecture rules
+## SaaS 能力（多租户）
 
-1. **Three layers, one direction**: `plugins/ → platform/ → kernel/`. Plugins never import each other; they communicate only through eventbus / platform interfaces, and kernel and platform know no concrete plugin. `scripts/check-imports.sh` enforces this.
-2. **A permission code is a menu button**: every permission code is a `sys_menu` row with `type='button'`, stored in the `code` column. There is no separate API permission table and no second grant tree. The route table is the single source of truth; buttons are synced at startup.
-3. **A disabled plugin is a 404**: the route gate sits *outside* authentication, so an anonymous caller gets a response byte-identical to "path does not exist". Menus are pruned per plugin in SQL, so a disabled plugin loses its codes and pages together.
+共享库 + `tenant_id` 行级隔离，由 PostgreSQL RLS 强制执行（`app_current_tenant_id()` + `ENABLE/FORCE ROW LEVEL SECURITY`）；
+平台侧用独立身份（`BYPASSRLS`）读跨租户数据，三条连接身份在 `app.Context` 里分开持有。
 
-## SaaS capabilities (multi-tenancy)
+- **自助开通**：在代码中硬编码关闭（`lifecycle.go` 的 `openRegistration = false`），没改代码发版前不会暴露开放注册。按需开启后，`POST /api/auth/register` 会在一个事务里建租户、根部门、管理员角色、试用订阅与套餐配额。
+- **邀请与成员**：邀请令牌只存 SHA-256，链接只在创建时展示一次；接受时校验邮箱、占用席位，重复接受幂等。成员与用户分离：`sys_user` 是全局账号，`sys_tenant_member` 是租户内身份。
+- **套餐快照**：`sys_plan.version` + `sys_plan_version.snapshot`，订阅落库时写 `plan_snapshot`。之后改目录不会追溯改变已售套餐。
+- **配额与计量**：`sys_tenant_quota` / `sys_usage_counter`。存储按字节、接口按天计量，超限分别返回 409 / 429。
+- **跨租户公平调度**：任务按租户分配并发槽位，超限延迟重排（有重排上限），单租户占不满队列。
+- **代码生成**：`go run ./cmd/gen-module` 产出的迁移与 store 自带 `tenant_id`、填充触发器与 FORCE RLS，新模块默认就是租户安全的。
 
-Shared database, row-level isolation on `tenant_id`, enforced by PostgreSQL RLS (`app_current_tenant_id()` plus
-`ENABLE/FORCE ROW LEVEL SECURITY`). The platform side reads across tenants on a separate identity (`BYPASSRLS`);
-`app.Context` holds the three connection identities apart.
+平台运营身份单独建模（`sys_platform_operator`），不是成员表上的一个标记：退出某个租户不等于失去平台权限。
 
-- **Self-service signup**: hard-disabled in code (`openRegistration = false` in `lifecycle.go`), so an unconfigured deployment exposes no open registration. When enabled in a release, `POST /api/auth/register` creates the tenant, root department, administrator role, trial subscription and plan quotas in one transaction.
-- **Invitations and members**: the invite token is only stored as SHA-256 and the link is shown once; accepting checks the mailbox and consumes a seat, and accepting twice is idempotent. Accounts and memberships are separate: `sys_user` is global, `sys_tenant_member` is the in-tenant identity.
-- **Plan snapshots**: `sys_plan.version` + `sys_plan_version.snapshot`, with `plan_snapshot` written onto the subscription. Editing the catalogue later does not retroactively change what a subscriber bought.
-- **Quotas and metering**: `sys_tenant_quota` / `sys_usage_counter`. Storage is metered in bytes, API calls per day; exceeding them answers 409 / 429 respectively.
-- **Platform scheduled jobs**: `sys_scheduled_job` / `sys_scheduled_job_log` are a shared catalog (no `tenant_id`); maintenance handlers that touch tenant tables run with RLS bypass across all tenants.
-- **Code generation**: `go run ./cmd/gen-module` emits migrations and stores that already carry `tenant_id`, the fill trigger and FORCE RLS — a new module is tenant-safe by default.
+## 插件模型（30 秒版）
 
-Platform staff are modelled separately (`sys_platform_operator`) rather than as a flag on a membership row: leaving a
-tenant is not the same as losing platform access.
+- 注册是**编译期**的：`plugins/all/all.go` 是唯一的开关，没有热加载。独立插件可用 `dzb new-plugin -id ...` 生成骨架（见 [dragzer/build](https://github.com/dragzer/build)）。
+- 新插件**出厂即暗**：编译进来默认 `enabled = false`，迁移不跑，管理员在「系统设置 → 插件中心」打开才生效。
+- 停用只翻开关，**不 DROP 任何表**，重新启用即时无损；停用后 API **404**。
+- 卸载才删数据：只对**已停用**的插件开放，一个事务里 DROP 掉 `Meta.DropTables` 声明的表、删菜单和迁移记录，插件回到"从未安装"。
+- 插件自己的菜单写在 `Meta.Menus` 里、以 `code` 为键，id 由平台分配，插件不写；迁移放 `plugins/<id>/migrations/NNN_*.sql`（只增不改，checksum 校验）。
+- 跨插件通信走 `platform/eventbus`（`app.Context.Bus`）或 platform 接口，禁止互 import。
 
-## Plugin model (30 seconds)
+写一个插件见 [backend/docs/PLUGIN.md](docs/zh/backend/docs/PLUGIN.md)。
 
-- Registration is **compile time**: `plugins/all/all.go` is the only switch; scaffold a standalone plugin with `dragzer-build new-plugin -id ...` (see [dragzer/build](https://github.com/dragzer/build)). There is no hot loading.
-- Cross-plugin talk goes through `platform/eventbus` (`app.Context.Bus`) or platform interfaces — never plugin-to-plugin imports.
-- New plugins **ship dark**: compiled in with `enabled = false`, migrations do not run, and nothing takes effect until an administrator enables it in System Settings → Plugin Center.
-- Disabling only flips the flag — **no table is dropped** — and re-enabling is instant and lossless.
-- Only uninstall deletes data, and only for a plugin that is already **disabled**: one transaction drops the tables declared in `Meta.DropTables`, deletes the plugin's menus and migration bookkeeping, and the plugin is back to "never installed".
-- A plugin's menus are declared in `Meta.Menus` and keyed by `code`; the platform assigns the id, so a plugin never writes one. Migrations live in `plugins/<id>/migrations/NNN_*.sql` (append-only, checksum-verified).
+### 官方插件仓库
 
-Writing a plugin: [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md).
+核心宿主在本仓库（`dragzer/system`），业务插件独立托管、按需装配：
 
-### Official plugin repositories
-
-The core host lives in this repository (`dragzer/system`); business plugins are hosted separately and assembled on demand:
-
-| Repository | Plugin | Assemble into a staging tree |
+| 仓库 | 插件 | 装配到 staging 树 |
 |------|------|------|
-| [dragzer/member](https://github.com/dragzer/member) | `member` membership center | `dragzer-build assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
-| [dragzer/notice](https://github.com/dragzer/notice) | `notice` notices & notifications | `dragzer-build assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+| [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `dzb assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
+| [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `dzb assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
 
-Prepare `<staging>` first with `dragzer-build staging -system . -workspace <staging> -force`; the build CLI comes from [dragzer/build](https://github.com/dragzer/build) releases.
+先用 `dzb staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
-Each plugin repository ships its own docs (`docs/`), standalone run/deploy script (`deploy/run.sh`) and CI.
+每个插件仓库自带文档（`docs/`）、独立运行/部署脚本（`deploy/run.sh`）与 CI。
 
-## Documentation index
+## 文档索引
 
-Every document exists in two languages: the plain filename is English, the `_CN.md` sibling is Chinese, and the line under each title switches between them.
+每篇文档都有两种语言：英文用原文件名，中文用 `_CN.md` 后缀，标题下方的一行用于互切。
 
-| Doc | Contents |
-|------|----------|
-| [website/README_CN.md](website/README_CN.md) | **Official docs site** (Docusaurus, Chinese, 65 guide pages + home): guides, features, architecture, backend/frontend, plugin dev, database, API reference, deployment and FAQ; run `cd website && pnpm install && pnpm dev` |
-| [backend/docs/CONVENTIONS.md](backend/docs/CONVENTIONS.md) | Layering, errors and i18n, sqlc, authorization, permission buttons, plugins, bootstrap DDL and migrations |
-| [backend/docs/PLUGIN.md](backend/docs/PLUGIN.md) | Plugin development guide: layout, contract, migrations, menus, permissions, self-check list |
-| [backend/docs/COMPONENTS.md](backend/docs/COMPONENTS.md) | Components and dependency inventory |
-| [backend/docs/NORMS_GAP.md](backend/docs/NORMS_GAP.md) | Settled norms and the multi-database playbook |
-| [frontend/admin/README.md](frontend/admin/README.md) | Frontend guide: menu-driven routing, permission codes, request layer, CRUD scaffolding, testing |
-| [deploy/README.md](deploy/README.md) | One-command local deploy, port conflicts, production release |
+| 文档 | 内容 |
+|------|------|
+| [website/README.md](docs/zh/website/README.md) | **官方文档站**（Docusaurus，65 篇手册 + 首页）：新手入门、功能手册、架构设计、后端/前端手册、插件开发、数据库、接口文档、部署运维与 FAQ；`cd website && pnpm install && pnpm dev` 本地预览 |
+| [backend/docs/CONVENTIONS.md](docs/zh/backend/docs/CONVENTIONS.md) | 分层、错误与 i18n、sqlc、授权、权限按钮、插件、启动 DDL 与迁移 |
+| [backend/docs/PLUGIN.md](docs/zh/backend/docs/PLUGIN.md) | 插件开发指南：目录、契约、迁移、菜单、权限、生成器、eventbus、自检清单 |
+| [backend/docs/SYSTEM_MIGRATION.md](docs/zh/backend/docs/SYSTEM_MIGRATION.md) | system / httpapi 迁移边界与停用闸门口径 |
+| [backend/docs/COMPONENTS.md](docs/zh/backend/docs/COMPONENTS.md) | 组件与依赖清单 |
+| [backend/docs/NORMS_GAP.md](docs/zh/backend/docs/NORMS_GAP.md) | 已拍板的规范与多库扩展 playbook |
+| [frontend/admin/README.md](docs/zh/frontend/admin/README.md) | 前端开发指南：菜单驱动路由、权限码、请求层、CRUD 脚手架、测试 |
+| [deploy/local-dev.md](docs/zh/docs/deploy/local-dev.md) | 本地开发环境、端口冲突与部署说明 |
 
-## Known limitations
+## 已知限制
 
-- **Multi-replica convergence can lag up to 5 seconds**: every replica keeps its own plugin-state snapshot. `admin-api` runs a 5-second watcher after startup that re-reads `sys_plugin`, so a toggle on replica A reaches replica B within one interval at worst (no restart required). Redis subscription was not used: go-zero's redis client exposes no subscriber, and polling a table of a dozen rows is cheaper than one more connection plus reconnect / dropped-message handling. For faster convergence, lower `plugincenter.DefaultWatchInterval`.
-- **Single database engine**: PostgreSQL only. `Database.Driver` accepts `postgres`/`postgresql` and is validated at startup. Another engine needs a new store implementation (the `$1` placeholders in sqlc queries, `pqtype` and advisory locks are PG-specific); the business layer does not change. Extension steps: [NORMS_GAP.md](backend/docs/NORMS_GAP.md).
-- **Uninstall does not run down-migrations**: migrations are append-only, there are no `down` files. Uninstall relies on the plugin declaring its tables in `Meta.DropTables`; a missing declaration raises no error and leaves orphan tables behind (the self-check list covers this).
+- **多副本有最长 5 秒的生效窗口**：每个副本各持一份插件状态快照。`admin-api` 启动后跑一个 5 秒的
+  watcher 定时重读 `sys_plugin`，所以 A 副本上的开关最迟一个周期后在 B 副本生效（不再是"必须重启"）。
+  没做 Redis 订阅：go-zero 的 redis 客户端不提供 subscriber，而一张十几行表的轮询比多一条连接加
+  重连/丢消息处理更划算。要更快的生效，把 `plugincenter.DefaultWatchInterval` 调小即可。
+- **单数据库引擎**：只有 PostgreSQL。`Database.Driver` 只接受 `postgres`/`postgresql`，启动时校验。
+  换库需要新增一套 store 实现（sqlc 查询里的 `$1` 占位符、`pqtype`、advisory lock 都是 PG 专有），
+  业务层不动。扩展步骤见 [NORMS_GAP.md](docs/zh/backend/docs/NORMS_GAP.md)。
+- **卸载不做 down-migration**：迁移是只增不改的，没有 `down` 文件。卸载靠插件在 `Meta.DropTables`
+  里显式声明自己建了哪些表；漏声明不会报错，只会留下孤儿表（自检清单里有这一项）。
 
-## License
+## 许可证
 
 [MIT](LICENSE) © 2026 tianjinli
