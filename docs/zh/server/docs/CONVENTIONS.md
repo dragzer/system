@@ -246,10 +246,10 @@
 - 入口：`api.RegisterRoutes`
 - 存活：`GET /api/health`；就绪：`GET /api/ready`（DB + Redis）
 - **安全响应头**：所有路由都经 `kernel.securityHeaders` 包裹，连 401/404 也带 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`（同源 PDF 预览必须可用）与 `Referrer-Policy: strict-origin-when-cross-origin`。SPA 外壳的完整策略（CSP、`frame-ancestors 'none'`、`Permissions-Policy`）由 `dragzer/build` 仓库交付的 nginx 配置（`targets/admin-web/nginx.admin*.conf`）下发；新头加在那里，不要加在 handler 里。
-- **改路由必须同步金样**：新增/删除/修改任何路由（含 `Platform` 标记、权限码、方法、路径）都要在
+- **改路由必须同步 golden**：新增/删除/修改任何路由（含 `Platform` 标记、权限码、方法、路径）都要在
   `internal/kernel/testdata/routes.golden` 加/改对应行——auth 列写 `platform` / 权限码，无权限写 `-`；
-  然后跑 `go test ./internal/kernel -run TestRoutesGolden`。漏同步会让 CI 的金样测试直接失败。
-  金样文件保持 **LF** 行尾，不要让编辑器引入 CRLF。
+  然后跑 `go test ./internal/kernel -run TestRoutesGolden`。漏同步会让 CI 的 golden 测试直接失败。
+  golden 文件保持 **LF** 行尾，不要让编辑器引入 CRLF。
 
 ## 前端边界
 

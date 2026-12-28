@@ -214,7 +214,7 @@ func listItemsHandler(ctx *app.Context) http.HandlerFunc {
 ## 7. 开发调试技巧
 
 - **路由/权限改完立即重启生效**：改 `Routes()` 或 `Meta` 后需要重启 `admin-api`（内存中的路由树是启动时 `kernel.Build` 构建的，不支持运行期增删路由路径，只支持启用开关 Gate）。重启时 `RunStartup` 会自动同步菜单和权限按钮。
-- **金样测试别忘了更新**：内置核心 `routes.golden` 只针对核心路由；但 `plugins/all` 的组件映射测试、前端 `page-map.test.tsx`、以及你改的权限按钮归属测试需要跑绿：
+- **golden 测试别忘了更新**：内置核心 `routes.golden` 只针对核心路由；但 `plugins/all` 的组件映射测试、前端 `page-map.test.tsx`、以及你改的权限按钮归属测试需要跑绿：
   ```bash
   cd server && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
   cd ../admin && pnpm test

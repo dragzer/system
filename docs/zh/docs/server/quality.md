@@ -1,6 +1,6 @@
 # 测试与质量门禁
 
-**知序**的质量保障分两层：**本地提交前自检（快）**与 **GitHub Actions CI（全量且真实数据库验证）**。项目内大量「金样测试（golden test）」把路由表、权限按钮归属、页面组件映射、OpenAPI 等隐式契约固化成了显式断言，改动路由或菜单时务必理解它们。
+**知序**的质量保障分两层：**本地提交前自检（快）**与 **GitHub Actions CI（全量且真实数据库验证）**。项目内大量「golden 测试」把路由表、权限按钮归属、页面组件映射、OpenAPI 等隐式契约固化成了显式断言，改动路由或菜单时务必理解它们。
 
 ## 1. 后端测试体系
 
@@ -32,17 +32,17 @@ go test ./internal/httpapi/... -v   # 插件自身的测试在其独立仓库执
 DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=disable" go test ./internal/store/... ./internal/httpapi/...
 ```
 
-### 1.3 三种「金样测试」改路由时最容易遇到
+### 1.3 三种「golden 测试」改路由时最容易遇到
 
-金样（golden）文件把期望的输出冻结在 `testdata/*.golden` 文本里，测试把当前实际生成结果与文件比对，不一致即失败。修改时明确知道自己在改契约：
+golden 文件把期望的输出冻结在 `testdata/*.golden` 文本里，测试把当前实际生成结果与文件比对，不一致即失败。修改时明确知道自己在改契约：
 
-| 金样文件 / 测试 | 位置 | 守护什么 |
+| golden 文件 / 测试 | 位置 | 守护什么 |
 | --- | --- | --- |
 | 路由基线 `routes.golden` | `server/internal/kernel/testdata/routes.golden`（225 条 = 21 公开 + 204 受保护，以当前代码为准） | 每条路由的 `METHOD`、`PATH`、权限码、`AnyOf`、公开/受保护分类。文件头部用中文注释记录历次路由增删原因，约定**追加式（append-only）演进**，防止顺手挪动共享路由改变按钮 `method/path` |
 | 权限按钮归属 `buttons.golden` | `server/internal/menuperm/testdata/buttons.golden`（`TestGoldenButtons`） | 每个权限码生成的按钮 `code\|name\|parent`（归属页面菜单 code）。防止权限按钮因为推导规则或 `MenuCode` 写错而挂到错误的菜单下 |
 | 菜单组件映射测试 `TestPluginMenuComponentsMapped` | `server/plugins/all/pages_test.go` | 校验所有插件在 `Meta.Menus` 中声明的前端 `Component` 路径，在测试收集到的页面映射表中都能找到（防止插件声明了菜单却忘了写前端组件映射导致用户点开白屏/UnknownComponent） |
 
-金样不匹配时，先判断是不是**你预期的改动**：如果是预期的（例如新增了路由或把按钮挪到正确页面），用对应测试包的 `-update` flag 重新生成 golden 文件（例如 `go test ./internal/menuperm -run TestGoldenButtons -update`），并**人工 review diff** 确认变化合理后再提交。不要因为测试红了就盲目 `-update`。
+golden 不匹配时，先判断是不是**你预期的改动**：如果是预期的（例如新增了路由或把按钮挪到正确页面），用对应测试包的 `-update` flag 重新生成 golden 文件（例如 `go test ./internal/menuperm -run TestGoldenButtons -update`），并**人工 review diff** 确认变化合理后再提交。不要因为测试红了就盲目 `-update`。
 
 ## 2. 三个 Bash 静态检查脚本
 
@@ -110,7 +110,7 @@ DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=dis
 ## 7. 推荐的日常提交流程
 
 1. 后端改完先跑 `cd server && gofmt -w . && go vet ./... && go run ./cmd/gen-api`。
-2. 改了路由/权限码时，跑 `go test ./internal/kernel ./internal/menuperm ./plugins/all` 检查三个金样/映射测试，预期内变更再更新 golden。
+2. 改了路由/权限码时，跑 `go test ./internal/kernel ./internal/menuperm ./plugins/all` 检查三个 golden/映射测试，预期内变更再更新 golden。
 3. 新建了带 `tenant_id` 的表时，本地跑 `bash server/scripts/verify-rls.sh` 验证 RLS 真的拦得住（别只靠本地属主账号手动 select 测试）。
 4. 前端改完跑 `cd admin && pnpm typecheck && pnpm lint && pnpm check:i18n && pnpm test`。
 5. 提交前确认 `git status`，不要把未跟踪的临时 spec 文件、构建产物或 `.workbuddy` 临时文件混入提交。

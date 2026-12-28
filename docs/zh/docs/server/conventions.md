@@ -13,7 +13,7 @@
 | 插件之间互不 import | `plugins/foo` 不能 import `plugins/bar` | **`plugins/all`** 是全局唯一组装点，允许 import 所有插件 |
 | 插件不碰 `internal/httpapi` | 非 `system` 插件禁止 import 核心 HTTP 内部包 | **`plugins/system`** 在 P0 过渡期允许 re-export `httpapi.Routes()` |
 | 平台与内核不认识插件 | `platform/...` 与 `internal/kernel/...` 禁止 import `plugins/...` | 无 |
-| 测试隔离 | 脚本检查 `.Imports` 而非 `.TestImports` | 测试文件（`_test.go`）允许 import `plugins` 做金样比对 |
+| 测试隔离 | 脚本检查 `.Imports` 而非 `.TestImports` | 测试文件（`_test.go`）允许 import `plugins` 做 golden 比对 |
 
 **跨插件协作请走 `platform/eventbus`（事件总线）或通过 `app.Context` 暴露的共享基础设施**，不要图省事直接 import 另一个插件的内部函数。详见 [跨插件通信](/plugin/communication)。
 
@@ -67,7 +67,7 @@
    - 若是批量/重命名/查询导出等不符合通用动作的词，显式设置 `AuditAction` 或 `MenuName`。
 5. **`MenuCode` 必须指向真实存在的页面菜单**：`Permission`/`AnyOf` 生成的按钮要挂到某个非 button 菜单节点下。优先显式写 `MenuCode`（例如插件页面菜单 code 与权限前缀不一致时）。核心插件（Builtin）若解析不到归属菜单，`plugincenter` 会**直接报错拒绝启动**；普通插件则跳过未安装菜单的按钮并在启用插件时重跑同步。
 6. **`Platform: true` 与 `Permission` 可同时声明**：Platform 管「超管身份」（不生成按钮），Permission 管「权限码按钮」（生成按钮供菜单树勾选）。对于仅超管可用、无需按钮授权的接口（如 `member` 平台账号接口），只写 `Platform: true` 即可，不生成多余按钮。
-7. **共享下拉接口用 `AnyOf` 且放在末尾**：多页面共用的 options 接口用 `AnyOf` 列出所有调用方页面的按钮权限码，并追加在 `Routes()` 切片**末尾**，保证已有按钮的 `method`/`path` 取第一条声明不被挪动。`internal/kernel/testdata/routes.golden` 有 append-only 金样测试守护路由注册表。
+7. **共享下拉接口用 `AnyOf` 且放在末尾**：多页面共用的 options 接口用 `AnyOf` 列出所有调用方页面的按钮权限码，并追加在 `Routes()` 切片**末尾**，保证已有按钮的 `method`/`path` 取第一条声明不被挪动。`internal/kernel/testdata/routes.golden` 有 append-only golden 测试守护路由注册表。
 
 ## 4. OpenAPI 文档同步（零漂移强制）
 

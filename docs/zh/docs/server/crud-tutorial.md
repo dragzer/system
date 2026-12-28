@@ -266,7 +266,7 @@ func createDemoTagHandler(ctx *app.Context) http.HandlerFunc {
 // 注意追加位置与 routes.golden append-only 约束保持一致
 ```
 
-再运行测试更新或核对 `internal/kernel/testdata/routes.golden`（金样测试提供 `-update` 标志时仅对对应测试使用：`go test ./internal/kernel -run TestRoutesGolden -update`，具体测试名以 `internal/kernel` 下金样测试函数为准），并执行 `go run ./cmd/gen-api` 更新 `openapi.json`。
+再运行测试更新或核对 `internal/kernel/testdata/routes.golden`（golden 测试提供 `-update` 标志时仅对对应测试使用：`go test ./internal/kernel -run TestRoutesGolden -update`，具体测试名以 `internal/kernel` 下 golden 测试函数为准），并执行 `go run ./cmd/gen-api` 更新 `openapi.json`。
 
 ## 5. 把按钮挂到菜单并让角色可见
 

@@ -63,7 +63,7 @@
 | 按编码取字典项 | GET | `/api/system/dictionary-values/:code` | **登录即可**（无权限码、无 Platform 限制） | 业务页面、个人资料页等通过它拉取下拉选项 |
 
 :::warning 字典接口是 `AnyOf` 与 `MenuCode` 推导的典型例子
-因为 `system:dict:manage` 也在 `AnyOf` 中，按钮同步会同时生成 `system:dict:create` 和 `system:dict:manage` 两个按钮。`system:dict:manage` 的归属页候选为 `[system_dict_manage, system_dict, system]`，最长匹配的 `system_dict` 存在，因此正确挂在字典管理页下。这就是为什么 `internal/menuperm/golden_test.go` 的 `TestGoldenButtons` 要对每个权限码的归属页做金样测试。
+因为 `system:dict:manage` 也在 `AnyOf` 中，按钮同步会同时生成 `system:dict:create` 和 `system:dict:manage` 两个按钮。`system:dict:manage` 的归属页候选为 `[system_dict_manage, system_dict, system]`，最长匹配的 `system_dict` 存在，因此正确挂在字典管理页下。这就是为什么 `internal/menuperm/golden_test.go` 的 `TestGoldenButtons` 要对每个权限码的归属页做 golden 测试。
 :::
 
 ## 4. 前端使用建议

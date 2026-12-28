@@ -214,7 +214,7 @@ After enabling it, it is recommended to verify the life cycle behavior yourself 
 ## 7. Development and debugging skills
 
 - **Restart to take effect immediately after the routing/permissions are changed**: After changing `Routes()` or `Meta`, you need to restart `admin-api` (the routing tree in the memory is built by `kernel.Build` at startup, and does not support adding or deleting routing paths during runtime, only enabling the switch Gate). `RunStartup` will automatically synchronize menus and permission buttons when restarting.
-- **Don’t forget to update the golden sample test**: The built-in core `routes.golden` is only for core routing; but the component mapping test of `plugins/all`, the front-end `page-map.test.tsx`, and the permission button ownership test you changed need to run green:
+- **Don’t forget to update the golden test**: The built-in core `routes.golden` is only for core routing; but the component mapping test of `plugins/all`, the front-end `page-map.test.tsx`, and the permission button ownership test you changed need to run green:
   ```bash
   cd server && go test ./plugins/all/... ./internal/kernel/... ./internal/menuperm/...
   cd ../admin && pnpm test

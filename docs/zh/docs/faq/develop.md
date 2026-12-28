@@ -53,13 +53,13 @@ go run ./cmd/gen-module -spec ./specs/cms-article.json -root ./server
 - 直接拿 `*sqlcstore.Queries` 默认绑定的是全局连接池，不在你的事务里！应使用 `store.Queries(ctx, fallback)` 或 `store.DBTX(ctx, fallback)`（内部 `ctxDBTX` 从 `ctx` 的 `ctxkey.TxFrom(ctx)` 取当前事务），并且由你显式开启/提交事务（例如 `store` 提供的 `BeginTx` 事务封装）。
 - 不要依赖 `ctxDBTX` 隐式开事务——它**不会**在发现没有事务时自动 `BeginTx`，这是为了防止 FORCE RLS 下跨语句 SET LOCAL 失效的刻意设计。
 
-## 3. 路由、权限与黄金测试（Golden Tests）失败
+## 3. 路由、权限与 golden 测试失败
 
 新增/修改 `plugin.Route` 或 `Meta.Menus` 后，CI 常见挂在这几项测试：
 
 | 测试 | 位置 | 失败原因 | 修复方法 |
 | --- | --- | --- | --- |
-| `routes.golden` 比对测试 | `server/internal/kernel/testdata/routes.golden` | 新增/修改/删除了路由声明（路径、方法、权限等）导致内核路由快照变化 | 确认改动是有意的之后，运行包内带 `-update` 的更新命令（Go golden 惯例，如 `go test ./internal/kernel/... -update`）重新生成黄金文件并提交 |
+| `routes.golden` 比对测试 | `server/internal/kernel/testdata/routes.golden` | 新增/修改/删除了路由声明（路径、方法、权限等）导致内核路由快照变化 | 确认改动是有意的之后，运行包内带 `-update` 的更新命令（Go golden 惯例，如 `go test ./internal/kernel/... -update`）重新生成 golden 文件并提交 |
 | `TestGoldenButtons` | `server/internal/menuperm/testdata/buttons.golden` | 路由的 `Permission`/`MenuCode` 变化引起按钮权限映射结果变化 | 同样确认后更新 buttons golden 并检查每个权限码都能解析到有效 `MenuCode`（不要留下 `unresolved`） |
 | `TestPluginMenuComponentsMapped` | `server/plugins/all/pages_test.go` | 插件 `Meta.Menus` 的 `Component` 在前端 `page-map.tsx` 中没有对应条目 | 在前端补页面与 `page-map.tsx` 条目，或调整插件 `Component` 指向已存在的映射键 |
 

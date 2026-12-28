@@ -137,4 +137,4 @@ growth  = floor(amountFen * growthPerYuan  / 100)
 1. 在插件包的 `Routes() []plugin.Route` 中声明 `Method`、`Path`（以 `/api/` 开头）、`Permission`、`MenuCode`、`AuditModule`/`AuditAction`。
 2. 如果希望前端侧边栏出现入口：在 `Meta.Menus` 声明页面 `Menu`（`Code` 与路由 `MenuCode` 对应，`Component` 指向前端 `src/pages/` 下的目录键），并在前端 `src/pages/...` 提供页面组件；插件的 `page-map.json` 与语言包片段会在构建期由 `dzb assemble` 合并进 staging 宿主。
 3. 自定义模块的写操作审计：在 `Meta.AuditModules`（必要时还有 `Meta.AuditActions`）声明模块/动作编码与中英文名称，否则启动时的审计契约检查会报错。
-4. 核心仓库的 `api/openapi/openapi.json` 只覆盖纯核心路由：核心路由变化时运行 `cd server && go run ./cmd/gen-api` 更新它并同步 `routes.golden` / `buttons.golden`；业务插件的路由/按钮由 `dragzer/build` 的按 edition OpenAPI 金样（`golden/openapi/*.json`）守护，插件仓库改动后按 build 仓库的 golden SOP 更新。
+4. 核心仓库的 `api/openapi/openapi.json` 只覆盖纯核心路由：核心路由变化时运行 `cd server && go run ./cmd/gen-api` 更新它并同步 `routes.golden` / `buttons.golden`；业务插件的路由/按钮由 `dragzer/build` 的按 edition OpenAPI golden（`golden/openapi/*.json`）守护，插件仓库改动后按 build 仓库的 golden SOP 更新。

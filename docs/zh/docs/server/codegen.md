@@ -136,7 +136,7 @@ fields:
 1. **注册路由**：把 `<Type>Routes()` 的返回值展开合并进 `internal/httpapi/routes.go` 的 `Routes()`（核心）或你插件 `Routes()` 的切片中。
 2. **确认页面菜单行存在**：`menuCode` 对应的菜单（默认 `module`，如 `article`）必须在 `sys_menu` 中存在且为非 button 类型，否则按钮挂不上（核心路由未解析会直接报错，插件则跳过）。你可以提前用引导 SQL / 迁移插入该菜单，或在菜单管理里手工创建（注意 `managed` 与 code 一致）。
 3. **确认审计目录**：生成路由的权限码形如 `<permission>:query`（例如 `cms:article:query`），自动推导出的 `AuditModule` 取权限码前两段，即 `cms.article`（冒号换成点号连接前两段）。这个模块编码必须在 `sys_audit_catalog` 中已声明，否则 `kernel.Build` 审计契约检查会失败。若模块编码未在目录里，需补充目录记录或在生成后的 `Routes()` 中显式指定一个已存在的 `AuditModule`。
-4. **更新路由金样与 OpenAPI**：`routes.golden`（append-only 金样测试）与 `go run ./cmd/gen-api` 更新 `server/api/openapi/openapi.json`。
+4. **更新路由 golden 与 OpenAPI**：`routes.golden`（append-only golden 测试）与 `go run ./cmd/gen-api` 更新 `server/api/openapi/openapi.json`。
 5. **套餐与角色授权**：把新页面菜单加入套餐 `sys_plan_menu`（如果要给非超管租户用），并在角色管理中勾选按钮权限。
 6. **前端页面与组件映射**：`gen-module` **不生成前端代码**。需手写 React 页面并注册 `page-map.tsx` 映射、`sys_menu.component` 值和 `zh.json`/`en.json` 词条。
 

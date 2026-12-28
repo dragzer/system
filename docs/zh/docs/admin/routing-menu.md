@@ -79,7 +79,7 @@ export const pageMap: Record<string, LazyPage> = {
 1. **必须使用具名导出（named export）**：`named()` 包装器在加载模块后按字符串 `name` 取导出值，若组件文件只写了 `export default ...` 而没写对应的 `export function XxxPage`，运行时会抛 `page-map: missing named export "..."`。页面文件需写成 `export function UserPage() { ... }` 形式。
 2. **懒加载**：所有页面都是 `React.lazy` 动态 import，构建时 Vite 自动按页面拆包，并在 `CachedViews` 中用 `<Suspense>` 包裹配合过渡动画展示 loading。
 3. **精确字符串匹配**：`menu.component` 必须与 key **完全一致**（大小写敏感、前导 `/` 必须带、无多余空格）。
-4. **金样测试兜底**：`src/router/page-map.test.tsx` 和 Go 端 `plugins/all/pages_test.go` 的 `TestPluginMenuComponentsMapped` 会检查插件声明的 `Component` 在 `pageMap` 中有映射；开发环境还能用测试或工具脚本确认所有后端菜单的 `component` 均有对应项。找不到映射时前端渲染 `UnknownComponentPage` 明确报错提示，不白屏。
+4. **golden 测试兜底**：`src/router/page-map.test.tsx` 和 Go 端 `plugins/all/pages_test.go` 的 `TestPluginMenuComponentsMapped` 会检查插件声明的 `Component` 在 `pageMap` 中有映射；开发环境还能用测试或工具脚本确认所有后端菜单的 `component` 均有对应项。找不到映射时前端渲染 `UnknownComponentPage` 明确报错提示，不白屏。
 
 ### 3.2 添加一个新页面的完整步骤
 
