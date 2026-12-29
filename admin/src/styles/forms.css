@@ -1067,3 +1067,74 @@
 .mail-template-preview-toolbar .mail-template-preview-header-actions {
   margin-left: auto;
 }
+
+/* 插件安装弹窗：厂商卡片两栏网格，带品牌图标与选中态。 */
+.plugin-install-modal .plugin-install-hint {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ant-checkbox-group.plugin-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.plugin-provider-grid .ant-checkbox-wrapper.plugin-provider-option {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.plugin-provider-grid .ant-checkbox-wrapper.plugin-provider-option:hover {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+}
+.plugin-provider-grid .ant-checkbox-wrapper.plugin-provider-option:has(.ant-checkbox-checked) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.plugin-provider-option > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.plugin-provider-option-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.plugin-provider-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 12%, var(--surface-soft));
+  font-size: 18px;
+  line-height: 1;
+}
+.plugin-provider-label {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plugin-provider-option .ant-checkbox {
+  align-self: center;
+}

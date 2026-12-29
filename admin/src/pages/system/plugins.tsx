@@ -18,6 +18,7 @@ import {
 } from "@/api/system";
 import { useAuthStore } from "@/stores/auth";
 import { postAuthMessage } from "@/utils/auth-sync";
+import { SocialProviderIcon } from "@/pages/profile/SocialProviderIcon";
 
 /**
  * Plugin center — Available / Installed+Disabled / Installed+Enabled.
@@ -354,6 +355,8 @@ export function PluginPage() {
       <Modal
         title={t("system.plugins.selectProvidersTitle", { name: installTarget?.name ?? "" })}
         open={!!installTarget}
+        width={560}
+        className="plugin-install-modal"
         onCancel={() => setInstallTarget(undefined)}
         okText={t("system.plugins.confirmInstall")}
         cancelText={t("common.cancel")}
@@ -362,16 +365,26 @@ export function PluginPage() {
           if (installTarget) void runInstall(installTarget, selectedProviders);
         }}
       >
-        <Typography.Paragraph>{t("system.plugins.selectProvidersHint")}</Typography.Paragraph>
+        <Typography.Paragraph className="plugin-install-hint">
+          {t("system.plugins.selectProvidersHint")}
+        </Typography.Paragraph>
         <Checkbox.Group
-          style={{ display: "flex", flexDirection: "column", gap: 8 }}
+          className="plugin-provider-grid"
           value={selectedProviders}
           onChange={(values) => setSelectedProviders(values.map(String))}
-          options={(installTarget?.providerTypes ?? []).map((type) => ({
-            label: PROVIDER_TYPE_LABEL_KEYS[type] ? t(PROVIDER_TYPE_LABEL_KEYS[type]) : type,
-            value: type,
-          }))}
-        />
+        >
+          {(installTarget?.providerTypes ?? []).map((type) => {
+            const label = PROVIDER_TYPE_LABEL_KEYS[type] ? t(PROVIDER_TYPE_LABEL_KEYS[type]) : type;
+            return (
+              <Checkbox key={type} value={type} className="plugin-provider-option">
+                <span className="plugin-provider-option-body">
+                  <SocialProviderIcon providerType={type} className="plugin-provider-icon" />
+                  <span className="plugin-provider-label">{label}</span>
+                </span>
+              </Checkbox>
+            );
+          })}
+        </Checkbox.Group>
       </Modal>
     </Page>
   );

@@ -176,7 +176,13 @@ describe('PluginPage', () => {
 
     render(<PluginPage />);
     fireEvent.click(await screen.findByRole('button', { name: '安装' }));
-    expect(await screen.findByText(/选择要开放的登录厂商/)).toBeTruthy();
+    const hint = await screen.findByText(/选择要开放的登录厂商/);
+    expect(hint.textContent).not.toContain('安装后仍可开启插件开关');
+    // Provider choices render as a two-column card grid with a brand icon.
+    expect(document.querySelector('.plugin-provider-grid')).toBeTruthy();
+    const options = document.querySelectorAll('.plugin-provider-option');
+    expect(options).toHaveLength(2);
+    expect(options[0].querySelector('.plugin-provider-icon svg')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('GitHub'));
     fireEvent.click(screen.getByRole('button', { name: '确认安装' }));
     await waitFor(() => {

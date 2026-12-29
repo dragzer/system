@@ -7,7 +7,7 @@ import {
   WechatOutlined,
   WechatWorkOutlined,
 } from "@ant-design/icons";
-import { Link2 } from "lucide-react";
+import { Link2, Music2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Brand accent per provider type; neutral types follow the theme text color. */
@@ -19,6 +19,9 @@ const BRAND_COLORS: Record<string, string> = {
   gitlab: "#fc6d26",
   google: "#4285f4",
   wechat: "#07c160",
+  wechat_mini: "#07c160",
+  wechat_mp: "#07c160",
+  douyin: "#fe2c55",
   wecom: "#2f7dff",
 };
 
@@ -42,6 +45,9 @@ const PROVIDER_ICONS: Record<string, ReactNode> = {
   gitlab: <GitlabOutlined />,
   google: <GoogleOutlined />,
   wechat: <WechatOutlined />,
+  wechat_mini: <WechatOutlined />,
+  wechat_mp: <WechatOutlined />,
+  douyin: <Music2 size={18} strokeWidth={1.9} />,
   wecom: <WechatWorkOutlined />,
 };
 
