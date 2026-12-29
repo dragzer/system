@@ -711,3 +711,57 @@ describe('tree picker compatibility', () => {
     expect(enabled.container.querySelector('.ant-select-selection-item-remove')).not.toBeNull();
   });
 });
+
+describe('ResourceCrudPage segmented multiple', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('renders multiple checked segment options and submits the toggled array', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([]);
+    apiMocks.createResourceApi.mockResolvedValue({});
+
+    render(
+      <ResourceCrudPage
+        columns={[{ dataIndex: 'userType', title: '适用账号' }]}
+        createCode="create"
+        defaultValues={{ userType: ['admin', 'member'] }}
+        deleteCode="delete"
+        endpoint="/system/auth-providers"
+        fields={[
+          {
+            key: 'userType',
+            label: '适用账号',
+            mode: 'multiple',
+            options: [
+              { label: '平台用户', value: 'admin' },
+              { label: '平台会员', value: 'member' },
+            ],
+            required: true,
+            type: 'segmented',
+          },
+        ]}
+        title="社交配置"
+        updateCode="update"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
+    const admin = await screen.findByRole('checkbox', { name: '平台用户' });
+    const member = screen.getByRole('checkbox', { name: '平台会员' });
+    expect(admin).toBeChecked();
+    expect(member).toBeChecked();
+    expect(admin.closest('.ant-segmented-multiple, .segmented-multiple')).not.toBeNull();
+
+    fireEvent.click(member);
+    expect(member).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(apiMocks.createResourceApi).toHaveBeenCalledWith(
+        '/system/auth-providers',
+        expect.objectContaining({ userType: ['admin'] }),
+      ),
+    );
+  });
+});

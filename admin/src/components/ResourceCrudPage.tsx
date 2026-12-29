@@ -82,6 +82,7 @@ import { IconPicker } from "./IconPicker";
 import { NumberStepper } from "./NumberStepper";
 import { Page } from "./Page";
 import { RichTextEditor } from "./RichTextEditor";
+import { SegmentedMultiple } from "./SegmentedMultiple";
 import { StorageImageUpload } from "./StorageImageUpload";
 import { TablePanel } from "./TablePanel";
 import {
@@ -310,6 +311,8 @@ function emptyValueForField(field: FieldConfig): unknown {
       return "";
     case "select":
     case "tree-select":
+      return field.mode === "multiple" ? [] : undefined;
+    case "segmented":
       return field.mode === "multiple" ? [] : undefined;
     default:
       return undefined;
@@ -2353,15 +2356,29 @@ export function ResourceCrudPage({
                     />
                   )
                 ) : type == "segmented" ? (
-                  <Segmented
-                    disabled={isFieldLocked(field)}
-                    options={
-                      field.options?.map((item) => ({
+                  field.mode === "multiple" ? (
+                    <SegmentedMultiple
+                      disabled={isFieldLocked(field)}
+                      options={(options[field.key]?.length
+                        ? options[field.key]
+                        : (field.options || [])
+                      ).map((item) => ({
+                        disabled: item.disabled,
                         label: item.label,
                         value: item.value,
-                      })) || []
-                    }
-                  />
+                      }))}
+                    />
+                  ) : (
+                    <Segmented
+                      disabled={isFieldLocked(field)}
+                      options={
+                        field.options?.map((item) => ({
+                          label: item.label,
+                          value: item.value,
+                        })) || []
+                      }
+                    />
+                  )
                 ) : type === "tree-select" ? (
                   (() => {
                     const treeCheckable =

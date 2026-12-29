@@ -1,0 +1,14 @@
+/* Multi-select variant of antd Segmented: the checkbox overlays the label so
+   clicks and keyboard focus reach the native input, while the segment visuals
+   come straight from the Segmented theme tokens. */
+.segmented-multiple .ant-segmented-item-input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.segmented-multiple .ant-segmented-item-disabled .ant-segmented-item-input {
+  cursor: not-allowed;
+}

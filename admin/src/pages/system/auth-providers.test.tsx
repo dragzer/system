@@ -42,7 +42,11 @@ vi.mock('@/api/system', () => ({
 interface MockCrudProps {
   rowActions: Array<{ onClick: (row: { id: number }) => void }>;
   fields?: MockField[];
-  columns?: Array<{ dataIndex?: string }>;
+  columns?: Array<{ dataIndex?: string; title?: string }>;
+  mapRecordValues?: (
+    values: Record<string, unknown>,
+    record: Record<string, unknown>,
+  ) => Record<string, unknown>;
   mapSubmitValues?: (
     values: Record<string, unknown>,
     editing: unknown,
@@ -174,22 +178,28 @@ function catalogItem(providerType: string, userType: AuthProviderCatalogItem['us
 
 interface MockField {
   key: string;
+  label?: string;
+  type?: string;
+  mode?: string;
   options?: Array<{ label: string; value: string }>;
+  optionDependencies?: string[];
   optionLoader?: (ctx: { values: Record<string, unknown> }) => Promise<Array<{ label: string; value: string }>>;
   disabledOnEdit?: boolean;
+  rules?: Array<{ validator: (rule: unknown, value: unknown) => Promise<void> }>;
   onChange?: (value: unknown, helpers: { setFieldValue: (name: string, value: unknown) => void }) => void;
 }
 
 function lastCrudFields(): {
   fields: MockField[];
   defaultValues: Record<string, unknown>;
-  columns: Array<{ dataIndex?: string }>;
+  columns: Array<{ dataIndex?: string; title?: string }>;
+  mapRecordValues?: (values: Record<string, unknown>, record: Record<string, unknown>) => Record<string, unknown>;
   mapSubmitValues?: (values: Record<string, unknown>, editing: unknown) => Record<string, unknown>;
 } {
   return captureCrud.mock.calls[captureCrud.mock.calls.length - 1][0];
 }
 
-describe('AuthProviderPage 适用账号选择项', () => {
+describe('AuthProviderPage 提供商与适用账号', () => {
   beforeEach(() => {
     info.mockClear();
     update.mockClear();
@@ -206,50 +216,84 @@ describe('AuthProviderPage 适用账号选择项', () => {
 
   afterEach(() => cleanup());
 
-  it('提供平台用户 / 平台会员 / 两端共用选择项，并按选择过滤厂商', async () => {
+  it('提供商排在第一位并改名为提供商，适用账号为多选 segment', async () => {
     render(<AuthProviderPage />);
     await waitFor(() => expect(captureCrud).toHaveBeenCalled());
-    const { fields, defaultValues } = lastCrudFields();
+    const { fields, columns } = lastCrudFields();
+    expect(fields[0].key).toBe('providerType');
+    expect(fields[0].label).toBe('提供商');
+    expect(fields[0].disabledOnEdit).toBe(true);
+    expect(fields[0].options?.map((item) => item.value)).toEqual(['github', 'wecom', 'wechat_mini']);
+
     const userType = fields.find((field) => field.key === 'userType');
     expect(userType).toBeDefined();
+    expect(userType?.label).toBe('适用账号');
+    expect(userType?.type).toBe('segmented');
+    expect(userType?.mode).toBe('multiple');
     expect(userType?.disabledOnEdit).toBe(true);
-    expect(userType?.options).toEqual([
-      { label: '平台用户', value: 'admin' },
-      { label: '平台会员', value: 'member' },
-      { label: '平台用户/会员', value: 'both' },
-    ]);
-    expect(defaultValues.userType).toBe('admin');
-
-    const providerType = fields.find((field) => field.key === 'providerType');
-    expect(providerType?.optionDependencies).toEqual(['userType']);
-    const load = providerType?.optionLoader;
-    expect(load).toBeDefined();
-    expect((await load!({ values: { userType: 'admin' } })).map((item) => item.value)).toEqual(['github', 'wecom']);
-    expect((await load!({ values: { userType: 'member' } })).map((item) => item.value)).toEqual(['github', 'wechat_mini']);
-    expect((await load!({ values: { userType: 'both' } })).map((item) => item.value)).toEqual(['github']);
-
-    const setFieldValue = vi.fn();
-    userType?.onChange?.('member', { setFieldValue });
-    expect(setFieldValue).toHaveBeenCalledWith('providerType', undefined);
-    expect(setFieldValue).toHaveBeenCalledWith('authorizationUrl', '');
-
-    // Choosing a vendor echoes its intrinsic account surface back to the form.
-    setFieldValue.mockClear();
-    providerType?.onChange?.('github', { setFieldValue });
-    expect(setFieldValue).toHaveBeenCalledWith('userType', 'both');
+    expect(userType?.optionDependencies).toEqual(['providerType']);
+    expect(columns[0]).toEqual(expect.objectContaining({ dataIndex: 'providerType', title: '提供商' }));
+    expect(fields.find((field) => field.key === 'name')).toBeUndefined();
+    expect(columns.some((column) => column.dataIndex === 'name')).toBe(false);
   });
 
-  it('目录只有一个厂商时锁定该厂商的适用账号，不显示选择项', async () => {
-    vi.mocked(authProviderCatalogApi).mockResolvedValue([catalogItem('github', 'both')]);
+  it('按供应商展示平台用户 / 平台会员，并默认勾选该供应商支持的所有适用账号', async () => {
     render(<AuthProviderPage />);
     await waitFor(() => expect(captureCrud).toHaveBeenCalled());
     const { fields, defaultValues } = lastCrudFields();
-    expect(fields.find((field) => field.key === 'userType')).toBeUndefined();
-    expect(defaultValues.userType).toBe('both');
+    const providerType = fields.find((field) => field.key === 'providerType')!;
+    const userType = fields.find((field) => field.key === 'userType')!;
+    const load = userType.optionLoader!;
+
+    // First vendor (github, both) is preselected, with both segments checked.
+    expect(defaultValues.providerType).toBe('github');
+    expect(defaultValues.userType).toEqual(['admin', 'member']);
+    expect(await load({ values: { providerType: 'github' } })).toEqual([
+      { label: '平台用户', value: 'admin' },
+      { label: '平台会员', value: 'member' },
+    ]);
+    expect(await load({ values: { providerType: 'wecom' } })).toEqual([
+      { label: '平台用户', value: 'admin' },
+    ]);
+    expect(await load({ values: { providerType: 'wechat_mini' } })).toEqual([
+      { label: '平台会员', value: 'member' },
+    ]);
+    expect(await load({ values: { providerType: undefined } })).toEqual([
+      { label: '平台用户', value: 'admin' },
+      { label: '平台会员', value: 'member' },
+    ]);
+
+    // Picking a vendor default-checks every surface that vendor supports.
+    const setFieldValue = vi.fn();
+    providerType.onChange?.('wecom', { setFieldValue });
+    expect(setFieldValue).toHaveBeenCalledWith('userType', ['admin']);
+    setFieldValue.mockClear();
+    providerType.onChange?.('wechat_mini', { setFieldValue });
+    expect(setFieldValue).toHaveBeenCalledWith('userType', ['member']);
+    setFieldValue.mockClear();
+    providerType.onChange?.('github', { setFieldValue });
+    expect(setFieldValue).toHaveBeenCalledWith('userType', ['admin', 'member']);
+
+    // At least one surface must remain checked.
+    const validator = userType.rules?.[0]?.validator;
+    expect(validator).toBeDefined();
+    await expect(validator!({}, ['admin'])).resolves.toBeUndefined();
+    await expect(validator!({}, [])).rejects.toThrow();
+  });
+
+  it('目录只有一个厂商时不显示提供商下拉框，仍按该厂商展示适用账号', async () => {
+    vi.mocked(authProviderCatalogApi).mockResolvedValue([catalogItem('wecom', 'admin')]);
+    render(<AuthProviderPage />);
+    await waitFor(() => expect(captureCrud).toHaveBeenCalled());
+    const { fields, defaultValues } = lastCrudFields();
+    expect(fields.find((field) => field.key === 'providerType')).toBeUndefined();
+    expect(fields.find((field) => field.key === 'userType')?.optionLoader).toBeDefined();
+    expect(defaultValues.providerType).toBe('wecom');
+    expect(defaultValues.userType).toEqual(['admin']);
   });
 });
 
-describe('AuthProviderPage 自定义名称字段移除', () => {
+describe('AuthProviderPage 表单与存储值转换', () => {
   beforeEach(() => {
     captureCrud.mockClear();
     vi.mocked(authProviderCatalogApi).mockReset();
@@ -263,27 +307,32 @@ describe('AuthProviderPage 自定义名称字段移除', () => {
 
   afterEach(() => cleanup());
 
-  it('表单与列表均不含自定义名称，提交时由目录标签生成 name', async () => {
+  it('编辑时展开存储值为多选数组，提交时折叠回 admin / member / both，且不注入 name', async () => {
     render(<AuthProviderPage />);
     await waitFor(() => expect(captureCrud).toHaveBeenCalled());
-    const { fields, columns, mapSubmitValues } = lastCrudFields();
-    expect(fields.find((field) => field.key === 'name')).toBeUndefined();
-    expect(columns.some((column) => column.dataIndex === 'name')).toBe(false);
+    const { mapRecordValues, mapSubmitValues } = lastCrudFields();
+    expect(mapRecordValues).toBeDefined();
     expect(mapSubmitValues).toBeDefined();
 
-    expect(mapSubmitValues!({ providerType: 'github', clientId: 'cid' }, null)).toEqual({
+    expect(mapRecordValues!({ userType: 'both' }, {}).userType).toEqual(['admin', 'member']);
+    expect(mapRecordValues!({ userType: 'admin' }, {}).userType).toEqual(['admin']);
+    expect(mapRecordValues!({ userType: 'member' }, {}).userType).toEqual(['member']);
+
+    expect(mapSubmitValues!({ providerType: 'github', userType: ['admin', 'member'] }, null)).toEqual({
       providerType: 'github',
-      clientId: 'cid',
-      name: 'GitHub',
+      userType: 'both',
     });
-    expect(mapSubmitValues!({ providerType: 'wecom' }, null)).toEqual({
+    expect(mapSubmitValues!({ providerType: 'wecom', userType: ['admin'] }, null)).toEqual({
       providerType: 'wecom',
-      name: '企业微信',
+      userType: 'admin',
     });
-    // Unknown vendor falls back to the stable provider type as the legacy name.
-    expect(mapSubmitValues!({ providerType: 'custom' }, null)).toEqual({
-      providerType: 'custom',
-      name: 'custom',
+    expect(mapSubmitValues!({ providerType: 'wechat_mini', userType: ['member'] }, null)).toEqual({
+      providerType: 'wechat_mini',
+      userType: 'member',
+    });
+    expect(mapSubmitValues!({ providerType: 'github', userType: [] }, null)).toEqual({
+      providerType: 'github',
+      userType: [],
     });
   });
 });
