@@ -293,20 +293,9 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
         disabledOnEdit: true,
         optionDependencies: ["providerType"],
         optionLoader: async ({ values }) => loadUserTypeOptions(values.providerType),
-        rules: [
-          {
-            validator: (_rule, value) =>
-              Array.isArray(value) && value.length > 0
-                ? Promise.resolve()
-                : Promise.reject(
-                    new Error(
-                      t("crud.requiredField", {
-                        label: t("system.settings.authProvider.userType"),
-                      }),
-                    ),
-                  ),
-          },
-        ],
+        // `required` already emits one "请输入适用账号" error for empty
+        // selections (the built-in rule treats an empty array as missing), so a
+        // duplicate custom validator here would render the message twice.
       });
     }
     result.push(

@@ -274,11 +274,10 @@ describe('AuthProviderPage 提供商与适用账号', () => {
     providerType.onChange?.('github', { setFieldValue });
     expect(setFieldValue).toHaveBeenCalledWith('userType', ['admin', 'member']);
 
-    // At least one surface must remain checked.
-    const validator = userType.rules?.[0]?.validator;
-    expect(validator).toBeDefined();
-    await expect(validator!({}, ['admin'])).resolves.toBeUndefined();
-    await expect(validator!({}, [])).rejects.toThrow();
+    // At least one surface must remain checked: rely on the built-in required
+    // rule (empty array fails it) instead of a duplicate custom validator.
+    expect(userType.required).toBe(true);
+    expect(userType.rules ?? []).toHaveLength(0);
   });
 
   it('目录只有一个厂商时不显示提供商下拉框，仍按该厂商展示适用账号', async () => {
