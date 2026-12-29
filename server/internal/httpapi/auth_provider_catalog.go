@@ -35,7 +35,15 @@ func authProviderRegistry(ctx *app.Context) *oauth.Registry {
 }
 
 func legacyAuthProviderRegistry() *oauth.Registry {
-	specs := make([]oauth.AuthProviderSpec, 0, len(authProviderTypes)+len(memberProviderTypes))
+	specs := make([]oauth.AuthProviderSpec, 0, len(authProviderTypes)+len(dualProviderTypes)+len(memberProviderTypes))
+	for providerType := range dualProviderTypes {
+		defaults, _ := oauth.DefaultEndpointsFor(providerType)
+		specs = append(specs, oauth.AuthProviderSpec{
+			Type: providerType, UserType: oauth.UserTypeBoth,
+			LabelKey: labelKeyFor(providerType), IconKey: providerType,
+			SingleInstance: true, Defaults: defaults,
+		})
+	}
 	for providerType := range authProviderTypes {
 		defaults, _ := oauth.DefaultEndpointsFor(providerType)
 		specs = append(specs, oauth.AuthProviderSpec{
@@ -135,8 +143,8 @@ func parseProviderSelection(raw string) map[string]bool {
 
 // authProviderSpec resolves a provider from the compiled registry and enforces
 // that its owning plugin is enabled and the type was selected at install time.
-// A member-only type is never returned for the admin surface because UserType
-// is intrinsic to the spec.
+// A member-only type never serves the admin surface; a dual-surface type
+// (UserTypeBoth) serves both admin and member.
 func authProviderSpec(ctx *app.Context, rctx context.Context, providerType string) (oauth.AuthProviderSpec, bool) {
 	spec, ok := authProviderRegistry(ctx).ByType(providerType)
 	if !ok {
@@ -214,5 +222,5 @@ func filterSelectedSpecs(specs []oauth.AuthProviderSpec, allowed map[string]bool
 
 func isAdminAuthProvider(ctx *app.Context, rctx context.Context, providerType string) bool {
 	spec, ok := authProviderSpec(ctx, rctx, providerType)
-	return ok && spec.UserType == oauth.UserTypeAdmin
+	return ok && spec.Serves(oauth.UserTypeAdmin)
 }

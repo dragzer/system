@@ -1,4 +1,6 @@
--- Every admin-side provider/binding query below pins user_type = 'admin'.
+-- Every admin-side provider/binding query below pins the admin surface:
+-- bindings stay user_type = 'admin', while provider rows match 'admin' or the
+-- dual-surface 'both' (e.g. GitHub / WeChat shared with the member portal).
 -- Core sys_social_provider / sys_social_user are shared with the member plugin
 -- (user_type = 'member'); without the filter, member rows would leak into the
 -- admin login/binding flows and collide on polymorphic user_id.
@@ -8,7 +10,7 @@ SELECT id, provider_type, name, sort
 FROM sys_social_provider
 WHERE enabled = TRUE
   AND deleted_at IS NULL
-  AND user_type = 'admin'
+  AND user_type IN ('admin', 'both')
   AND NULLIF(TRIM(client_id), '') IS NOT NULL
   AND NULLIF(TRIM(client_secret_encrypted), '') IS NOT NULL
   -- 微信/钉钉/飞书/企业微信/Apple 走厂商默认端点（见 oauth_adapters.go 的
@@ -25,7 +27,7 @@ ORDER BY sort, id;
 SELECT id, provider_type, name, remark, sort, enabled
 FROM sys_social_provider
 WHERE deleted_at IS NULL
-  AND user_type = 'admin'
+  AND user_type IN ('admin', 'both')
 ORDER BY sort, id;
 
 -- name: GetActiveAuthProvider :one
@@ -33,7 +35,7 @@ SELECT id, provider_type, name, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
   callback_url, scopes, enabled, sort, updated_at
 FROM sys_social_provider
-WHERE id = $1 AND enabled = TRUE AND deleted_at IS NULL AND user_type = 'admin';
+WHERE id = $1 AND enabled = TRUE AND deleted_at IS NULL AND user_type IN ('admin', 'both');
 
 -- name: GetUserIdentityUserID :one
 SELECT user_id FROM sys_social_user

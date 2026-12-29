@@ -2,12 +2,13 @@
 -- Plugins own their own tables through their own sqlc package; these statements
 -- cover the core tables a plugin may legitimately touch (social identities and
 -- tenant briefs), always filtered by an explicit user_type so admin and member
--- rows can never leak into each other.
+-- rows can never leak into each other. A provider row marked 'both' serves
+-- both surfaces; its bindings still carry the concrete surface in user_type.
 
 -- name: SocialProviderAuthByID
 SELECT id, provider_type, name, client_id, client_secret_encrypted, callback_url
 FROM sys_social_provider
-WHERE id = $1 AND user_type = $2 AND enabled = TRUE AND deleted_at IS NULL
+WHERE id = $1 AND (user_type = $2 OR user_type = 'both') AND enabled = TRUE AND deleted_at IS NULL
 
 -- name: SocialIdentityUserByExternal
 SELECT user_id FROM sys_social_user
@@ -17,7 +18,7 @@ WHERE provider_id = $1 AND external_user_id = $2 AND user_type = $3
 SELECT i.user_id FROM sys_social_user i
 JOIN sys_social_provider p ON p.id = i.provider_id
 WHERE p.provider_type = $1 AND i.union_id = $2 AND i.union_id <> ''
-  AND i.user_type = $3 AND p.user_type = $3
+  AND i.user_type = $3 AND (p.user_type = $3 OR p.user_type = 'both')
 ORDER BY i.id LIMIT 1
 
 -- name: SocialIdentityByID
@@ -47,7 +48,7 @@ SELECT DISTINCT i.user_id, p.provider_type
 FROM sys_social_user i
 JOIN sys_social_provider p ON p.id = i.provider_id
 WHERE i.user_type = $1 AND i.user_id = ANY($2::bigint[])
-  AND p.user_type = $1 AND p.deleted_at IS NULL
+  AND (p.user_type = $1 OR p.user_type = 'both') AND p.deleted_at IS NULL
 ORDER BY i.user_id, p.provider_type
 
 -- name: CreateSocialIdentity

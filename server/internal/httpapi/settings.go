@@ -1029,12 +1029,16 @@ func validateConfigValue(valueType, value string) bool {
 	}
 }
 
-// authProviderTypes / memberProviderTypes are the test-only fallback used when
-// app.Context.AuthProviders has not been injected by api.RegisterRoutes. At
-// runtime the compiled plugin registry is the single source of truth.
+// dualProviderTypes / authProviderTypes / memberProviderTypes are the
+// test-only fallback used when app.Context.AuthProviders has not been injected
+// by api.RegisterRoutes. At runtime the compiled plugin registry is the single
+// source of truth. dualProviderTypes serves both account surfaces.
+var dualProviderTypes = map[string]bool{
+	"github": true, "google": true, "gitlab": true, "wechat": true, "apple": true,
+}
+
 var authProviderTypes = map[string]bool{
-	"github": true, "google": true, "gitlab": true,
-	"wechat": true, "dingtalk": true, "feishu": true, "wecom": true, "apple": true,
+	"dingtalk": true, "feishu": true, "wecom": true,
 }
 
 var memberProviderTypes = map[string]bool{
@@ -1119,8 +1123,11 @@ func applyProviderDefaults(input *store.SaveAuthProviderInput, defaults oauth.En
 }
 
 // derivedCallbackURL builds the callback URL from the browser-facing origin
-// and the provider id, mirroring the route the backend serves. Member providers
-// belong to the member portal, not the admin login flow.
+// and the provider id, mirroring the route the backend serves. Member-only
+// providers belong to the member portal, not the admin login flow. A
+// dual-surface provider (user_type='both') stores the admin callback; the
+// member-portal OAuth routes are not implemented yet and will need to derive
+// their own callback URL when they land.
 func derivedCallbackURL(r *http.Request, providerID uint64, userType string) string {
 	origin := requestOrigin(r)
 	if origin == "" {

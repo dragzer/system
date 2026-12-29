@@ -15,12 +15,18 @@ import (
 	"dragz-admin/server/internal/store"
 )
 
-// The two account surfaces a social provider can serve. A provider type belongs
-// to exactly one of them — wechat_mini is member-only and must never appear on
-// the admin login page or be configured for sys_user.
+// The two account surfaces a social provider can serve, plus the dual-surface
+// marker for vendors that legitimately sign in both administrators and members.
+// A provider type is admin-only, member-only or both: wechat_mini stays
+// member-only and must never appear on the admin login page or be configured
+// for sys_user.
 const (
 	UserTypeAdmin  = "admin"
 	UserTypeMember = "member"
+	// UserTypeBoth marks a provider usable on both surfaces (e.g. GitHub or
+	// WeChat). Bindings in sys_social_user still record the concrete surface
+	// they were created on.
+	UserTypeBoth = "both"
 )
 
 // Endpoints holds the vendor defaults applied when an operator leaves the
@@ -46,11 +52,12 @@ type ProfileFetchParams struct {
 
 // AuthProviderSpec is the complete description of one provider type. UserType
 // is a single value: the account surface is an intrinsic property of the
-// provider, never a dropdown choice in the admin form.
+// provider, never a dropdown choice in the admin form. UserTypeBoth marks a
+// provider that serves both surfaces.
 type AuthProviderSpec struct {
 	// Type is the stable provider_type stored in sys_social_provider.
 	Type string
-	// UserType is UserTypeAdmin or UserTypeMember.
+	// UserType is UserTypeAdmin, UserTypeMember or UserTypeBoth.
 	UserType string
 	// LabelKey resolves in both server and admin locale catalogues.
 	LabelKey string
@@ -75,6 +82,13 @@ type AuthProviderSpec struct {
 	// Validate checks provider-specific credential shape (e.g. Apple's ES256
 	// JSON secret) before anything is written to the database.
 	Validate func(clientID, secret string) error
+}
+
+// Serves reports whether the provider is usable on the given account surface.
+// A dual-surface provider (UserTypeBoth) serves both admin and member; a
+// single-surface provider serves only its own surface.
+func (s AuthProviderSpec) Serves(userType string) bool {
+	return s.UserType == userType || s.UserType == UserTypeBoth
 }
 
 // Registry is the validated, process-wide set of compiled providers.
@@ -146,7 +160,7 @@ func (r *Registry) Enabled(userType string, isEnabled func(string) bool) []AuthP
 	}
 	items := make([]AuthProviderSpec, 0, len(r.order))
 	for _, spec := range r.order {
-		if spec.UserType != userType {
+		if !spec.Serves(userType) {
 			continue
 		}
 		if isEnabled != nil && !isEnabled(spec.OwnerPlugin) {
@@ -170,7 +184,9 @@ func ValidateSpec(spec AuthProviderSpec, pluginID string) error {
 	if strings.TrimSpace(spec.Type) == "" {
 		return fmt.Errorf("plugin %q: auth provider type is empty", pluginID)
 	}
-	if spec.UserType != UserTypeAdmin && spec.UserType != UserTypeMember {
+	switch spec.UserType {
+	case UserTypeAdmin, UserTypeMember, UserTypeBoth:
+	default:
 		return fmt.Errorf("plugin %q: auth provider %q has invalid userType %q", pluginID, spec.Type, spec.UserType)
 	}
 	if spec.OwnerPlugin != "" && spec.OwnerPlugin != pluginID {

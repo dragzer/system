@@ -69,3 +69,30 @@ func TestProviderSelectionParsingAndFiltering(t *testing.T) {
 // The runtime interface remains satisfied by the fake above; this assertion
 // keeps the compiler checking it even if Runtime grows new methods.
 var _ pluginstate.Runtime = fakePluginRuntime{}
+
+func TestDualSurfaceProviderExposedOnAdminAndMember(t *testing.T) {
+	registry := oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", UserType: oauth.UserTypeBoth, OwnerPlugin: "social", SingleInstance: true},
+		{Type: "wechat_mini", UserType: oauth.UserTypeMember, OwnerPlugin: "social", SingleInstance: true},
+	})
+	ctx := &app.Context{
+		AuthProviders: registry,
+		Plugins:       fakePluginRuntime{enabled: map[string]bool{"social": true}},
+	}
+	rctx := context.Background()
+
+	if !isAdminAuthProvider(ctx, rctx, "github") {
+		t.Fatal("dual-surface github must be exposed on the admin login surface")
+	}
+	if isAdminAuthProvider(ctx, rctx, "wechat_mini") {
+		t.Fatal("member-only wechat_mini must never be exposed on the admin login surface")
+	}
+	admin := adminAuthProviderSpecs(ctx, rctx)
+	if len(admin) != 1 || admin[0].Type != "github" {
+		t.Fatalf("admin providers = %+v, want github only", admin)
+	}
+	member := registry.Enabled(oauth.UserTypeMember, func(string) bool { return true })
+	if len(member) != 2 {
+		t.Fatalf("member providers = %+v, want github + wechat_mini", member)
+	}
+}

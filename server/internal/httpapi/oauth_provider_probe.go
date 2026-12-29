@@ -49,7 +49,7 @@ func testAuthProviderHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusNotFound, 40401, "errors.oauth_provider_unavailable")
 			return
 		}
-		if provider.UserType == "member" {
+		if provider.UserType == oauth.UserTypeMember {
 			fail(w, r, http.StatusBadRequest, 40001, "errors.oauth_provider_member_test")
 			return
 		}

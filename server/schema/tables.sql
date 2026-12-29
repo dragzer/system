@@ -267,7 +267,7 @@ CREATE TABLE sys_social_provider (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_by BIGINT NOT NULL DEFAULT 0,
   deleted_at TIMESTAMPTZ NULL,
-  user_type VARCHAR(16) NOT NULL DEFAULT 'admin' CHECK (user_type IN ('admin', 'member')),
+  user_type VARCHAR(16) NOT NULL DEFAULT 'admin' CHECK (user_type IN ('admin', 'member', 'both')),
   plugin_id VARCHAR(32) NOT NULL DEFAULT '',
   PRIMARY KEY (id)
 );

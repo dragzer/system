@@ -86,3 +86,37 @@ func TestBuildStampsOwnerAndFiltersBySurfaceAndEnabled(t *testing.T) {
 		t.Fatalf("disabled wxmini should contribute no providers, got %+v", got)
 	}
 }
+
+func TestBuildDualSurfaceProviderServesAdminAndMember(t *testing.T) {
+	registry, err := kernel.Build([]plugin.Plugin{
+		authPlugin{meta: plugin.Meta{ID: "alpha", Builtin: true}, specs: []oauth.AuthProviderSpec{
+			{Type: "github", UserType: oauth.UserTypeBoth},
+			{Type: "wecom", UserType: oauth.UserTypeAdmin},
+		}},
+		authPlugin{meta: plugin.Meta{ID: "wxmini"}, specs: []oauth.AuthProviderSpec{
+			{Type: "wechat_mini", UserType: oauth.UserTypeMember},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	enabled := map[string]bool{"alpha": true, "wxmini": true}
+	isEnabled := func(id string) bool { return enabled[id] }
+
+	admin := registry.AuthProviders().Enabled(oauth.UserTypeAdmin, isEnabled)
+	if len(admin) != 2 {
+		t.Fatalf("admin providers = %+v, want github + wecom", admin)
+	}
+	member := registry.AuthProviders().Enabled(oauth.UserTypeMember, isEnabled)
+	if len(member) != 2 || member[0].Type != "github" || member[1].Type != "wechat_mini" {
+		t.Fatalf("member providers = %+v, want github + wechat_mini", member)
+	}
+	spec, _ := registry.AuthProviders().ByType("github")
+	if !spec.Serves(oauth.UserTypeAdmin) || !spec.Serves(oauth.UserTypeMember) {
+		t.Fatalf("dual-surface github should serve both surfaces: %+v", spec)
+	}
+	wecom, _ := registry.AuthProviders().ByType("wecom")
+	if !wecom.Serves(oauth.UserTypeAdmin) || wecom.Serves(oauth.UserTypeMember) {
+		t.Fatalf("admin-only wecom must not serve member: %+v", wecom)
+	}
+}
