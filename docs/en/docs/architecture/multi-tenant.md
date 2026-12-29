@@ -26,7 +26,7 @@ CREATE POLICY tenant_isolation ON <table>
 
 ## 2. Database functions and triggers that RLS depends on
 
-Defined in `migrations/001_system_init.sql`:
+Defined in `migrations/001_init.sql`:
 
 ### `app_current_tenant_id()`
 

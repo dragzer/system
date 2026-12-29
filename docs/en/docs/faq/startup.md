@@ -16,7 +16,7 @@ permission "system:oauth-audit:query" of built-in plugin "system" has no owning 
 
 - `server/internal/httpapi/routes.go` declares route `GET /api/system/logs/oauth` with `Permission: "system:oauth-audit:query"`, `MenuCode: "system_oauth_audit"`, `MenuName: "Query binding log"`.
 - The front-end `page-map.tsx` has also registered the corresponding component: `'/system/log/oauth'` → `OAuthAuditPage` (`src/pages/system/oauth-audit`).
-- But neither `001_system_init.sql` nor `plugin.sql` has `code = 'system_oauth_audit'`'s menu row inserted. When the permission synchronizer (`menuperm.Build`) parses `MenuCode`, it cannot find the corresponding item of `MenuCodeIndex` and classifies it into `unresolved`; `syncPermissionMenus` of `plugincenter` adopts a fail-closed policy for unresolved permissions of **built-in plugins** and directly returns an error and refuses to start.
+- But neither `001_init.sql` nor `plugin.sql` has `code = 'system_oauth_audit'`'s menu row inserted. When the permission synchronizer (`menuperm.Build`) parses `MenuCode`, it cannot find the corresponding item of `MenuCodeIndex` and classifies it into `unresolved`; `syncPermissionMenus` of `plugincenter` adopts a fail-closed policy for unresolved permissions of **built-in plugins** and directly returns an error and refuses to start.
 - Databases that have repaired this menu seed, or have manually added this menu line later will not be affected; it will not be affected until the first startup after a new environment or rebuilding the volume.
 
 ### Solution
@@ -47,7 +47,7 @@ Restart `admin-api` after execution to pass the permission ownership check:
 
 ### root cause
 
-The `schema_migration` ledger records the **SHA-256** checksum (`core_migrate.go`) of each core SQL file application. If you modify `server/migrations/NNN_*.sql` that has already been executed (for example, merge subsequent patches into `001_system_init.sql`), the current file hash is inconsistent with the ledger at startup, and the kernel refuses to continue startup to prevent historical data drift.
+The `schema_migration` ledger records the **SHA-256** checksum (`core_migrate.go`) of each core SQL file application. If you modify `server/migrations/NNN_*.sql` that has already been executed (for example, merge subsequent patches into `001_init.sql`), the current file hash is inconsistent with the ledger at startup, and the kernel refuses to continue startup to prevent historical data drift.
 
 ### solve
 
@@ -90,7 +90,7 @@ database application role "..." is a superuser or has BYPASSRLS; use a separate 
 
 If you use `pg_restore` to import an empty shell schema or partial table (already containing `sys_user`), but `schema_migration` is empty, `applyCoreMigrations` will judge that "the old database already has core tables" and go to the **baseline** branch: only write the migration file into the ledger without replaying the SQL. Subsequent failures may occur due to missing columns or missing foreign keys.
 
-**Processing**: First fill in the missing columns/indexes/foreign keys through new number incremental SQL, or rebuild the empty database if the environment allows it (let `001_system_init.sql` be completely executed from the beginning).
+**Processing**: First fill in the missing columns/indexes/foreign keys through new number incremental SQL, or rebuild the empty database if the environment allows it (let `001_init.sql` be completely executed from the beginning).
 
 ## 6. Startup error related to configuration key
 
@@ -129,7 +129,7 @@ docker logs --tail=100 dragz-admin-api-1
 Common reasons in order:
 1. `postgres` health check failed → `admin-api` has no available database at all; first confirm that `bash deploy/dev/infra.sh` has pulled up postgres (`docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml ps`).
 2. The brand new library triggers the `system_oauth_audit` unattributed error in item 1 of this article.
-3. The `001_system_init` checksum on the old volume was altered (item 2).
+3. The `001_init` checksum on the old volume was altered (item 2).
 4. `jobs-runner` or API `DATABASE` is connected to the host `127.0.0.1`: `127.0.0.1` in the container is the container itself, and the container configuration must use the service name `postgres` (refer to `server/etc/admin-api.docker.yaml`).
 
 ## 8. The page can be opened but the interface is 404/502, or the Vite proxy cannot be connected.

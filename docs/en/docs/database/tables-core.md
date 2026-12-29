@@ -63,7 +63,7 @@ Unless otherwise specified, the general timestamp column is `TIMESTAMPTZ`, and `
 
 ### `sys_menu` (runtime final column)
 
-`plugin.sql` adds `method` and `path` based on `001_system_init.sql`, and deletes the historical columns `is_sensitive`, `external_url`, `affix_tab`, `keep_alive`, `permission`, and `scope`. The final column when running is as follows:
+`plugin.sql` adds `method` and `path` based on `001_init.sql`, and deletes the historical columns `is_sensitive`, `external_url`, `affix_tab`, `keep_alive`, `permission`, and `scope`. The final column when running is as follows:
 
 | Field | Type | Description |
 | --- | --- | --- |

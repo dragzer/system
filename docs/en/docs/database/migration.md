@@ -28,7 +28,7 @@ Exact steps for `Bootstrap()` (codes located at `server/internal/store/plugin.go
 
 - Must match **`NNN_snake_name.sql`**: three digit prefix + underscore + name with only lowercase letters/numbers/underscores.
 - The three-digit prefix is **globally unique**. Repeated prefixes (such as two `002_...`) will directly report an error in `migrations.List()`.
-- `version` = Filename with `.sql` removed (e.g. `001_system_init`).
+- `version` = Filename with `.sql` removed (e.g. `001_init`).
 - `checksum` = **SHA-256 hexadecimal string** (64 bits) of the complete byte contents of the file.
 - The files are sorted by `version` string lexicographic order.
 
@@ -49,18 +49,18 @@ The transaction model of core migration and plugin migration is **different**, w
 - The core migration file ** comes with `BEGIN/COMMIT`**, and the engine executes the file as it is through `conn.ExecContext`. ** After the execution is completed, a separate INSERT line is added to `schema_migration`**. If the process crashes between steps, a restart will re-execute this file - so each core migration file must be re-executable (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`, idempotent UPDATE, etc.).
 - If a `version` is already in `schema_migration`, and the SHA-256 of the current binary file is inconsistent with the `checksum` in the ledger, an error will be reported immediately at startup:
   ```text
-  schema migration 001_system_init was edited after it was applied (applied ..., current ...)
+  schema migration 001_init was edited after it was applied (applied ..., current ...)
   ```
   **Never automatically repair or force overwrite**, because changing historical files will cause data drift in different environments.
 
-### 2.4 A historical lesson from baseline consolidation: why `001_system_init.sql` must not change again
+### 2.4 A historical lesson from baseline consolidation: why `001_init.sql` must not change again
 
-Historically, incremental migrations such as `002..013` and `002_social_provider_one_enabled` were folded into `001_system_init.sql` and the original files were deleted. The repository now keeps only one core migration file: `001_system_init.sql`. Plugin-owned schema and data-adoption migrations (for example the `notice` tables and claiming `plugin_id` for the `notice.publish_due` job) live in that plugin repository's `migrations/`; this baseline change moved `sys_notice` / `sys_notice_read` / `sys_notification` out of the core baseline, and `001_system_init.sql` will not be edited again.
+Historically, incremental migrations such as `002..013` and `002_social_provider_one_enabled` were folded into `001_init.sql` and the original files were deleted. The repository now keeps only one core migration file: `001_init.sql`. Plugin-owned schema and data-adoption migrations (for example the `notice` tables and claiming `plugin_id` for the `notice.publish_due` job) live in that plugin repository's `migrations/`; this baseline change moved `sys_notice` / `sys_notice_read` / `sys_notification` out of the core baseline, and `001_init.sql` will not be edited again.
 
 - On a **fresh empty data volume**: PostgreSQL initdb or a fresh `applyCoreMigrations` runs only the current files, and everything works fine.
-- On an old database that has recorded the checksum of an older `001_system_init`: once `001` is edited again, the new binary refuses to start because its SHA-256 changed.
+- On an old database that has recorded the checksum of an older `001_init`: once `001` is edited again, the new binary refuses to start because its SHA-256 changed.
 
-The correct approach is to write the changes into a **newly numbered delta file** (for example, `003_social_provider_one_enabled.sql`), leaving the `001_system_init.sql` bytes unchanged. If `001` was indeed edited in place on a local development database and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
+The correct approach is to write the changes into a **newly numbered delta file** (for example, `002_social_provider_one_enabled.sql`), leaving the `001_init.sql` bytes unchanged. If `001` was indeed edited in place on a local development database and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
 
 ```bash
 bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # Clear the data volume and then re-initialize it
@@ -70,7 +70,7 @@ In production or databases with existing data, it is prohibited to delete ledger
 
 ## 3. How to correctly add a new core migration
 
-Assume that the current maximum prefix in the repository is `001` (only `001_system_init.sql`):
+Assume that the current maximum prefix in the repository is `001` (only `001_init.sql`):
 
 1. Create a new `server/migrations/002_add_something.sql` (the number is based on the current maximum prefix + 1; existing prefixes cannot be reused).
 2. SQL is written in idempotent form, for example:

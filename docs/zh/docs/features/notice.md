@@ -15,7 +15,7 @@
 4. **停用插件的效果**：所有 `/api/system/notices`、`/api/system/my-notifications` 等 `notice` 插件路由返回 **404**（与路由不存在字节级一致），菜单从侧边栏移除；后台到期公告推送循环停止投递（循环每 30 秒 tick 一次并检查插件启用快照），但**已发布的表数据全部保留**。
 
 :::note notice 的三张表为什么不在卸载时 DROP？
-`sys_notice`、`sys_notice_read`、`sys_notification` 由 `dragzer/notice` 仓库的 `server/migrations/001_init.sql` 创建并归插件所有；核心基线 `001_system_init.sql` 仅保留 `dragz_*` 守卫函数，WebSocket 等核心基础设施通过它们安全降级为空操作。因此：
+`sys_notice`、`sys_notice_read`、`sys_notification` 由 `dragzer/notice` 仓库的 `server/migrations/001_init.sql` 创建并归插件所有；核心基线 `001_init.sql` 仅保留 `dragz_*` 守卫函数，WebSocket 等核心基础设施通过它们安全降级为空操作。因此：
 - `server/migrations/001_init.sql` 幂等创建三张表及其索引、约束、RLS 策略与触发器，写入 `notice.revokeWindowMinutes` 配置、`system_notice` 菜单与角色授权、`notice.publish_due` 定时任务，并确保 `sys_scheduled_job.plugin_id` 列与索引存在；老库中 `plugin_id = ''` 的遗留行会被认领 `UPDATE`。
 - `notice` 的 `Meta.DropTables` **故意为空**，卸载插件绝不会 DROP 这三张表或销毁历史数据（这与历史旧 README 的描述不同，以源码为准）。
 :::

@@ -33,10 +33,10 @@ This article lists all the built-in functional modules of dragz, the correspondi
 
 ## 2. Sidebar menu map
 
-The following menus are from the baseline migration `migrations/001_system_init.sql`, bootstrap SQL `internal/store/sql/plugin.sql`, and plugin `Meta.Menus` declarations. Administrators can rename, adjust sorting, or modify the parent, so the following table is the default structure of a new database after running the startup process.
+The following menus are from the baseline migration `migrations/001_init.sql`, bootstrap SQL `internal/store/sql/plugin.sql`, and plugin `Meta.Menus` declarations. Administrators can rename, adjust sorting, or modify the parent, so the following table is the default structure of a new database after running the startup process.
 
 :::warning The baseline menu will be significantly rearranged by guided SQL
-The early menu position in `001_system_init.sql` is not the final sidebar structure. `plugin.sql` at startup will perform the following convergence (subject to the source code):
+The early menu position in `001_init.sql` is not the final sidebar structure. `plugin.sql` at startup will perform the following convergence (subject to the source code):
 
 - `settings` The directory was renamed **Tenant Center** (not "System Management").
 - The `organization` (organization permissions) directory was **soft deleted** and its submenus were moved away.
@@ -81,7 +81,7 @@ The early menu position in `001_system_init.sql` is not the final sidebar struct
 | Operation log | `system_operation_log` | `/operations/operation-logs` | `/system/log/operation` | Operations audit |
 
 :::note About the binding log page (`system_oauth_audit`)
-Front-end `page-map.tsx` has registered component `/system/log/oauth` (`OAuthAuditPage`), and interface `GET /api/system/logs/oauth` (authority `system:oauth-audit:query`) also declares `MenuCode: "system_oauth_audit"` and `MenuName: "Query binding log"`, but currently neither `001_system_init.sql` nor `plugin.sql` has inserted the page menu line of `code = 'system_oauth_audit'`**. Since the core plugin routing cannot find the parent menu, it will cause a startup error. A new database needs to manually add the menu (or adjust the code). For specific SQL, see [Startup and database issues](/faq/startup).
+Front-end `page-map.tsx` has registered component `/system/log/oauth` (`OAuthAuditPage`), and interface `GET /api/system/logs/oauth` (authority `system:oauth-audit:query`) also declares `MenuCode: "system_oauth_audit"` and `MenuName: "Query binding log"`, but currently neither `001_init.sql` nor `plugin.sql` has inserted the page menu line of `code = 'system_oauth_audit'`**. Since the core plugin routing cannot find the parent menu, it will cause a startup error. A new database needs to manually add the menu (or adjust the code). For specific SQL, see [Startup and database issues](/faq/startup).
 :::
 
 ### 7 tab submenus for configuration management

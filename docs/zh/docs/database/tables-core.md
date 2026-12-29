@@ -63,7 +63,7 @@
 
 ### `sys_menu`（运行时最终列）
 
-`plugin.sql` 在 `001_system_init.sql` 基础上增加了 `method`、`path`，并**删除了**历史列 `is_sensitive`、`external_url`、`affix_tab`、`keep_alive`、`permission`、`scope`。运行时最终列如下：
+`plugin.sql` 在 `001_init.sql` 基础上增加了 `method`、`path`，并**删除了**历史列 `is_sensitive`、`external_url`、`affix_tab`、`keep_alive`、`permission`、`scope`。运行时最终列如下：
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |

@@ -27,7 +27,7 @@
 | 阻塞点 | 位置 | 说明 |
 |--------|------|------|
 | 占位符方言 | `queries/*.sql` | 全部是 `$1` 形式。MySQL 要 `?`，等于每个查询文件都要一份方言版本，sqlc 不会自动转换 |
-| 迁移引擎的 SQL | `plugins/*/migrations/*.sql`、`migrations/001_system_init.sql` | `BIGSERIAL`、`TIMESTAMPTZ`、`JSONB`、`ON CONFLICT` 都是 PG 专有 |
+| 迁移引擎的 SQL | `plugins/*/migrations/*.sql`、`migrations/001_init.sql` | `BIGSERIAL`、`TIMESTAMPTZ`、`JSONB`、`ON CONFLICT` 都是 PG 专有 |
 | 迁移串行化 | `store.AcquireMigrationLock` | 用 `pg_advisory_lock`。MySQL 要换 `GET_LOCK()`，语义（超时、连接绑定、随连接释放）不完全等价 |
 | 可空 JSON 列 | `store/sqlc_helpers.go` 的 `nullRawArray`、`pqtype.NullRawMessage` | 绑定 `database/sql` 的 pq 类型，MySQL 侧要用 `sql.NullString` |
 | 菜单环检测 | `menu_parent_is_descendant`（schema 函数 + 递归 CTE） | sqlc 分析器不支持递归 CTE，MySQL 8 的 CTE 写法也不同，需要在应用层重写或换实现 |
@@ -52,7 +52,7 @@
 
 - **Schema**：`schema/tables.sql` 是 `migrations/` 跑完后的 sqlc 快照（含 `token_version`、`menu_parent_is_descendant`）。
 - **已迁 sqlc**：users / refresh_tokens / auth_rbac / jobs / settings / oauth / dictionaries / roles·menus·menu_buttons / organizations·positions / notices / files / audit（含列表筛选） / data_scope。可选筛选统一用 `sqlc.narg`（见 `ListRolesFiltered` 模式）。
-- **菜单环检测**：sqlc 分析器不支持递归 CTE，故用 schema 函数 `menu_parent_is_descendant`（在 `001_system_init.sql` / `schema/tables.sql`）；查询 `MenuParentIsDescendant`。
+- **菜单环检测**：sqlc 分析器不支持递归 CTE，故用 schema 函数 `menu_parent_is_descendant`（在 `001_init.sql` / `schema/tables.sql`）；查询 `MenuParentIsDescendant`。
 - **边界**：httpapi **不** import `internal/store/sqlc`；`repos.go` 扩展 `AuthStore` / `UserStore` / `JobStore` / `SettingsStore`。业务 SQL 仅在 `queries/`。
 
 ## 密钥

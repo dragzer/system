@@ -83,7 +83,7 @@ func (Plugin) Migrations() []plugin.Migration {
 
 唯一例外是像 `notice` 那样的**历史遗留菜单所有权认领**：
 
-- `sys_notice` 页面菜单原本在核心基线 `001_system_init.sql` 里以 `plugin_id = ''` 种入（而基线文件不可改）；
+- `sys_notice` 页面菜单原本在核心基线 `001_init.sql` 里以 `plugin_id = ''` 种入（而基线文件不可改）；
 - 插件菜单同步拒绝接管一个 `plugin_id = ''`（属于核心）的菜单行；
 - 因此 `notice` 的 `migrations/001_init.sql` 只做一句幂等更新：
   ```sql

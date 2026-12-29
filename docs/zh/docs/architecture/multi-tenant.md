@@ -26,7 +26,7 @@ CREATE POLICY tenant_isolation ON <table>
 
 ## 2. RLS 依赖的数据库函数与触发器
 
-定义在 `migrations/001_system_init.sql`：
+定义在 `migrations/001_init.sql`：
 
 ### `app_current_tenant_id()`
 

@@ -143,7 +143,7 @@ Frontend copy conventions: [`admin/README.md`](../../admin/README.md#internation
 - `sys_file` keeps a plain `UNIQUE (storage_id, object_key)`: its delete is a
   recycle bin with a restore path, and a restored file must not collide with a
   key reused in the meantime.
-- Seeded rows carry **explicit ids** (`migrations/001_system_init.sql`), which
+- Seeded rows carry **explicit ids** (`migrations/001_init.sql`), which
   leaves the owning sequence at its initial value; `seedStatements` re-syncs
   every serial id sequence on boot, otherwise the first row created through the
   UI collides with a seeded row (`sys_x_pkey`).

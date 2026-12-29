@@ -33,10 +33,10 @@
 
 ## 2. 侧边栏菜单地图
 
-以下菜单来自基线迁移 `migrations/001_system_init.sql`、引导 SQL `internal/store/sql/plugin.sql` 和插件 `Meta.Menus` 声明。管理员可以重命名、调整排序或修改父级，因此下表是**全新数据库跑完启动流程后的默认结构**。
+以下菜单来自基线迁移 `migrations/001_init.sql`、引导 SQL `internal/store/sql/plugin.sql` 和插件 `Meta.Menus` 声明。管理员可以重命名、调整排序或修改父级，因此下表是**全新数据库跑完启动流程后的默认结构**。
 
 :::warning 基线菜单会被引导 SQL 大幅重排
-`001_system_init.sql` 里早期的菜单位置**不是最终侧边栏结构**。启动时的 `plugin.sql` 会执行以下收敛（以源码为准）：
+`001_init.sql` 里早期的菜单位置**不是最终侧边栏结构**。启动时的 `plugin.sql` 会执行以下收敛（以源码为准）：
 
 - `settings` 目录更名为 **租户中心**（不是「系统管理」）。
 - `organization`（组织权限）目录被**软删除**，其子菜单被迁移走。
@@ -81,7 +81,7 @@
 | 操作日志 | `system_operation_log` | `/operations/operation-logs` | `/system/log/operation` | 运维审计（operations） |
 
 :::note 关于绑定日志页（`system_oauth_audit`）
-前端 `page-map.tsx` 已注册组件 `/system/log/oauth`（`OAuthAuditPage`），接口 `GET /api/system/logs/oauth`（权限 `system:oauth-audit:query`）也声明了 `MenuCode: "system_oauth_audit"`、`MenuName: "查询绑定日志"`，但当前 `001_system_init.sql` 与 `plugin.sql` **都没有插入 `code = 'system_oauth_audit'` 的页面菜单行**。由于核心插件路由找不到父菜单会导致启动报错，全新数据库需手工补建该菜单（或调整代码），具体 SQL 见 [启动与数据库问题](/faq/startup)。
+前端 `page-map.tsx` 已注册组件 `/system/log/oauth`（`OAuthAuditPage`），接口 `GET /api/system/logs/oauth`（权限 `system:oauth-audit:query`）也声明了 `MenuCode: "system_oauth_audit"`、`MenuName: "查询绑定日志"`，但当前 `001_init.sql` 与 `plugin.sql` **都没有插入 `code = 'system_oauth_audit'` 的页面菜单行**。由于核心插件路由找不到父菜单会导致启动报错，全新数据库需手工补建该菜单（或调整代码），具体 SQL 见 [启动与数据库问题](/faq/startup)。
 :::
 
 ### 配置管理的 7 个标签页子菜单

@@ -32,7 +32,7 @@ Key constraints:
 - **Metering, quota checks and rate limiting all happen inside the Hub**; business code must not instrument them, otherwise BYOS expansion will miss metering.
 - **Platform config changes take effect hot**: the Hub holds a versioned cache; saving in the admin UI increments the version to trigger a reload without restarting.
 
-## 2. Data model (core baseline `001_system_init.sql`)
+## 2. Data model (core baseline `001_init.sql`)
 
 ### 2.1 Platform tables (no `tenant_id`, no tenant RLS)
 
@@ -175,7 +175,7 @@ err := h.SMS(tenantID).Send(ctx, phone, tplLogin, map[string]string{"code": code
 
 - No "Service Configuration" menu appears
 
-Menu seeds are written in the core baseline `001_system_init.sql` (platform-side secondary menu "Platform Administration → Service Configuration": Storage/SMS/Mail/AI/Payment/Auth; nothing new on the tenant side).
+Menu seeds are written in the core baseline `001_init.sql` (platform-side secondary menu "Platform Administration → Service Configuration": Storage/SMS/Mail/AI/Payment/Auth; nothing new on the tenant side).
 
 ## 5. Payment boundary (explicitly out of scope in v1)
 
@@ -186,7 +186,7 @@ Menu seeds are written in the core baseline `001_system_init.sql` (platform-side
 
 | Phase | Scope | Acceptance |
 | --- | --- | --- |
-| P1 | platform service tables in `001_system_init.sql` + `internal/servicehub` skeleton + OSS scene migration (filestore config source switches from `sys_config` to `sys_platform_service`, legacy `sys_config` keys kept read-only for one version) | Uploads/downloads go through Hub, metering persists, admin can configure S3/local |
+| P1 | platform service tables in `001_init.sql` + `internal/servicehub` skeleton + OSS scene migration (filestore config source switches from `sys_config` to `sys_platform_service`, legacy `sys_config` keys kept read-only for one version) | Uploads/downloads go through Hub, metering persists, admin can configure S3/local |
 | P2 | SMS/Mail drivers + quota checks + rate limiting + platform CRUD/test UI + `SERVICE_QUOTA_EXCEEDED` error code | Over-quota tenants receive 429, callers display a prompt |
 | P3 | jobs-runner daily aggregation job (`sys_usage_daily` + counter reconciliation fixes) + cost analysis page + AI/payment scene integration | Cost analysis can report by tenant/scene |
 

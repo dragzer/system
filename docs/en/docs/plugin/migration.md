@@ -83,7 +83,7 @@ Menu rows are preferred to be declared with `Meta.Menus` instead of `INSERT INTO
 
 The only exception is legacy menu ownership claims like `notice`:
 
-- The `sys_notice` page menu was originally implanted as `plugin_id = ''` in the core baseline `001_system_init.sql` (and the baseline file cannot be changed);
+- The `sys_notice` page menu was originally implanted as `plugin_id = ''` in the core baseline `001_init.sql` (and the baseline file cannot be changed);
 - Plugin menu sync refused to take over a `plugin_id = ''` (belonging to the core) menu line;
 - Therefore, `notice`'s `migrations/001_init.sql` only performs one idempotent update:
   ```sql

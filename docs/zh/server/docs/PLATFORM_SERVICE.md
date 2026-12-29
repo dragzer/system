@@ -32,7 +32,7 @@ ServiceHub（internal/servicehub）—— 唯一收口
 - **计量、配额、限流全部发生在 Hub 内部**，业务代码不埋点，否则 BYOS 扩展时计量必漏。
 - 平台配置变更后**热生效**：Hub 持有带版本号的缓存，管理端保存时递增版本触发重载，无需重启。
 
-## 二、数据模型（核心基线 `001_system_init.sql`）
+## 二、数据模型（核心基线 `001_init.sql`）
 
 ### 2.1 平台表（无 tenant_id，不走租户 RLS）
 
@@ -175,7 +175,7 @@ err := h.SMS(tenantID).Send(ctx, phone, tplLogin, map[string]string{"code": code
 
 - 不出现任何「服务配置」菜单
 
-菜单 seed 写进核心基线 `001_system_init.sql`（平台侧"平台管理 → 服务配置"二级菜单：存储/短信/邮件/AI/支付/认证，与租户端无新增）。
+菜单 seed 写进核心基线 `001_init.sql`（平台侧"平台管理 → 服务配置"二级菜单：存储/短信/邮件/AI/支付/认证，与租户端无新增）。
 
 ## 五、支付边界（v1 明确不做的事）
 
@@ -186,7 +186,7 @@ err := h.SMS(tenantID).Send(ctx, phone, tplLogin, map[string]string{"code": code
 
 | 阶段 | 内容 | 验收 |
 | --- | --- | --- |
-| P1 | `001_system_init.sql` 中的平台服务表 + `internal/servicehub` 骨架 + OSS 场景迁移（filestore 配置源从 sys_config 切到 sys_platform_service，sys_config 旧键保留只读兼容一个版本） | 上传/下载走 Hub，计量落库，管理端可配 S3/local |
+| P1 | `001_init.sql` 中的平台服务表 + `internal/servicehub` 骨架 + OSS 场景迁移（filestore 配置源从 sys_config 切到 sys_platform_service，sys_config 旧键保留只读兼容一个版本） | 上传/下载走 Hub，计量落库，管理端可配 S3/local |
 | P2 | 短信/邮件驱动 + 配额检查 + 限流 + 平台端 CRUD/测试 UI + `SERVICE_QUOTA_EXCEEDED` 错误码 | 超额租户收到 429，调用方显示提示 |
 | P3 | jobs-runner 日聚合任务（sys_usage_daily + counter 对账修正）+ 成本分析页 + AI/支付场景接入 | 成本分析可按租户/场景出报表 |
 

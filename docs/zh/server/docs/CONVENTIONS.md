@@ -134,7 +134,7 @@
   （见 `queries/menu_buttons.sql`）。
 - `sys_file` 保留普通 `UNIQUE (storage_id, object_key)`：它的删除是带恢复的回收站，
   恢复回来的文件不能和期间被复用的 key 撞车。
-- 种子数据是**显式 id** 插入的（`migrations/001_system_init.sql`），序列因此停在
+- 种子数据是**显式 id** 插入的（`migrations/001_init.sql`），序列因此停在
   初始值；`seedStatements` 每次启动把所有自增序列拉到 `MAX(id)` 之上，否则 UI 建的
   第一条就会撞种子行（`sys_x_pkey`）。
 
@@ -234,7 +234,7 @@
   会员中心（`member` 目录）并入租户中心下成为二级目录；`platform_tenants`（「租户管理」页面）仍指
   平台超管管理各个租户，故顶级目录改称「租户中心」以免重名。存量库的改名与归属由
   `bootstrapStatements` 的 `UpdateAccountNamingMenus` / `ReparentMemberDirectory` 幂等完成，
-  新库由插件 `Menus` 声明 + 种子语句直接落地；`001_system_init.sql` 已盖章，不修改。
+  新库由插件 `Menus` 声明 + 种子语句直接落地；`001_init.sql` 已盖章，不修改。
   社交配置（系统设置 → 社交配置）的「适用账号」同口径：`user_type='admin'` 显示为「平台用户」
   （对应 `sys_user`），`user_type='member'` 显示为「平台会员」（对应 `member_user`）；存值不变。
 

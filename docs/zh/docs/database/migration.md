@@ -28,7 +28,7 @@
 
 - 必须匹配 **`NNN_snake_name.sql`**：三位数字前缀 + 下划线 + 仅含小写字母/数字/下划线的名称。
 - 三位数字前缀**全局唯一**，重复前缀（如两个 `002_...`）在 `migrations.List()` 直接报错。
-- `version` = 文件名去掉 `.sql`（如 `001_system_init`）。
+- `version` = 文件名去掉 `.sql`（如 `001_init`）。
 - `checksum` = 文件完整字节内容的 **SHA-256 十六进制字符串**（64 位）。
 - 文件按 `version` 字符串字典序排序执行。
 
@@ -49,18 +49,18 @@
 - 核心迁移文件**自带 `BEGIN/COMMIT`**，引擎通过 `conn.ExecContext` 原样执行文件，**执行完后再单独 INSERT 一行到 `schema_migration`**。如果进程在两步之间崩溃，重启会**重新执行这个文件**——所以每个核心迁移文件必须可重复执行（`IF NOT EXISTS`、`ON CONFLICT DO NOTHING`、幂等 UPDATE 等）。
 - 如果某个 `version` 已在 `schema_migration` 中，而当前二进制的文件 SHA-256 与台账里的 `checksum` 不一致，启动立即报错：
   ```text
-  schema migration 001_system_init was edited after it was applied (applied ..., current ...)
+  schema migration 001_init was edited after it was applied (applied ..., current ...)
   ```
   **绝不自动修复或强行覆盖**，因为改历史文件会造成不同环境数据漂移。
 
-### 2.4 基线合并的历史教训：为什么不能再改 `001_system_init.sql`
+### 2.4 基线合并的历史教训：为什么不能再改 `001_init.sql`
 
-历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 一个核心迁移文件。与具体插件相关的建表与数据认领迁移（例如 `notice` 的三张表及 `notice.publish_due` 任务的 `plugin_id` 归属）放在对应插件仓库的 `migrations/` 中；本次基线调整已将 `sys_notice` / `sys_notice_read` / `sys_notification` 迁出核心基线，此后 `001_system_init.sql` 不再改动。
+历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_init.sql`，对应文件也已删除；当前仓库只保留 `001_init.sql` 一个核心迁移文件。与具体插件相关的建表与数据认领迁移（例如 `notice` 的三张表及 `notice.publish_due` 任务的 `plugin_id` 归属）放在对应插件仓库的 `migrations/` 中；本次基线调整已将 `sys_notice` / `sys_notice_read` / `sys_notification` 迁出核心基线，此后 `001_init.sql` 不再改动。
 
 - 在**全新空数据卷**上：PostgreSQL initdb 或全新 `applyCoreMigrations` 只跑当前文件，一切正常。
-- 在**已经记录过旧版 `001_system_init` 校验和的老库**上：一旦再次修改 `001`，新版本二进制一启动就会因 SHA-256 变化而拒绝启动。
+- 在**已经记录过旧版 `001_init` 校验和的老库**上：一旦再次修改 `001`，新版本二进制一启动就会因 SHA-256 变化而拒绝启动。
 
-正确做法是把变更写进**新编号的增量文件**（例如 `003_social_provider_one_enabled.sql`），保持 `001_system_init.sql` 字节不变。若确实是在本地开发库上原地修改过 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
+正确做法是把变更写进**新编号的增量文件**（例如 `002_social_provider_one_enabled.sql`），保持 `001_init.sql` 字节不变。若确实是在本地开发库上原地修改过 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
 
 ```bash
 bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # 清空数据卷后重新初始化
@@ -70,7 +70,7 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 ## 3. 如何正确新增一个核心迁移
 
-假设仓库当前最大编号是 `001`（仅 `001_system_init.sql`）：
+假设仓库当前最大编号是 `001`（仅 `001_init.sql`）：
 
 1. 新建 `server/migrations/002_add_something.sql`（编号取当前最大前缀 + 1，不能复用已有前缀）。
 2. SQL 写成幂等形式，例如：
