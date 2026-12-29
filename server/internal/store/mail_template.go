@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
 // MailTemplate is one row of sys_mail_template: the database half of a
@@ -31,33 +33,41 @@ type MailTemplateContent struct {
 	UpdatedBy   uint64
 }
 
+// platformQueries binds sqlc queries to the cross-tenant platform handle.
+func (r *AuthRepository) platformQueries() *sqlcstore.Queries {
+	db := r.platformHandle()
+	if db == nil {
+		return nil
+	}
+	return sqlcstore.New(db.DB)
+}
+
+func mapMailTemplate(row sqlcstore.SysMailTemplate) MailTemplate {
+	return MailTemplate{
+		ID:        uint64(row.ID),
+		Code:      row.Code,
+		Category:  row.Category,
+		Enabled:   row.Enabled,
+		UpdatedAt: row.UpdatedAt,
+		UpdatedBy: row.UpdatedBy,
+	}
+}
+
 // ListMailTemplates returns every catalogue row ordered by id (registration
 // order). Callers merge it with mailtemplate.All so a missing seed row still
 // surfaces with code defaults.
 func (r *AuthRepository) ListMailTemplates(ctx context.Context) ([]MailTemplate, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("ListMailTemplatesSelectSysMailTemplate"))
+	rows, err := q.ListMailTemplates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make([]MailTemplate, 0, 5)
-	for rows.Next() {
-		var item MailTemplate
-		var createdAt time.Time
-		if err := rows.Scan(
-			&item.ID, &item.Code, &item.Category, &item.Enabled,
-			&createdAt, &item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	items := make([]MailTemplate, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mapMailTemplate(row))
 	}
 	return items, nil
 }
@@ -65,50 +75,41 @@ func (r *AuthRepository) ListMailTemplates(ctx context.Context) ([]MailTemplate,
 // MailTemplateByCode loads one catalogue row. A missing row reports
 // ErrNotFound.
 func (r *AuthRepository) MailTemplateByCode(ctx context.Context, code string) (MailTemplate, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return MailTemplate{}, ErrNotFound
 	}
-	var item MailTemplate
-	var createdAt time.Time
-	err := db.QueryRowContext(ctx, sqlQuery("MailTemplateByCodeSelectSysMailTemplate"), code).Scan(
-		&item.ID, &item.Code, &item.Category, &item.Enabled,
-		&createdAt, &item.UpdatedAt, &item.UpdatedBy,
-	)
+	row, err := q.GetMailTemplateByCode(ctx, code)
 	if errors.Is(err, sql.ErrNoRows) {
 		return MailTemplate{}, ErrNotFound
 	}
 	if err != nil {
 		return MailTemplate{}, err
 	}
-	return item, nil
+	return mapMailTemplate(row), nil
 }
 
 // MailTemplateContentsByCode returns every language override for one template
 // keyed by language.
 func (r *AuthRepository) MailTemplateContentsByCode(ctx context.Context, code string) (map[string]MailTemplateContent, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("MailTemplateContentsByCodeSelectSysMailTemplateContent"), code)
+	rows, err := q.ListMailTemplateContentsByCode(ctx, code)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make(map[string]MailTemplateContent)
-	for rows.Next() {
-		var item MailTemplateContent
-		if err := rows.Scan(
-			&item.Lang, &item.Subject, &item.Content, &item.TextContent,
-			&item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
+	items := make(map[string]MailTemplateContent, len(rows))
+	for _, row := range rows {
+		items[row.Lang] = MailTemplateContent{
+			Lang:        row.Lang,
+			Subject:     row.Subject,
+			Content:     row.Content,
+			TextContent: row.TextContent,
+			UpdatedAt:   row.UpdatedAt,
+			UpdatedBy:   row.UpdatedBy,
 		}
-		items[item.Lang] = item
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return items, nil
 }
@@ -129,28 +130,25 @@ type MailTemplateContentRow struct {
 // a single query, ordered by template registration order then language. List
 // callers group by Code instead of issuing one query per template.
 func (r *AuthRepository) MailTemplateContentRows(ctx context.Context) ([]MailTemplateContentRow, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("MailTemplateContentRowsSelectSysMailTemplateContent"))
+	rows, err := q.ListAllMailTemplateContents(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make([]MailTemplateContentRow, 0, 10)
-	for rows.Next() {
-		var item MailTemplateContentRow
-		if err := rows.Scan(
-			&item.Code, &item.Lang, &item.Subject, &item.Content, &item.TextContent,
-			&item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	items := make([]MailTemplateContentRow, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, MailTemplateContentRow{
+			Code:        row.Code,
+			Lang:        row.Lang,
+			Subject:     row.Subject,
+			Content:     row.Content,
+			TextContent: row.TextContent,
+			UpdatedAt:   row.UpdatedAt,
+			UpdatedBy:   row.UpdatedBy,
+		})
 	}
 	return items, nil
 }
@@ -167,21 +165,22 @@ func (r *AuthRepository) SaveMailTemplateContent(ctx context.Context, code, lang
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	res, err := tx.ExecContext(ctx,
-		sqlQuery("UpsertMailTemplateContentInsertSysMailTemplateContent"),
-		code, lang, subject, content, textContent, operatorID,
-	)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	qt := sqlcstore.New(tx.Tx)
+	affected, err := qt.UpsertMailTemplateContent(ctx, sqlcstore.UpsertMailTemplateContentParams{
+		Code:        code,
+		Lang:        lang,
+		Subject:     subject,
+		Content:     content,
+		TextContent: textContent,
+		UpdatedBy:   operatorID,
+	})
 	if err != nil {
 		return err
 	}
 	if affected == 0 {
 		return ErrNotFound
 	}
-	if _, err := tx.ExecContext(ctx, sqlQuery("TouchMailTemplateUpdateSysMailTemplate"), code, operatorID); err != nil {
+	if _, err := qt.TouchMailTemplate(ctx, sqlcstore.TouchMailTemplateParams{Code: code, UpdatedBy: operatorID}); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -190,18 +189,15 @@ func (r *AuthRepository) SaveMailTemplateContent(ctx context.Context, code, lang
 // SetMailTemplateEnabled toggles one template. The handler enforces the
 // DisableLocked guard; the store only persists.
 func (r *AuthRepository) SetMailTemplateEnabled(ctx context.Context, code string, enabled bool, operatorID uint64) error {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return ErrNotFound
 	}
-	res, err := db.ExecContext(ctx,
-		sqlQuery("SetMailTemplateEnabledUpdateSysMailTemplate"),
-		code, enabled, operatorID,
-	)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := q.SetMailTemplateEnabled(ctx, sqlcstore.SetMailTemplateEnabledParams{
+		Code:      code,
+		Enabled:   enabled,
+		UpdatedBy: operatorID,
+	})
 	if err != nil {
 		return err
 	}
@@ -224,16 +220,11 @@ func (r *AuthRepository) DeleteMailTemplateContent(ctx context.Context, code, la
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx,
-		sqlQuery("DeleteMailTemplateContentByLangDeleteSysMailTemplateContent"), code, lang,
-	); err != nil {
+	qt := sqlcstore.New(tx.Tx)
+	if _, err := qt.DeleteMailTemplateContentByLang(ctx, sqlcstore.DeleteMailTemplateContentByLangParams{Code: code, Lang: lang}); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, sqlQuery("TouchMailTemplateUpdateSysMailTemplate"), code, operatorID)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := qt.TouchMailTemplate(ctx, sqlcstore.TouchMailTemplateParams{Code: code, UpdatedBy: operatorID})
 	if err != nil {
 		return err
 	}
@@ -256,22 +247,17 @@ func (r *AuthRepository) ResetMailTemplate(ctx context.Context, code, lang strin
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	qt := sqlcstore.New(tx.Tx)
 	if lang == "" {
-		if _, err := tx.ExecContext(ctx, sqlQuery("ResetMailTemplateDeleteSysMailTemplateContent"), code); err != nil {
+		if _, err := qt.DeleteMailTemplateContents(ctx, code); err != nil {
 			return err
 		}
 	} else {
-		if _, err := tx.ExecContext(ctx,
-			sqlQuery("DeleteMailTemplateContentByLangDeleteSysMailTemplateContent"), code, lang,
-		); err != nil {
+		if _, err := qt.DeleteMailTemplateContentByLang(ctx, sqlcstore.DeleteMailTemplateContentByLangParams{Code: code, Lang: lang}); err != nil {
 			return err
 		}
 	}
-	res, err := tx.ExecContext(ctx, sqlQuery("TouchMailTemplateUpdateSysMailTemplate"), code, operatorID)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := qt.TouchMailTemplate(ctx, sqlcstore.TouchMailTemplateParams{Code: code, UpdatedBy: operatorID})
 	if err != nil {
 		return err
 	}

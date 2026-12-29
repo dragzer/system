@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
 // SmsTemplate is one row of sys_sms_template: the database half of a
@@ -30,82 +32,72 @@ type SmsTemplateContent struct {
 	UpdatedBy uint64
 }
 
+func mapSmsTemplate(row sqlcstore.SysSmsTemplate) SmsTemplate {
+	return SmsTemplate{
+		ID:                 uint64(row.ID),
+		Code:               row.Code,
+		Category:           row.Category,
+		ProviderTemplateID: row.ProviderTemplateID,
+		Enabled:            row.Enabled,
+		UpdatedAt:          row.UpdatedAt,
+		UpdatedBy:          row.UpdatedBy,
+	}
+}
+
 // ListSmsTemplates returns every catalogue row ordered by id (registration
 // order). Callers merge it with smstemplate.All so a missing seed row still
 // surfaces with code defaults.
 func (r *AuthRepository) ListSmsTemplates(ctx context.Context) ([]SmsTemplate, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("ListSmsTemplatesSelectSysSmsTemplate"))
+	rows, err := q.ListSmsTemplates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make([]SmsTemplate, 0, 5)
-	for rows.Next() {
-		var item SmsTemplate
-		var createdAt time.Time
-		if err := rows.Scan(
-			&item.ID, &item.Code, &item.Category, &item.ProviderTemplateID, &item.Enabled,
-			&createdAt, &item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	items := make([]SmsTemplate, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, mapSmsTemplate(row))
 	}
 	return items, nil
 }
 
 // SmsTemplateByCode loads one catalogue row. A missing row reports ErrNotFound.
 func (r *AuthRepository) SmsTemplateByCode(ctx context.Context, code string) (SmsTemplate, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return SmsTemplate{}, ErrNotFound
 	}
-	var item SmsTemplate
-	var createdAt time.Time
-	err := db.QueryRowContext(ctx, sqlQuery("SmsTemplateByCodeSelectSysSmsTemplate"), code).Scan(
-		&item.ID, &item.Code, &item.Category, &item.ProviderTemplateID, &item.Enabled,
-		&createdAt, &item.UpdatedAt, &item.UpdatedBy,
-	)
+	row, err := q.GetSmsTemplateByCode(ctx, code)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SmsTemplate{}, ErrNotFound
 	}
 	if err != nil {
 		return SmsTemplate{}, err
 	}
-	return item, nil
+	return mapSmsTemplate(row), nil
 }
 
 // SmsTemplateContentsByCode returns every language override for one template
 // keyed by language.
 func (r *AuthRepository) SmsTemplateContentsByCode(ctx context.Context, code string) (map[string]SmsTemplateContent, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("SmsTemplateContentsByCodeSelectSysSmsTemplateContent"), code)
+	rows, err := q.ListSmsTemplateContentsByCode(ctx, code)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make(map[string]SmsTemplateContent)
-	for rows.Next() {
-		var item SmsTemplateContent
-		if err := rows.Scan(
-			&item.Lang, &item.Content, &item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
+	items := make(map[string]SmsTemplateContent, len(rows))
+	for _, row := range rows {
+		items[row.Lang] = SmsTemplateContent{
+			Lang:      row.Lang,
+			Content:   row.Content,
+			UpdatedAt: row.UpdatedAt,
+			UpdatedBy: row.UpdatedBy,
 		}
-		items[item.Lang] = item
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return items, nil
 }
@@ -122,27 +114,23 @@ type SmsTemplateContentRow struct {
 }
 
 func (r *AuthRepository) SmsTemplateContentRows(ctx context.Context) ([]SmsTemplateContentRow, error) {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return nil, ErrNotFound
 	}
-	rows, err := db.QueryContext(ctx, sqlQuery("SmsTemplateContentRowsSelectSysSmsTemplateContent"))
+	rows, err := q.ListAllSmsTemplateContents(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	items := make([]SmsTemplateContentRow, 0, 10)
-	for rows.Next() {
-		var item SmsTemplateContentRow
-		if err := rows.Scan(
-			&item.Code, &item.Lang, &item.Content, &item.UpdatedAt, &item.UpdatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	items := make([]SmsTemplateContentRow, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, SmsTemplateContentRow{
+			Code:      row.Code,
+			Lang:      row.Lang,
+			Content:   row.Content,
+			UpdatedAt: row.UpdatedAt,
+			UpdatedBy: row.UpdatedBy,
+		})
 	}
 	return items, nil
 }
@@ -160,14 +148,13 @@ func (r *AuthRepository) SaveSmsTemplateContent(ctx context.Context, code, lang,
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	res, err := tx.ExecContext(ctx,
-		sqlQuery("UpsertSmsTemplateContentInsertSysSmsTemplateContent"),
-		code, lang, content, operatorID,
-	)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	qt := sqlcstore.New(tx.Tx)
+	affected, err := qt.UpsertSmsTemplateContent(ctx, sqlcstore.UpsertSmsTemplateContentParams{
+		Code:      code,
+		Lang:      lang,
+		Content:   content,
+		UpdatedBy: operatorID,
+	})
 	if err != nil {
 		return err
 	}
@@ -175,11 +162,15 @@ func (r *AuthRepository) SaveSmsTemplateContent(ctx context.Context, code, lang,
 		return ErrNotFound
 	}
 	if providerTemplateID != nil {
-		if _, err := tx.ExecContext(ctx, sqlQuery("SetSmsTemplateProviderIDUpdateSysSmsTemplate"), code, *providerTemplateID, operatorID); err != nil {
+		if _, err := qt.SetSmsTemplateProviderID(ctx, sqlcstore.SetSmsTemplateProviderIDParams{
+			Code:               code,
+			ProviderTemplateID: *providerTemplateID,
+			UpdatedBy:          operatorID,
+		}); err != nil {
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, sqlQuery("TouchSmsTemplateUpdateSysSmsTemplate"), code, operatorID); err != nil {
+	if _, err := qt.TouchSmsTemplate(ctx, sqlcstore.TouchSmsTemplateParams{Code: code, UpdatedBy: operatorID}); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -188,18 +179,15 @@ func (r *AuthRepository) SaveSmsTemplateContent(ctx context.Context, code, lang,
 // SetSmsTemplateEnabled toggles one template. The handler enforces the
 // DisableLocked guard; the store only persists.
 func (r *AuthRepository) SetSmsTemplateEnabled(ctx context.Context, code string, enabled bool, operatorID uint64) error {
-	db := r.platformHandle()
-	if db == nil {
+	q := r.platformQueries()
+	if q == nil {
 		return ErrNotFound
 	}
-	res, err := db.ExecContext(ctx,
-		sqlQuery("SetSmsTemplateEnabledUpdateSysSmsTemplate"),
-		code, enabled, operatorID,
-	)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := q.SetSmsTemplateEnabled(ctx, sqlcstore.SetSmsTemplateEnabledParams{
+		Code:      code,
+		Enabled:   enabled,
+		UpdatedBy: operatorID,
+	})
 	if err != nil {
 		return err
 	}
@@ -222,16 +210,11 @@ func (r *AuthRepository) DeleteSmsTemplateContent(ctx context.Context, code, lan
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx,
-		sqlQuery("DeleteSmsTemplateContentByLangDeleteSysSmsTemplateContent"), code, lang,
-	); err != nil {
+	qt := sqlcstore.New(tx.Tx)
+	if _, err := qt.DeleteSmsTemplateContentByLang(ctx, sqlcstore.DeleteSmsTemplateContentByLangParams{Code: code, Lang: lang}); err != nil {
 		return err
 	}
-	res, err := tx.ExecContext(ctx, sqlQuery("TouchSmsTemplateUpdateSysSmsTemplate"), code, operatorID)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := qt.TouchSmsTemplate(ctx, sqlcstore.TouchSmsTemplateParams{Code: code, UpdatedBy: operatorID})
 	if err != nil {
 		return err
 	}
@@ -254,22 +237,17 @@ func (r *AuthRepository) ResetSmsTemplate(ctx context.Context, code, lang string
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	qt := sqlcstore.New(tx.Tx)
 	if lang == "" {
-		if _, err := tx.ExecContext(ctx, sqlQuery("ResetSmsTemplateDeleteSysSmsTemplateContent"), code); err != nil {
+		if _, err := qt.DeleteSmsTemplateContents(ctx, code); err != nil {
 			return err
 		}
 	} else {
-		if _, err := tx.ExecContext(ctx,
-			sqlQuery("DeleteSmsTemplateContentByLangDeleteSysSmsTemplateContent"), code, lang,
-		); err != nil {
+		if _, err := qt.DeleteSmsTemplateContentByLang(ctx, sqlcstore.DeleteSmsTemplateContentByLangParams{Code: code, Lang: lang}); err != nil {
 			return err
 		}
 	}
-	res, err := tx.ExecContext(ctx, sqlQuery("TouchSmsTemplateUpdateSysSmsTemplate"), code, operatorID)
-	if err != nil {
-		return err
-	}
-	affected, err := res.RowsAffected()
+	affected, err := qt.TouchSmsTemplate(ctx, sqlcstore.TouchSmsTemplateParams{Code: code, UpdatedBy: operatorID})
 	if err != nil {
 		return err
 	}

@@ -31,9 +31,10 @@ func TestLogMailSnapshotsConfigName(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`set_config\('app\.rls_bypass'`).WithArgs("true").
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	// sqlc.narg('sent_at') is passed last by the generated InsertMailLog.
 	mock.ExpectExec(`INSERT INTO sys_mail_log`).
 		WithArgs(uint64(9), uint64(7), "主 SMTP", "", "user@example.com",
-			"subject", "body", "sent", "", sqlmock.AnyArg(), "code", "zh").
+			"subject", "body", "sent", "", "code", "zh", sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectCommit()
 

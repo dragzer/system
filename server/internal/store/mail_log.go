@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
 // Mail delivery outcomes. Kept in sync with sys_mail_log.status and the
@@ -80,6 +82,25 @@ type MailLogFilter struct {
 	AllTenants bool
 }
 
+func mapMailLog(row sqlcstore.ListMailLogsRow) MailLog {
+	return MailLog{
+		ID:             uint64(row.ID),
+		TenantID:       row.TenantID,
+		MailConfigID:   row.MailConfigID,
+		MailConfigName: row.MailConfigName,
+		Source:         row.Source,
+		Recipient:      row.Recipient,
+		Subject:        row.Subject,
+		Content:        row.Content,
+		Status:         row.Status,
+		Error:          row.Error,
+		CreatedAt:      row.CreatedAt,
+		SentAt:         nullTimePtr(row.SentAt),
+		TemplateCode:   row.TemplateCode,
+		TemplateLang:   row.TemplateLang,
+	}
+}
+
 // LogMail appends one delivery attempt. It uses the platform identity so a
 // background invite send can write the row after its tenant transaction has
 // already ended; the explicit tenant_id still records the owner.
@@ -98,11 +119,21 @@ func (r *TenantRepository) LogMail(ctx context.Context, in MailLogInput) error {
 	templateLang := truncate(strings.TrimSpace(in.TemplateLang), 16)
 
 	return r.platformTx(ctx, func(ctx context.Context, tx *Tx) error {
-		_, err := tx.ExecContext(ctx, sqlQuery("LogMailInsertSysMailLog"),
-			in.TenantID, in.MailConfigID, configName, source, recipient, subject, content, status, message, in.SentAt,
-			templateCode, templateLang,
-		)
-		return err
+		qt := sqlcstore.New(tx.Tx)
+		return qt.InsertMailLog(ctx, sqlcstore.InsertMailLogParams{
+			TenantID:       in.TenantID,
+			MailConfigID:   in.MailConfigID,
+			MailConfigName: configName,
+			Source:         source,
+			Recipient:      recipient,
+			Subject:        subject,
+			Content:        content,
+			Status:         status,
+			Error:          message,
+			SentAt:         nullTimeFromPtr(in.SentAt),
+			TemplateCode:   templateCode,
+			TemplateLang:   templateLang,
+		})
 	})
 }
 
@@ -130,32 +161,25 @@ func (r *TenantRepository) ListMailLogs(ctx context.Context, filter MailLogFilte
 		run = r.platformTx
 	}
 	err := run(ctx, func(ctx context.Context, tx *Tx) error {
-		if err := tx.QueryRowContext(ctx, sqlQuery("ListMailLogsSelectSysMailLog"), pattern, status).Scan(&total); err != nil {
+		qt := sqlcstore.New(tx.Tx)
+		count, err := qt.CountMailLogs(ctx, sqlcstore.CountMailLogsParams{Pattern: pattern, Status: status})
+		if err != nil {
 			return fmt.Errorf("count mail logs: %w", err)
 		}
+		total = count
 
-		rows, err := tx.QueryContext(ctx, sqlQuery("ListMailLogsSelectSysMailLog2"),
-			pattern, status, pageSize, (page-1)*pageSize)
+		rows, err := qt.ListMailLogs(ctx, sqlcstore.ListMailLogsParams{
+			Pattern:   pattern,
+			Status:    status,
+			RowLimit:  int32(pageSize),
+			RowOffset: int32((page - 1) * pageSize),
+		})
 		if err != nil {
 			return fmt.Errorf("list mail logs: %w", err)
 		}
-		defer rows.Close()
-
-		items = make([]MailLog, 0, pageSize)
-		for rows.Next() {
-			var item MailLog
-			if err := rows.Scan(
-				&item.ID, &item.TenantID, &item.Source, &item.Recipient,
-				&item.Subject, &item.Content, &item.Status, &item.Error, &item.CreatedAt,
-				&item.MailConfigID, &item.MailConfigName, &item.SentAt,
-				&item.TemplateCode, &item.TemplateLang,
-			); err != nil {
-				return fmt.Errorf("scan mail log: %w", err)
-			}
-			items = append(items, item)
-		}
-		if err := rows.Err(); err != nil {
-			return fmt.Errorf("iterate mail logs: %w", err)
+		items = make([]MailLog, 0, len(rows))
+		for _, row := range rows {
+			items = append(items, mapMailLog(row))
 		}
 		return nil
 	})

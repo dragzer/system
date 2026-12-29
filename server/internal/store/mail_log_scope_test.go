@@ -29,7 +29,8 @@ func TestListMailLogsTenantViewUsesTenantSession(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM sys_mail_log`).WithArgs("", "").
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
-	mock.ExpectQuery(`SELECT l\.id, l\.tenant_id, l\.source, l\.recipient`).WithArgs("", "", 20, 0).
+	// sqlc named args order: pattern, status, row_offset, row_limit (SQL: LIMIT $4 OFFSET $3).
+	mock.ExpectQuery(`SELECT l\.id, l\.tenant_id, l\.source, l\.recipient`).WithArgs("", "", 0, 20).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "tenant_id", "source", "recipient", "subject",
 			"content", "status", "error", "created_at",
