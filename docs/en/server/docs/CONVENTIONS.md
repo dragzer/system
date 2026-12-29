@@ -64,8 +64,13 @@ belongs to before changing it:
    `menu.<code>`, `perm.<code>`, `dict.<code>`, `dict.<type>.<value>` and
    `operation.*`. The UI renders `t(key)` and falls back to the stored
    Chinese column when the key is absent, so a freshly seeded row stays
-   readable before its locale entry lands. Renaming a code moves the locale
-   key in the same change.
+   readable before its locale entry lands. That fallback is a safety net, not
+   an exemption: `TestLocaleCoverage`
+   (`internal/menuperm/locale_test.go`) requires `menu.<code>` /
+   `perm.<code>` for every seeded menu and route-declared permission button,
+   and `pnpm run check:i18n` rejects empty or Chinese preset labels. Add the
+   English label in the same change as a new menu or permission code, and move
+   the locale key when renaming a code.
    Operation-log module/action labels come from `internal/auditlog`'s built-in
    catalogue (`ModuleLabel` / `ActionLabel`) — no database rows involved.
    Everything else (roles, departments, positions, jobs, storage configs,

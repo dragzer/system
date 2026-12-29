@@ -112,6 +112,11 @@ bash scripts/check-imports.sh
 bash scripts/check-migrations.sh
 bash scripts/check_fail_i18n.sh
 go run ./cmd/gen-api && git diff --exit-code -- api/openapi/openapi.json
+cd ../admin && pnpm run check:i18n
 ```
+
+`go test ./...` 中的 `TestLocaleCoverage`（`internal/menuperm/locale_test.go`）要求种子菜单和
+路由声明的每个权限按钮都有 `menu.<code>` / `perm.<code>` 英文文案；`pnpm run check:i18n`
+还校验预设英文文案非空且不含中文。新增菜单或权限码时请与英文文案同批提交。
 
 完整本地提交前检查与 CI 矩阵说明见 [测试与质量门禁](/server/quality)。

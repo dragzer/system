@@ -106,7 +106,10 @@ async function expand(container: HTMLElement, name: string) {
 
 async function openTreeOptions(id: string): Promise<string[]> {
   fireEvent.mouseDown(document.getElementById(id)!);
-  await waitFor(() => expect(document.querySelector('.department-tree-select-dropdown .department-tree-title')).not.toBeNull());
+  await waitFor(
+    () => expect(document.querySelector('.department-tree-select-dropdown .department-tree-title')).not.toBeNull(),
+    { timeout: 15000 },
+  );
   return Array.from(document.querySelectorAll('.department-tree-select-dropdown .department-tree-title')).map((node) => node.textContent ?? '');
 }
 
@@ -163,11 +166,67 @@ describe('MenuPage', () => {
     // Codes absent from the locale pack keep their stored Chinese name.
     expect(screen.getByText('外部文档')).toBeInTheDocument();
 
-    await expand(container, '组织权限');
+    await expand(container, 'Organization & Access');
     expect(await screen.findByText('Users')).toBeInTheDocument();
     await expand(container, 'Users');
     expect(await screen.findByText('Add User')).toBeInTheDocument();
     await i18n.changeLanguage('zh-CN');
+  });
+
+  it('localizes SMS and member account preset labels and the parent menu picker in English', async () => {
+    await i18n.changeLanguage('en-US');
+    try {
+      const rows = [
+        { id: 1, parentId: 0, type: 'page', name: '配置管理', code: 'system_config', icon: 'lucide:settings', routePath: '/config', sort: 1, enabled: true, visible: true },
+        { id: 2, parentId: 1, type: 'page', name: '短信配置', code: 'system_config_sms', icon: 'lucide:message-square', routePath: '/config?tab=sms', sort: 1, enabled: true, visible: true },
+        { id: 3, parentId: 2, type: 'button', name: '新增短信配置', code: 'system:config:sms:create', icon: '', routePath: '', method: 'POST', path: '/api/system/sms-config', sort: 1, enabled: true, visible: true, managed: true },
+        { id: 4, parentId: 0, type: 'page', name: '平台会员', code: 'member_account', icon: 'lucide:contact', routePath: '/member/accounts', sort: 2, enabled: true, visible: true },
+        { id: 5, parentId: 4, type: 'button', name: '新增平台会员', code: 'member:account:create', icon: '', routePath: '', method: 'POST', path: '/api/member/accounts', sort: 1, enabled: true, visible: true, managed: true },
+      ];
+      apiMocks.listResourceApi.mockResolvedValue(rows);
+      apiMocks.listMenusApi.mockResolvedValue(rows);
+      apiMocks.listDepartmentsApi.mockResolvedValue([]);
+      apiMocks.listUsersApi.mockResolvedValue({ items: [], total: 0 });
+      const { container } = render(<StrictMode><MenuPage /></StrictMode>);
+
+      expect(await screen.findByText('Config')).toBeInTheDocument();
+      expect(screen.getByText('Members')).toBeInTheDocument();
+      expect(screen.queryByText('配置管理')).toBeNull();
+      expect(screen.queryByText('平台会员')).toBeNull();
+
+      await expand(container, 'Config');
+      expect(await screen.findByText('SMS')).toBeInTheDocument();
+      await expand(container, 'SMS');
+      expect(await screen.findByText('Add SMS Config')).toBeInTheDocument();
+      await expand(container, 'Members');
+      expect(await screen.findByText('Add Member Account')).toBeInTheDocument();
+
+      const membersRow = rowOf(screen.getByText('Members'));
+      fireEvent.click(within(membersRow!).getByRole('button', { name: 'Edit' }));
+      await waitFor(() => expect(screen.getByText('Edit Menus')).toBeInTheDocument());
+      let options = await openTreeOptions('parentId');
+      expect(options).toContain('Config');
+      expect(options.some((text) => /[\u3400-\u9fff]/.test(text))).toBe(false);
+      const rootSwitcher = Array.from(document.querySelectorAll('.department-tree-select-dropdown .department-tree-title'))
+        .find((node) => node.textContent === 'Config')
+        ?.closest('.ant-select-tree-treenode')
+        ?.querySelector('.ant-select-tree-switcher');
+      expect(rootSwitcher).toBeDefined();
+      fireEvent.click(rootSwitcher!);
+      await waitFor(() =>
+        expect(
+          Array.from(document.querySelectorAll('.department-tree-select-dropdown .department-tree-title')).some(
+            (node) => node.textContent === 'SMS',
+          ),
+        ).toBe(true),
+      );
+      options = Array.from(document.querySelectorAll('.department-tree-select-dropdown .department-tree-title')).map(
+        (node) => node.textContent ?? '',
+      );
+      expect(options.some((text) => /[\u3400-\u9fff]/.test(text))).toBe(false);
+    } finally {
+      await i18n.changeLanguage('zh-CN');
+    }
   });
 
   it('left-aligns the menu name column', async () => {

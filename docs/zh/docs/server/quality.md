@@ -32,7 +32,7 @@ go test ./internal/httpapi/... -v   # 插件自身的测试在其独立仓库执
 DRAGZ_VERIFY_DSN="postgres://dragz:dragz@127.0.0.1:5432/dragz_verify?sslmode=disable" go test ./internal/store/... ./internal/httpapi/...
 ```
 
-### 1.3 三种「golden 测试」改路由时最容易遇到
+### 1.3 改路由时最容易遇到的 golden 测试与契约断言
 
 golden 文件把期望的输出冻结在 `testdata/*.golden` 文本里，测试把当前实际生成结果与文件比对，不一致即失败。修改时明确知道自己在改契约：
 
@@ -41,6 +41,7 @@ golden 文件把期望的输出冻结在 `testdata/*.golden` 文本里，测试�
 | 路由基线 `routes.golden` | `server/internal/kernel/testdata/routes.golden`（225 条 = 21 公开 + 204 受保护，以当前代码为准） | 每条路由的 `METHOD`、`PATH`、权限码、`AnyOf`、公开/受保护分类。文件头部用中文注释记录历次路由增删原因，约定**追加式（append-only）演进**，防止顺手挪动共享路由改变按钮 `method/path` |
 | 权限按钮归属 `buttons.golden` | `server/internal/menuperm/testdata/buttons.golden`（`TestGoldenButtons`） | 每个权限码生成的按钮 `code\|name\|parent`（归属页面菜单 code）。防止权限按钮因为推导规则或 `MenuCode` 写错而挂到错误的菜单下 |
 | 菜单组件映射测试 `TestPluginMenuComponentsMapped` | `server/plugins/all/pages_test.go` | 校验所有插件在 `Meta.Menus` 中声明的前端 `Component` 路径，在测试收集到的页面映射表中都能找到（防止插件声明了菜单却忘了写前端组件映射导致用户点开白屏/UnknownComponent） |
+| 菜单与按钮英文文案覆盖 `TestLocaleCoverage` | `server/internal/menuperm/locale_test.go` | 校验种子菜单、插件 `Meta.Menus` 和路由声明的每个权限按钮在 `admin/src/locales/en.json` 都有 `menu.<code>` / `perm.<code>` 英文文案；因为前端在缺 key 时会回退库内中文名，没有这条断言漏译在中文界面下完全不可见 |
 
 golden 不匹配时，先判断是不是**你预期的改动**：如果是预期的（例如新增了路由或把按钮挪到正确页面），用对应测试包的 `-update` flag 重新生成 golden 文件（例如 `go test ./internal/menuperm -run TestGoldenButtons -update`），并**人工 review diff** 确认变化合理后再提交。不要因为测试红了就盲目 `-update`。
 
@@ -81,7 +82,7 @@ golden 不匹配时，先判断是不是**你预期的改动**：如果是预期
 | --- | --- | --- |
 | `pnpm run typecheck` | `tsc -b --pretty false` | TypeScript 全项目类型检查（项目未用 ESLint） |
 | `pnpm run lint` | `oxlint src` | 使用高性能 Rust linter **oxlint** 静态检查 |
-| `pnpm run check:i18n` | `node scripts/check-i18n.mjs` | 校验前端中英文 locale 文件 key 对齐，防止漏译 |
+| `pnpm run check:i18n` | `node scripts/check-i18n.mjs` | 校验前端中英文 locale 文件 key 对齐，且预设命名空间（`menu`/`perm`/`dict`/`operation`/`job`）在 `en.json` 中都是非空英文字符串，防止漏译或残留中文 |
 | `pnpm run test` | `vitest run` | 运行 Vitest 单元/组件测试（jsdom 环境 + Testing Library） |
 | `pnpm run build` | `tsc -b && vite build` | 先过类型检查再构建生产包 |
 

@@ -10,6 +10,11 @@
  * 2. zh.json and en.json expose exactly the same key set.
  * 3. Every key referenced through t('...'), i18n.t('...') or
  *    <Trans i18nKey="..."> exists in both locale files.
+ * 4. Preset labels (menu/perm/dict/operation/job) in en.json are non-empty
+ *    English strings — they have no zh.json counterpart, so key parity alone
+ *    cannot catch a Chinese fallback left behind by a new menu or button.
+ *    Backend coverage of every menu/permission code is pinned by
+ *    server/internal/menuperm/locale_test.go.
  *
  * Run: pnpm check:i18n  (part of the quality gate)
  */
@@ -116,6 +121,12 @@ for (const key of en.keys()) {
 for (const key of usedKeys) {
   if (!zh.has(key) && !isPresetKey(key)) problems.push(`t('${key}') is not defined in zh.json`);
   if (!en.has(key)) problems.push(`t('${key}') is not defined in en.json`);
+}
+for (const [key, value] of en) {
+  if (!isPresetKey(key)) continue;
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) problems.push(`en.json: "${key}" must be a non-empty English label`);
+  else if (CJK.test(text)) problems.push(`en.json: "${key}" still contains Chinese: ${text}`);
 }
 
 if (problems.length > 0) {

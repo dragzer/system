@@ -87,7 +87,7 @@ function menuAllowedTypes(
 function menuTreeOption(menu: ResourceRecord): SelectOption {
   return {
     icon: String(menu.icon || ""),
-    label: String(menu.name || ""),
+    label: menuLabel(String(menu.code ?? ""), String(menu.name ?? "")),
     parentId: Number(menu.parentId || 0),
     value: menu.id,
   };
@@ -123,11 +123,14 @@ const menuParentField = (): FieldConfig => ({
           ({ row: menu }) =>
             menu.type !== "button" && !excluded.has(Number(menu.id)),
         )
-        .map(({ row: menu, disabled }) => ({
-          ...menuTreeOption(menu),
-          label: `${String(menu.name || "")}${disabled ? ` · ${i18n.t("common.disabledOption")}` : ""}`,
-          disabled: disabled || !assignableIds.has(Number(menu.id)),
-        })),
+        .map(({ row: menu, disabled }) => {
+          const option = menuTreeOption(menu);
+          return {
+            ...option,
+            label: `${option.label}${disabled ? ` · ${i18n.t("common.disabledOption")}` : ""}`,
+            disabled: disabled || !assignableIds.has(Number(menu.id)),
+          };
+        }),
     );
   },
   treeTitleRender: (node: SelectTreeNode) => (

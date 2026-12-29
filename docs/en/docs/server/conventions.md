@@ -112,6 +112,13 @@ bash scripts/check-imports.sh
 bash scripts/check-migrations.sh
 bash scripts/check_fail_i18n.sh
 go run ./cmd/gen-api && git diff --exit-code -- api/openapi/openapi.json
+cd ../admin && pnpm run check:i18n
 ```
+
+`TestLocaleCoverage` in `go test ./...` (`internal/menuperm/locale_test.go`) requires
+`menu.<code>` / `perm.<code>` English labels for every seeded menu and
+route-declared permission button, and `pnpm run check:i18n` rejects empty or
+Chinese preset labels. Ship new menus or permission codes together with their
+English labels.
 
 A complete description of the local pre-commit checks and CI matrix can be found at [Testing and Quality Access Control](/server/quality).

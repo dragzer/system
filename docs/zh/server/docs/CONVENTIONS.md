@@ -55,7 +55,10 @@
    （`admin/src/locales/{zh,en}.json`）里，key 固定为 `menu.<code>` /
    `perm.<code>` / `dict.<code>` / `dict.<type>.<value>` / `operation.*`。
    前端按 `t(key)` 读取，key 缺失时回退数据库里的中文名，所以新种子的行在语言包
-   补上 key 之前也能正常显示。改 code 时同一次改动里同步挪 key。
+   补上 key 之前也能正常显示；但这只是兜底，不是免检：`TestLocaleCoverage`
+   （`internal/menuperm/locale_test.go`）校验种子菜单与路由声明的每个权限按钮都有
+   `menu.<code>` / `perm.<code>` 英文文案，`pnpm run check:i18n` 也不接受预设 key
+   留空或残留中文。新增菜单/权限码必须与英文文案在同一次改动里落地，改 code 时同步挪 key。
    操作日志的 module/action 文案由 `internal/auditlog` 的内置目录
    （`ModuleLabel` / `ActionLabel`）提供，不查数据库。
    其余（角色、部门、职位、定时任务、存储配置、管理员输入的文本）只存中文原文，

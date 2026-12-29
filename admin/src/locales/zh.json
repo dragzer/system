@@ -216,6 +216,12 @@
       "createTenant": "当前平台尚未配置可用的默认邮件账号，暂时无法发送租户开通邮件。请联系平台管理员配置并启用默认邮件账号。",
       "sendTest": "发送测试邮件需要一个默认邮件账号，请先添加后再试。",
       "editEmail": "修改绑定邮箱需要邮件验证码，请先添加一个默认邮件账号。"
+    },
+    "smsGuardTitle": "短信服务暂不可用",
+    "smsGuardGoConfigure": "去配置短信",
+    "smsGuardHint": "配置完成后将自动继续当前操作。",
+    "smsGuardReason": {
+      "sendTest": "发送测试短信需要一个默认短信网关，请先添加后再试。"
     }
   },
   "validation": {
@@ -775,7 +781,7 @@
           "storage": "存储配置",
           "sms": "短信配置",
           "smsTemplate": "短信模板",
-          "oauth": "社交配置"
+          "social": "社交配置"
         },
         "groups": {
           "basic": "其他设置",
