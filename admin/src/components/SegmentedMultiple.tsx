@@ -1,3 +1,4 @@
+import useSegmentedStyle from 'antd/es/segmented/style';
 import './segmented-multiple.css';
 
 export interface SegmentedMultipleOption {
@@ -25,6 +26,10 @@ export function SegmentedMultiple({
   value,
   onChange,
 }: Props) {
+  // antd v6 injects Segmented styles under a generated hash class; applying
+  // the same hook gives this multi-select variant the exact theme tokens
+  // (track background, selected thumb, radius, dark mode) as `<Segmented>`.
+  const [hashId, cssVarCls] = useSegmentedStyle('ant-segmented');
   const selected = Array.isArray(value) ? value : [];
   const toggle = (optionValue: boolean | number | string) => {
     if (disabled) return;
@@ -41,7 +46,10 @@ export function SegmentedMultiple({
   };
 
   return (
-    <div className="ant-segmented segmented-multiple">
+    <div
+      className={`ant-segmented segmented-multiple ${hashId} ${cssVarCls}`}
+      role="group"
+    >
       <div className="ant-segmented-group">
         {options.map((option) => {
           const checked = selected.includes(option.value);

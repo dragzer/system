@@ -752,7 +752,12 @@ describe('ResourceCrudPage segmented multiple', () => {
     const member = screen.getByRole('checkbox', { name: '平台会员' });
     expect(admin).toBeChecked();
     expect(member).toBeChecked();
-    expect(admin.closest('.ant-segmented-multiple, .segmented-multiple')).not.toBeNull();
+    // Antd v6 scopes component styles through a generated hash class; without
+    // it the control degrades to bare checkboxes with no segmented track.
+    const segmentRoot = admin.closest('.ant-segmented') as HTMLElement;
+    expect(segmentRoot).toHaveClass('segmented-multiple');
+    expect(segmentRoot.className).toMatch(/\bcss-/);
+    expect(admin.closest('.ant-segmented-item')).toHaveClass('ant-segmented-item-selected');
 
     fireEvent.click(member);
     expect(member).not.toBeChecked();
