@@ -89,7 +89,7 @@ Plugin standards can rely on packages (`allowedImportPrefixes` of the core wareh
 - `dragz-admin/server/internal/plugin` (contract structure and interface)
 - `dragz-admin/server/internal/app` (`app.Context` shared context)
 - `dragz-admin/server/platform/eventbus` (cross-plugin event bus)
-- `dragz-admin/server/platform/httpx`, `internal/store`, `internal/jobs`, `internal/pluginstate`, `internal/auditlog`, `internal/pkg/{ctxkey,errors}`, `server/migrations` and other host public packages
+- `dragz-admin/server/platform/httpx`, `dragz-admin/server/platform/oauth` (third-party login provider contract and security primitives), `internal/store`, `internal/jobs`, `internal/pluginstate`, `internal/auditlog`, `internal/pkg/{ctxkey,errors}`, `server/migrations` and other host public packages
 
 In addition, the actual development of plugins also **commonly uses** the platform's public capabilities and internal base packages (because they do not belong to `plugins/*` and refer to each other):
 

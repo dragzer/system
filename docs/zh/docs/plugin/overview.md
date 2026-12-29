@@ -89,7 +89,7 @@ type Runner interface {
 - `dragz-admin/server/internal/plugin`（契约结构体与接口）
 - `dragz-admin/server/internal/app`（`app.Context` 共享上下文）
 - `dragz-admin/server/platform/eventbus`（跨插件事件总线）
-- `dragz-admin/server/platform/httpx`、`internal/store`、`internal/jobs`、`internal/pluginstate`、`internal/auditlog`、`internal/pkg/{ctxkey,errors}`、`server/migrations` 等宿主公开包
+- `dragz-admin/server/platform/httpx`、`dragz-admin/server/platform/oauth`（第三方登录 provider 契约与安全原语）、`internal/store`、`internal/jobs`、`internal/pluginstate`、`internal/auditlog`、`internal/pkg/{ctxkey,errors}`、`server/migrations` 等宿主公开包
 
 此外，插件实际开发还**普遍使用**平台公开能力与内部基础包（因为它们不属于 `plugins/*` 互相引用）：
 
