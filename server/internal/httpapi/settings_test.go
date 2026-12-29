@@ -1,8 +1,11 @@
 package httpapi
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/store"
 	"dragz-admin/server/platform/oauth"
 )
@@ -112,15 +115,86 @@ func TestPickBilingual(t *testing.T) {
 	}
 }
 
-func TestAuthProviderInputStampsSpec(t *testing.T) {
+func TestAuthProviderInputUsesRequestedUserType(t *testing.T) {
 	spec := oauth.AuthProviderSpec{Type: "github", UserType: oauth.UserTypeBoth, OwnerPlugin: "social"}
 	input := authProviderInput(saveAuthProviderRequest{
-		ProviderType: "github", ClientID: "cid",
+		ProviderType: "github", ClientID: "cid", UserType: oauth.UserTypeMember,
 	}, "cipher", spec)
 	if input.ProviderType != "github" || input.ClientID != "cid" {
 		t.Fatalf("expected trimmed provider/client, got %q/%q", input.ProviderType, input.ClientID)
 	}
-	if input.UserType != oauth.UserTypeBoth || input.PluginID != "social" {
-		t.Fatalf("expected spec-stamped userType/pluginID, got %q/%q", input.UserType, input.PluginID)
+	if input.UserType != oauth.UserTypeMember || input.PluginID != "social" {
+		t.Fatalf("expected requested userType + spec pluginID, got %q/%q", input.UserType, input.PluginID)
+	}
+}
+
+func TestAllowedConfiguredUserType(t *testing.T) {
+	tests := []struct {
+		specUserType string
+		requested    string
+		want         bool
+	}{
+		{oauth.UserTypeBoth, oauth.UserTypeAdmin, true},
+		{oauth.UserTypeBoth, oauth.UserTypeMember, true},
+		{oauth.UserTypeBoth, oauth.UserTypeBoth, true},
+		{oauth.UserTypeAdmin, oauth.UserTypeAdmin, true},
+		{oauth.UserTypeAdmin, oauth.UserTypeMember, false},
+		{oauth.UserTypeAdmin, oauth.UserTypeBoth, false},
+		{oauth.UserTypeMember, oauth.UserTypeMember, true},
+		{oauth.UserTypeMember, oauth.UserTypeAdmin, false},
+		{oauth.UserTypeMember, oauth.UserTypeBoth, false},
+		{oauth.UserTypeBoth, "user", false},
+		{oauth.UserTypeBoth, "", false},
+	}
+	for _, test := range tests {
+		spec := oauth.AuthProviderSpec{Type: "github", UserType: test.specUserType}
+		if got := allowedConfiguredUserType(spec, test.requested); got != test.want {
+			t.Errorf("allowedConfiguredUserType(%q, %q) = %v, want %v",
+				test.specUserType, test.requested, got, test.want)
+		}
+	}
+}
+
+func TestValidateAuthProviderHonoursRequestedUserType(t *testing.T) {
+	ctx := &app.Context{AuthProviders: oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", UserType: oauth.UserTypeBoth, OwnerPlugin: "social"},
+		{Type: "wecom", UserType: oauth.UserTypeAdmin, OwnerPlugin: "social"},
+		{Type: "wechat_mini", UserType: oauth.UserTypeMember, OwnerPlugin: "social"},
+	})}
+	tests := []struct {
+		name         string
+		providerType string
+		requested    string
+		wantOK       bool
+		wantUserType string
+	}{
+		{"dual narrowed to admin", "github", oauth.UserTypeAdmin, true, oauth.UserTypeAdmin},
+		{"dual narrowed to member", "github", oauth.UserTypeMember, true, oauth.UserTypeMember},
+		{"dual both", "github", oauth.UserTypeBoth, true, oauth.UserTypeBoth},
+		{"dual omitted falls back to spec", "github", "", true, oauth.UserTypeBoth},
+		{"admin only", "wecom", oauth.UserTypeAdmin, true, oauth.UserTypeAdmin},
+		{"admin cannot serve member", "wecom", oauth.UserTypeMember, false, ""},
+		{"member only", "wechat_mini", oauth.UserTypeMember, true, oauth.UserTypeMember},
+		{"member cannot serve admin", "wechat_mini", oauth.UserTypeAdmin, false, ""},
+		{"invalid value", "github", "user", false, ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodPost, "/api/system/auth-providers", nil)
+			req := saveAuthProviderRequest{
+				ProviderType: test.providerType,
+				ClientID:     "cid",
+				ClientSecret: "secret",
+				UserType:     test.requested,
+			}
+			_, ok := validateAuthProvider(w, r, ctx, &req)
+			if ok != test.wantOK {
+				t.Fatalf("validateAuthProvider ok = %v, want %v (body %s)", ok, test.wantOK, w.Body.String())
+			}
+			if ok && req.UserType != test.wantUserType {
+				t.Fatalf("normalized userType = %q, want %q", req.UserType, test.wantUserType)
+			}
+		})
 	}
 }

@@ -456,11 +456,10 @@ func createAuthProviderHandler(ctx *app.Context) http.HandlerFunc {
 		if !decode(w, r, &req) {
 			return
 		}
-		spec, valid := validateAuthProvider(w, r, ctx, req)
+		spec, valid := validateAuthProvider(w, r, ctx, &req)
 		if !valid {
 			return
 		}
-		req.UserType = spec.UserType
 		secret, err := ctx.Secrets.Encrypt(req.ClientSecret)
 		if err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.oauth_provider_encrypt_failed")
@@ -507,11 +506,10 @@ func updateAuthProviderHandler(ctx *app.Context) http.HandlerFunc {
 		if !decode(w, r, &req) {
 			return
 		}
-		spec, valid := validateAuthProvider(w, r, ctx, req)
+		spec, valid := validateAuthProvider(w, r, ctx, &req)
 		if !valid {
 			return
 		}
-		req.UserType = spec.UserType
 		encrypted, err := ctx.Secrets.Encrypt(req.ClientSecret)
 		if err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.oauth_provider_encrypt_failed")
@@ -530,7 +528,7 @@ func updateAuthProviderHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.oauth_provider_list_failed")
 			return
 		}
-		if spec.UserType != storedUserType {
+		if req.UserType != storedUserType {
 			fail(w, r, http.StatusBadRequest, 40001, "errors.oauth_provider_user_type_immutable")
 			return
 		}
@@ -1044,13 +1042,34 @@ var memberProviderTypes = map[string]bool{
 	"wechat_mini": true, "wechat_mp": true, "douyin": true,
 }
 
+// allowedConfiguredUserType reports whether a saved user_type is within the
+// surfaces the vendor spec can serve. A dual-surface spec permits admin,
+// member or both; a single-surface spec permits only its own value.
+func allowedConfiguredUserType(spec oauth.AuthProviderSpec, userType string) bool {
+	switch userType {
+	case oauth.UserTypeAdmin, oauth.UserTypeMember, oauth.UserTypeBoth:
+		return spec.UserType == oauth.UserTypeBoth || spec.UserType == userType
+	default:
+		return false
+	}
+}
+
 // validateAuthProvider resolves the provider spec from the enabled plugin
-// registry and returns it so the caller can stamp UserType and PluginID from
-// the spec instead of trusting the request body.
-func validateAuthProvider(w http.ResponseWriter, r *http.Request, ctx *app.Context, req saveAuthProviderRequest) (oauth.AuthProviderSpec, bool) {
+// registry and normalizes the requested account surfaces. PluginID always
+// comes from the spec; UserType is honoured as long as every selected surface
+// is supported by the vendor (an omitted value falls back to the spec).
+func validateAuthProvider(w http.ResponseWriter, r *http.Request, ctx *app.Context, req *saveAuthProviderRequest) (oauth.AuthProviderSpec, bool) {
 	spec, ok := authProviderSpec(ctx, r.Context(), strings.TrimSpace(req.ProviderType))
 	if !ok || strings.TrimSpace(req.ClientID) == "" {
 		fail(w, r, http.StatusBadRequest, 40001, "errors.oauth_provider_fields_invalid")
+		return oauth.AuthProviderSpec{}, false
+	}
+	req.UserType = strings.TrimSpace(req.UserType)
+	if req.UserType == "" {
+		req.UserType = spec.UserType
+	}
+	if !allowedConfiguredUserType(spec, req.UserType) {
+		fail(w, r, http.StatusBadRequest, 40001, "errors.oauth_provider_user_type_invalid")
 		return oauth.AuthProviderSpec{}, false
 	}
 	if strings.TrimSpace(req.ClientSecret) == "" {
@@ -1140,7 +1159,7 @@ func derivedCallbackURL(r *http.Request, providerID uint64, userType string) str
 
 func authProviderInput(req saveAuthProviderRequest, encryptedSecret string, spec oauth.AuthProviderSpec) store.SaveAuthProviderInput {
 	return store.SaveAuthProviderInput{
-		UserType:              spec.UserType,
+		UserType:              strings.TrimSpace(req.UserType),
 		PluginID:              spec.OwnerPlugin,
 		ProviderType:          strings.TrimSpace(req.ProviderType),
 		Remark:                strings.TrimSpace(req.Remark),

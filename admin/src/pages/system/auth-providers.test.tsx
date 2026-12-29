@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Contact, Users } from 'lucide-react';
 import { AuthProviderPage } from './auth-providers';
 import {
   authProviderCatalogApi,
@@ -216,7 +217,7 @@ describe('AuthProviderPage 提供商与适用账号', () => {
 
   afterEach(() => cleanup());
 
-  it('提供商排在第一位并改名为提供商，适用账号为多选 segment', async () => {
+  it('提供商排在第一位并改名为提供商，适用账号为多选卡片', async () => {
     render(<AuthProviderPage />);
     await waitFor(() => expect(captureCrud).toHaveBeenCalled());
     const { fields, columns } = lastCrudFields();
@@ -228,7 +229,7 @@ describe('AuthProviderPage 提供商与适用账号', () => {
     const userType = fields.find((field) => field.key === 'userType');
     expect(userType).toBeDefined();
     expect(userType?.label).toBe('适用账号');
-    expect(userType?.type).toBe('segmented');
+    expect(userType?.type).toBe('cards');
     expect(userType?.mode).toBe('multiple');
     expect(userType?.disabledOnEdit).toBe(true);
     expect(userType?.optionDependencies).toEqual(['providerType']);
@@ -245,22 +246,29 @@ describe('AuthProviderPage 提供商与适用账号', () => {
     const userType = fields.find((field) => field.key === 'userType')!;
     const load = userType.optionLoader!;
 
-    // First vendor (github, both) is preselected, with both segments checked.
+    // First vendor (github, both) is preselected, with both cards checked.
     expect(defaultValues.providerType).toBe('github');
     expect(defaultValues.userType).toEqual(['admin', 'member']);
-    expect(await load({ values: { providerType: 'github' } })).toEqual([
-      { label: '平台用户', value: 'admin' },
-      { label: '平台会员', value: 'member' },
+    const cards = (options: Array<{ label: string; value: string; iconNode?: unknown }>) =>
+      options.map(({ label, value, iconNode }) => ({
+        label,
+        value,
+        icon: (iconNode as { type?: unknown } | undefined)?.type,
+      }));
+    // Icons match the menu entries: 平台用户 -> lucide:users, 平台会员 -> lucide:contact.
+    expect(cards(await load({ values: { providerType: 'github' } }))).toEqual([
+      { label: '平台用户', value: 'admin', icon: Users },
+      { label: '平台会员', value: 'member', icon: Contact },
     ]);
-    expect(await load({ values: { providerType: 'wecom' } })).toEqual([
-      { label: '平台用户', value: 'admin' },
+    expect(cards(await load({ values: { providerType: 'wecom' } }))).toEqual([
+      { label: '平台用户', value: 'admin', icon: Users },
     ]);
-    expect(await load({ values: { providerType: 'wechat_mini' } })).toEqual([
-      { label: '平台会员', value: 'member' },
+    expect(cards(await load({ values: { providerType: 'wechat_mini' } }))).toEqual([
+      { label: '平台会员', value: 'member', icon: Contact },
     ]);
-    expect(await load({ values: { providerType: undefined } })).toEqual([
-      { label: '平台用户', value: 'admin' },
-      { label: '平台会员', value: 'member' },
+    expect(cards(await load({ values: { providerType: undefined } }))).toEqual([
+      { label: '平台用户', value: 'admin', icon: Users },
+      { label: '平台会员', value: 'member', icon: Contact },
     ]);
 
     // Picking a vendor default-checks every surface that vendor supports.

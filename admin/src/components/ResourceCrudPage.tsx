@@ -83,6 +83,7 @@ import { NumberStepper } from "./NumberStepper";
 import { Page } from "./Page";
 import { RichTextEditor } from "./RichTextEditor";
 import { SegmentedMultiple } from "./SegmentedMultiple";
+import { SelectableCards } from "./SelectableCards";
 import { StorageImageUpload } from "./StorageImageUpload";
 import { TablePanel } from "./TablePanel";
 import {
@@ -107,6 +108,7 @@ export interface SelectOption {
   className?: string;
   disabled?: boolean;
   icon?: string;
+  iconNode?: ReactNode;
   label: string;
   parentId?: number;
   value: boolean | number | string;
@@ -290,7 +292,8 @@ type FieldType =
   | "switch"
   | "textarea"
   | "tree-select"
-  | "segmented";
+  | "segmented"
+  | "cards";
 
 function asDayjs(value: unknown): Dayjs | undefined {
   if (value == null || value === "") return undefined;
@@ -313,6 +316,7 @@ function emptyValueForField(field: FieldConfig): unknown {
     case "tree-select":
       return field.mode === "multiple" ? [] : undefined;
     case "segmented":
+    case "cards":
       return field.mode === "multiple" ? [] : undefined;
     default:
       return undefined;
@@ -2355,6 +2359,19 @@ export function ResourceCrudPage({
                       unCheckedChildren={t("common.disabled")}
                     />
                   )
+                ) : type === "cards" ? (
+                  <SelectableCards
+                    disabled={isFieldLocked(field)}
+                    options={(options[field.key]?.length
+                      ? options[field.key]
+                      : (field.options || [])
+                    ).map((item) => ({
+                      disabled: item.disabled,
+                      icon: item.iconNode,
+                      label: item.label,
+                      value: item.value,
+                    }))}
+                  />
                 ) : type == "segmented" ? (
                   field.mode === "multiple" ? (
                     <SegmentedMultiple

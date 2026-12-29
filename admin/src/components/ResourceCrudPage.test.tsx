@@ -770,3 +770,62 @@ describe('ResourceCrudPage segmented multiple', () => {
     );
   });
 });
+
+describe('ResourceCrudPage selectable cards', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('shows icon, label and checked mark for each card, and toggles selection', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([]);
+    apiMocks.createResourceApi.mockResolvedValue({});
+
+    render(
+      <ResourceCrudPage
+        columns={[{ dataIndex: 'userType', title: '适用账号' }]}
+        createCode="create"
+        defaultValues={{ userType: ['admin', 'member'] }}
+        deleteCode="delete"
+        endpoint="/system/auth-providers"
+        fields={[
+          {
+            key: 'userType',
+            label: '适用账号',
+            mode: 'multiple',
+            options: [
+              { iconNode: <span>icon-admin</span>, label: '平台用户', value: 'admin' },
+              { iconNode: <span>icon-member</span>, label: '平台会员', value: 'member' },
+            ],
+            required: true,
+            type: 'cards',
+          },
+        ]}
+        title="社交配置"
+        updateCode="update"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
+    const admin = await screen.findByRole('checkbox', { name: /平台用户/ });
+    const member = screen.getByRole('checkbox', { name: /平台会员/ });
+    expect(admin).toBeChecked();
+    expect(member).toBeChecked();
+    expect(screen.getByText('icon-admin')).toBeInTheDocument();
+    expect(screen.getByText('icon-member')).toBeInTheDocument();
+    expect(document.querySelectorAll('.selectable-card.is-selected')).toHaveLength(2);
+    expect(document.querySelectorAll('.selectable-card-check svg')).toHaveLength(2);
+
+    fireEvent.click(member);
+    expect(member).not.toBeChecked();
+    expect(document.querySelectorAll('.selectable-card.is-selected')).toHaveLength(1);
+    expect(document.querySelectorAll('.selectable-card-check svg')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(apiMocks.createResourceApi).toHaveBeenCalledWith(
+        '/system/auth-providers',
+        expect.objectContaining({ userType: ['admin'] }),
+      ),
+    );
+  });
+});

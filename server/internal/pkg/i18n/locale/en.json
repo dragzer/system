@@ -325,6 +325,7 @@
   "errors.storage_config_save_failed": "Failed to save storage config",
   "errors.oauth_provider_fields_invalid": "Provider type, name, and client id are required",
   "errors.oauth_provider_user_type_immutable": "The account type cannot be changed after creation",
+  "errors.oauth_provider_user_type_invalid": "The selected account type is not supported by this provider",
   "errors.oauth_provider_duplicate_enabled": "An enabled social config for this provider type and account type already exists; disable it first",
   "errors.oauth_provider_member_test": "This provider belongs to the member plugin; run its connectivity test there",
   "errors.oauth_client_secret_required": "Client secret is required",

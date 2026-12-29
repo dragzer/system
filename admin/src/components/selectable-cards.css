@@ -1,0 +1,73 @@
+.selectable-cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  width: 100%;
+}
+
+.selectable-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.selectable-card:hover:not(.is-disabled) {
+  border-color: var(--primary);
+}
+
+.selectable-card.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+
+.selectable-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.selectable-card-input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  cursor: inherit;
+}
+
+.selectable-card-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+
+.selectable-card.is-selected .selectable-card-icon {
+  color: var(--primary);
+}
+
+.selectable-card-label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.selectable-card-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  color: transparent;
+}
+
+.selectable-card.is-selected .selectable-card-check {
+  color: var(--primary);
+}

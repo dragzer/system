@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Modal, Typography } from "antd";
 import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
 import { PlugZap } from "lucide-react";
+import { iconNode } from "@/router/menu-utils";
 import {
   type AuthProviderCatalogItem,
   type AuthProviderTestCheck,
@@ -20,11 +21,12 @@ import type { PagedResult } from "@/types";
  *
  * Available vendors, their account surfaces, endpoint defaults and extra
  * fields come from the backend catalog, which is filtered by the enabled login
- * plugins. The provider picker comes first; the account-surface segmented
- * control then derives its 平台用户 / 平台会员 options from the chosen vendor
+ * plugins. The provider picker comes first; the account-surface option cards
+ * then derive their 平台用户 / 平台会员 choices from the chosen vendor
  * and checks every surface that vendor supports. On submit the checked
  * surfaces collapse back into the stored `userType` (admin / member / both),
- * which the backend also stamps from the catalog spec.
+ * which the backend persists after validating it against the vendor's catalog
+ * capabilities.
  * There is no custom name field: labels always resolve from the catalog/i18n.
  * client_secret is stored encrypted and echoed back on edit.
  */
@@ -41,14 +43,20 @@ const SURFACE_LABEL_KEYS: Record<Surface, string> = {
   member: "system.settings.authProvider.userTypeMember",
 };
 
-/** Expand the stored surface (admin / member / both) into selectable segments. */
+/** Same menu icon names as 平台用户 (`system_user`) and 平台会员 (`member_account`). */
+const SURFACE_MENU_ICONS: Record<Surface, string> = {
+  admin: "lucide:users",
+  member: "lucide:contact",
+};
+
+/** Expand the stored surface (admin / member / both) into selectable cards. */
 function surfacesFor(userType: unknown): Surface[] {
   if (userType === "both") return ["admin", "member"];
   if (userType === "admin" || userType === "member") return [userType];
   return [];
 }
 
-/** Collapse the checked segments back into the stored surface value. */
+/** Collapse the checked cards back into the stored surface value. */
 function storedUserTypeFor(surfaces: unknown): UserType | undefined {
   const selected = Array.isArray(surfaces) ? surfaces : [];
   const admin = selected.includes("admin");
@@ -247,6 +255,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       const resolved = typeof type === "string" ? type : defaultProvider?.providerType;
       const spec = resolved ? catalogByType.get(resolved) : undefined;
       return surfacesFor(spec?.userType).map((surface) => ({
+        iconNode: iconNode(SURFACE_MENU_ICONS[surface]),
         label: t(SURFACE_LABEL_KEYS[surface]),
         value: surface,
       }));
@@ -287,7 +296,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       result.push({
         key: "userType",
         label: t("system.settings.authProvider.userType"),
-        type: "segmented",
+        type: "cards",
         mode: "multiple",
         required: true,
         disabledOnEdit: true,
