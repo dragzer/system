@@ -123,7 +123,9 @@ export function PluginPage() {
       void runInstall(row);
       return;
     }
-    setSelectedProviders(row.providerTypes ?? []);
+    // Providers start unchecked: the administrator opts in explicitly instead
+    // of opening every login provider by default.
+    setSelectedProviders([]);
     setInstallTarget(row);
   };
 
@@ -195,9 +197,9 @@ export function PluginPage() {
             }}
             columns={normalizeListColumns<PluginRecord>([
               { title: t("system.plugins.id"), dataIndex: "id", width: 120 },
-              { title: t("common.name"), dataIndex: "name", width: 160 },
+              { title: t("common.name"), dataIndex: "name", width: 180 },
               { title: t("system.plugins.version"), dataIndex: "version", width: 100 },
-              { title: t("system.plugins.description"), dataIndex: "description" },
+              { title: t("system.plugins.description"), dataIndex: "description", width: 240 },
               {
                 title: t("system.plugins.dependencies"),
                 dataIndex: "dependsOn",
@@ -355,7 +357,7 @@ export function PluginPage() {
       <Modal
         title={t("system.plugins.selectProvidersTitle", { name: installTarget?.name ?? "" })}
         open={!!installTarget}
-        width={560}
+        width={620}
         className="plugin-install-modal"
         onCancel={() => setInstallTarget(undefined)}
         okText={t("system.plugins.confirmInstall")}
@@ -379,7 +381,7 @@ export function PluginPage() {
               <Checkbox key={type} value={type} className="plugin-provider-option">
                 <span className="plugin-provider-option-body">
                   <SocialProviderIcon providerType={type} className="plugin-provider-icon" />
-                  <span className="plugin-provider-label">{label}</span>
+                  <span className="plugin-provider-label" title={label}>{label}</span>
                 </span>
               </Checkbox>
             );

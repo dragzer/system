@@ -183,10 +183,13 @@ describe('PluginPage', () => {
     const options = document.querySelectorAll('.plugin-provider-option');
     expect(options).toHaveLength(2);
     expect(options[0].querySelector('.plugin-provider-icon svg')).toBeTruthy();
+    // Nothing is selected by default; the administrator opts in explicitly.
+    expect(screen.getByLabelText('GitHub')).not.toBeChecked();
+    expect(screen.getByLabelText('企业微信')).not.toBeChecked();
     fireEvent.click(screen.getByLabelText('GitHub'));
     fireEvent.click(screen.getByRole('button', { name: '确认安装' }));
     await waitFor(() => {
-      expect(apiMocks.installPluginApi).toHaveBeenCalledWith('social', ['wecom']);
+      expect(apiMocks.installPluginApi).toHaveBeenCalledWith('social', ['github']);
     });
   });
 
