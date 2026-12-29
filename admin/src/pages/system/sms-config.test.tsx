@@ -309,10 +309,11 @@ describe('SmsConfigPage', () => {
       },
     ]);
     apiMocks.setDefaultSmsConfigApi.mockResolvedValue(undefined);
+    const onChanged = vi.fn();
 
     render(
       <StrictMode>
-        <SmsConfigPage />
+        <SmsConfigPage onChanged={onChanged} />
       </StrictMode>,
     );
 
@@ -321,6 +322,7 @@ describe('SmsConfigPage', () => {
     await waitFor(() =>
       expect(apiMocks.setDefaultSmsConfigApi).toHaveBeenCalledWith(2),
     );
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
   it('deletes a non-default gateway after confirmation', async () => {

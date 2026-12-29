@@ -5,7 +5,7 @@ import type { SmsTemplate, SmsTemplateContent } from '@/api/system';
 import i18n from '@/i18n';
 
 const apiMocks = vi.hoisted(() => ({
-  getMailStatusApi: vi.fn(),
+  getSmsStatusApi: vi.fn(),
   getSmsTemplateContentApi: vi.fn(),
   listSmsTemplatesApi: vi.fn(),
   previewSmsTemplateApi: vi.fn(),
@@ -15,11 +15,21 @@ const apiMocks = vi.hoisted(() => ({
   testSmsTemplateApi: vi.fn(),
 }));
 
+const routerMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  location: {
+    pathname: '/platform/config',
+    search: '?tab=sms-template',
+    state: null as unknown,
+    key: 'default',
+  },
+}));
+
 vi.mock('@/api/system', () => apiMocks);
 vi.mock('@/stores/access', () => ({ hasAccessByCodes: () => true }));
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
-  useLocation: () => ({ pathname: '/platform/config', search: '', state: null, key: 'default' }),
+  useNavigate: () => routerMocks.navigate,
+  useLocation: () => routerMocks.location,
 }));
 vi.mock('@/components/Page', () => ({
   Page: ({ children }: { children: ReactNode }) => <main>{children}</main>,
@@ -87,6 +97,7 @@ vi.mock('@/components/TablePanel', () => ({
   ),
 }));
 
+import { SMS_CONFIG_URL, SMS_GUARD_RESUME_KEY } from '@/hooks/useSmsGuard';
 import { SmsTemplatePage } from './sms-template';
 
 const templates: SmsTemplate[] = [
@@ -142,6 +153,11 @@ function contentFor(code: string, lang: string, overrides: Partial<SmsTemplateCo
 describe('SmsTemplatePage', () => {
   beforeEach(() => {
     void i18n.changeLanguage('zh-CN');
+    sessionStorage.clear();
+    routerMocks.navigate.mockReset();
+    routerMocks.location.state = null;
+    routerMocks.location.key = 'default';
+    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: true });
     apiMocks.listSmsTemplatesApi.mockResolvedValue(templates);
     apiMocks.getSmsTemplateContentApi.mockImplementation((code: string, lang: string) =>
       Promise.resolve(
@@ -293,6 +309,40 @@ describe('SmsTemplatePage', () => {
         'zh',
       ),
     );
+  });
+
+  it('guides to sms config when sending a test without a gateway', async () => {
+    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: false });
+    render(<SmsTemplatePage />);
+    const row = await screen.findByTestId('row-user_register_code');
+    fireEvent.click(within(row).getByRole('button', { name: '预览' }));
+    await waitFor(() =>
+      expect(apiMocks.previewSmsTemplateApi).toHaveBeenCalledWith('user_register_code', 'zh'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '发送测试' }));
+    expect(await screen.findByText('短信服务暂不可用')).toBeInTheDocument();
+    expect(screen.queryByLabelText('测试手机号')).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem(SMS_GUARD_RESUME_KEY)!)).toEqual({
+      from: '/platform/config?tab=sms-template',
+      action: 'sendTest',
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '去配置短信' }));
+    expect(routerMocks.navigate).toHaveBeenCalledWith(SMS_CONFIG_URL);
+    expect(apiMocks.testSmsTemplateApi).not.toHaveBeenCalled();
+  });
+
+  it('reopens the send-test dialog after returning from sms config', async () => {
+    routerMocks.location.state = { smsGuardResume: 'sendTest' };
+    routerMocks.location.key = 'return-key';
+    render(<SmsTemplatePage />);
+
+    expect(await screen.findByLabelText('测试手机号')).toBeInTheDocument();
+    expect(routerMocks.navigate).toHaveBeenCalledWith('/platform/config?tab=sms-template', {
+      replace: true,
+      state: null,
+    });
   });
 
   it('resets language overrides only after confirmation', async () => {

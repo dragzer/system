@@ -15,8 +15,10 @@ import { ResourceCrudPage, isEnabled } from "@/components/ResourceCrudPage";
  * templateId still stored in sys_sms_config. */
 export function SmsConfigPage({
   headerTabs,
+  onChanged,
 }: {
   headerTabs?: ReactNode;
+  onChanged?: () => void;
 } = {}) {
   const { t } = useTranslation();
   const providerLabels: Record<string, string> = {
@@ -33,6 +35,7 @@ export function SmsConfigPage({
       updateCode="system:config:sms:update"
       deleteCode="system:config:sms:delete"
       headerTabs={headerTabs}
+      onChanged={onChanged}
       paged={false}
       searchMode="none"
       // The default gateway must stay enabled and cannot be deleted.

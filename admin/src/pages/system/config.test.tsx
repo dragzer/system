@@ -1,11 +1,14 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMocks = vi.hoisted(() => ({
+  authProviderCatalogApi: vi.fn(),
+  createResourceApi: vi.fn(),
   deleteDictionaryItemApi: vi.fn(),
   deleteDictionaryTypeApi: vi.fn(),
   getMailTemplateContentApi: vi.fn(),
+  getSmsStatusApi: vi.fn(),
   listConfigsApi: vi.fn(),
   listDictionaryTypesApi: vi.fn(),
   listDictionaryItemsApi: vi.fn(),
@@ -27,22 +30,25 @@ const apiMocks = vi.hoisted(() => ({
 const routerMocks = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   setSearchParams: vi.fn(),
+  navigate: vi.fn(),
 }));
 vi.mock('react-router-dom', () => ({
   useSearchParams: () => [routerMocks.searchParams, routerMocks.setSearchParams],
-  useNavigate: () => vi.fn(),
+  useNavigate: () => routerMocks.navigate,
   useLocation: () => ({ pathname: '/system/config/index', search: '', state: null, key: 'default' }),
 }));
 
 vi.mock('@/api/system', () => ({
+  authProviderCatalogApi: apiMocks.authProviderCatalogApi,
   createDictionaryItemApi: vi.fn(),
   createDictionaryTypeApi: vi.fn(),
-  createResourceApi: vi.fn(),
+  createResourceApi: apiMocks.createResourceApi,
   deleteDictionaryItemApi: apiMocks.deleteDictionaryItemApi,
   deleteDictionaryTypeApi: apiMocks.deleteDictionaryTypeApi,
   deleteResourceApi: vi.fn(),
   getMailTemplateContentApi: apiMocks.getMailTemplateContentApi,
   getMailStatusApi: vi.fn().mockResolvedValue({ configured: true }),
+  getSmsStatusApi: apiMocks.getSmsStatusApi,
   getResourceApi: vi.fn(),
   listConfigsApi: apiMocks.listConfigsApi,
   listDictionaryItemsApi: apiMocks.listDictionaryItemsApi,
@@ -92,11 +98,13 @@ vi.mock('@/components/TablePanel', () => ({
 }));
 vi.mock('@/components/Page', () => ({ Page: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
+import { SMS_GUARD_RESUME_KEY, SMS_GUARD_STATE_KEY } from '@/hooks/useSmsGuard';
 import { ConfigPage } from './config';
 
 describe('ConfigPage form layout', () => {
   afterEach(() => {
     cleanup();
+    routerMocks.searchParams = new URLSearchParams();
     vi.clearAllMocks();
   });
 
@@ -106,7 +114,10 @@ describe('ConfigPage form layout', () => {
   ];
 
   beforeEach(() => {
+    sessionStorage.clear();
+    routerMocks.navigate.mockReset();
     routerMocks.searchParams = new URLSearchParams();
+    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: true });
     apiMocks.listConfigsApi.mockImplementation(async (group?: string) =>
       group === 'security' ? configRows : [],
     );
@@ -273,12 +284,89 @@ describe('ConfigPage form layout', () => {
     expect(screen.queryByText('安全策略')).not.toBeInTheDocument();
   });
 
+  it('resumes the guarded SMS template test after a gateway is configured', async () => {
+    routerMocks.searchParams = new URLSearchParams('tab=sms');
+    sessionStorage.setItem(
+      SMS_GUARD_RESUME_KEY,
+      JSON.stringify({ from: '/platform/config?tab=sms-template', action: 'sendTest' }),
+    );
+    apiMocks.listResourceApi.mockResolvedValue([]);
+    apiMocks.createResourceApi.mockResolvedValue({ id: 3 });
+
+    render(<StrictMode><ConfigPage /></StrictMode>);
+    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(document.getElementById('name') as HTMLInputElement, {
+      target: { value: '主短信' },
+    });
+    fireEvent.change(document.getElementById('accessKey') as HTMLInputElement, {
+      target: { value: 'secret-id' },
+    });
+    fireEvent.change(document.getElementById('secretKey') as HTMLInputElement, {
+      target: { value: 'secret-key' },
+    });
+    fireEvent.change(document.getElementById('signName') as HTMLInputElement, {
+      target: { value: '平台签名' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
+
+    await waitFor(() =>
+      expect(routerMocks.navigate).toHaveBeenCalledWith(
+        '/platform/config?tab=sms-template',
+        { state: { [SMS_GUARD_STATE_KEY]: 'sendTest' } },
+      ),
+    );
+  });
+
+  it('does not resume when the SMS gateway is still unusable', async () => {
+    routerMocks.searchParams = new URLSearchParams('tab=sms');
+    sessionStorage.setItem(
+      SMS_GUARD_RESUME_KEY,
+      JSON.stringify({ from: '/platform/config?tab=sms-template', action: 'sendTest' }),
+    );
+    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: false });
+    apiMocks.listResourceApi.mockResolvedValue([]);
+    apiMocks.createResourceApi.mockResolvedValue({ id: 3 });
+
+    render(<StrictMode><ConfigPage /></StrictMode>);
+    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(document.getElementById('name') as HTMLInputElement, {
+      target: { value: '主短信' },
+    });
+    fireEvent.change(document.getElementById('accessKey') as HTMLInputElement, {
+      target: { value: 'secret-id' },
+    });
+    fireEvent.change(document.getElementById('secretKey') as HTMLInputElement, {
+      target: { value: 'secret-key' },
+    });
+    fireEvent.change(document.getElementById('signName') as HTMLInputElement, {
+      target: { value: '平台签名' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(apiMocks.createResourceApi).toHaveBeenCalled());
+    expect(routerMocks.navigate).not.toHaveBeenCalled();
+  });
+
   it('places 存储配置 and 社交配置 right after 网站配置', async () => {
     render(<StrictMode><ConfigPage /></StrictMode>);
 
     await screen.findByText('网站配置');
     const labels = screen.getAllByRole('tab').map((tab) => tab.textContent);
     expect(labels.slice(0, 3)).toEqual(['网站配置', '存储配置', '社交配置']);
+  });
+
+  it('opens the social tab from ?tab=social', async () => {
+    routerMocks.searchParams = new URLSearchParams('tab=social');
+    apiMocks.authProviderCatalogApi.mockResolvedValue([]);
+    apiMocks.listResourceApi.mockResolvedValue([]);
+
+    render(<StrictMode><ConfigPage /></StrictMode>);
+
+    expect(await screen.findByText('社交配置列表')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '社交配置' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText('安全策略')).not.toBeInTheDocument();
   });
 
 });

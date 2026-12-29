@@ -11,7 +11,7 @@ function MailExclamationIcon() {
   return (
     <svg
       aria-hidden
-      className="mail-guard-title-icon"
+      className="config-guard-title-icon"
       fill="none"
       viewBox="0 0 24 24"
       xmlns="http://www.w3.org/2000/svg"
@@ -170,14 +170,14 @@ export function useMailGuard({ action, onResume }: UseMailGuardOptions) {
       onOk={canConfigure ? goConfigure : closeGuide}
       open={guideOpen}
       title={
-        <span className="mail-guard-title">
+        <span className="config-guard-title">
           <MailExclamationIcon />
           <span>{t('common.mailGuardTitle')}</span>
         </span>
       }
     >
       <p>{t(REASON_KEYS[action])}</p>
-      <p className="mail-guard-hint">{t('common.mailGuardHint')}</p>
+      <p className="config-guard-hint">{t('common.mailGuardHint')}</p>
     </Modal>
   );
 

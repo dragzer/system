@@ -16,6 +16,7 @@ import { Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   getMailStatusApi,
+  getSmsStatusApi,
   listConfigsApi,
   updateConfigApi,
   type ResourceRecord,
@@ -34,6 +35,7 @@ import { SmsConfigPage } from "./sms-config";
 import { SmsTemplatePage } from "./sms-template";
 import { AuthProviderPage } from "./auth-providers";
 import { MAIL_GUARD_STATE_KEY, takeMailGuardResume } from "@/hooks/useMailGuard";
+import { SMS_GUARD_STATE_KEY, takeSmsGuardResume } from "@/hooks/useSmsGuard";
 
 /** Config groups shown under each 配置管理 tab.
  * Basic site identity lives on 租户设置; security policy stays platform-only. */
@@ -485,7 +487,7 @@ type ConfigTab =
   | "storage"
   | "sms"
   | "sms-template"
-  | "oauth";
+  | "social";
 
 function parseConfigTab(value: string | null): ConfigTab {
   return value === "mail" ||
@@ -493,7 +495,7 @@ function parseConfigTab(value: string | null): ConfigTab {
     value === "storage" ||
     value === "sms" ||
     value === "sms-template" ||
-    value === "oauth"
+    value === "social"
     ? value
     : "website";
 }
@@ -524,6 +526,18 @@ export function ConfigPage() {
       })
       .catch(() => undefined);
   }, [navigate]);
+  // Same handshake for SMS: after any gateway write, resume the guarded
+  // operation only once a usable default gateway actually exists.
+  const handleSmsChanged = useCallback(() => {
+    const resume = takeSmsGuardResume();
+    if (!resume) return;
+    void Promise.resolve(getSmsStatusApi())
+      .then((status) => {
+        if (status?.configured !== true) return;
+        navigate(resume.from, { state: { [SMS_GUARD_STATE_KEY]: resume.action } });
+      })
+      .catch(() => undefined);
+  }, [navigate]);
   const setActiveTab = useCallback(
     (key: ConfigTab) => {
       setActiveTabState(key);
@@ -541,7 +555,7 @@ export function ConfigPage() {
       items={[
         { key: "website", label: t("system.settings.config.tabs.website") },
         { key: "storage", label: t("system.settings.config.tabs.storage") },
-        { key: "oauth", label: t("system.settings.config.tabs.oauth") },
+        { key: "social", label: t("system.settings.config.tabs.social") },
         { key: "mail", label: t("system.settings.config.tabs.mail") },
         {
           key: "mail-template",
@@ -564,14 +578,16 @@ export function ConfigPage() {
         <ConfigFormPanel groups={CONFIG_TAB_GROUPS.website} headerTabs={groupTabs} />
       ) : null}
       {activeTab === "storage" ? <StorageConfigPage headerTabs={groupTabs} /> : null}
-      {activeTab === "oauth" ? <AuthProviderPage headerTabs={groupTabs} /> : null}
+      {activeTab === "social" ? <AuthProviderPage headerTabs={groupTabs} /> : null}
       {activeTab === "mail" ? (
         <MailConfigPage headerTabs={groupTabs} onChanged={handleMailChanged} />
       ) : null}
       {activeTab === "mail-template" ? (
         <MailTemplatePage headerTabs={groupTabs} />
       ) : null}
-      {activeTab === "sms" ? <SmsConfigPage headerTabs={groupTabs} /> : null}
+      {activeTab === "sms" ? (
+        <SmsConfigPage headerTabs={groupTabs} onChanged={handleSmsChanged} />
+      ) : null}
       {activeTab === "sms-template" ? (
         <SmsTemplatePage headerTabs={groupTabs} />
       ) : null}

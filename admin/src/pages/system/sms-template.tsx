@@ -33,6 +33,7 @@ import { FormDrawer } from '@/components/FormDrawer';
 import { ListPagePanel } from '@/components/ListPagePanel';
 import { Page } from '@/components/Page';
 import { TablePanel } from '@/components/TablePanel';
+import { useSmsGuard } from '@/hooks/useSmsGuard';
 import { hasAccessByCodes } from '@/stores/access';
 import { formatDateTime } from '@/utils/format-time';
 import { normalizeListColumns } from '@/utils/table-columns';
@@ -116,6 +117,10 @@ export function SmsTemplatePage({
   const [sendOpen, setSendOpen] = useState(false);
   const [sendTo, setSendTo] = useState('');
   const [testing, setTesting] = useState(false);
+  const { request: requestSendTest, modal: smsGuardModal } = useSmsGuard({
+    action: 'sendTest',
+    onResume: () => setSendOpen(true),
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -645,7 +650,7 @@ export function SmsTemplatePage({
                     disabled={!canTest}
                     icon={<PlugZap size={16} />}
                     type="text"
-                    onClick={() => setSendOpen(true)}
+                    onClick={() => requestSendTest(() => setSendOpen(true))}
                   />
                 </Tooltip>
                 <Tooltip title={t('common.close')}>
@@ -687,6 +692,7 @@ export function SmsTemplatePage({
           onPressEnter={() => void handleSendTest()}
         />
       </Modal>
+      {smsGuardModal}
     </>
   );
 }
