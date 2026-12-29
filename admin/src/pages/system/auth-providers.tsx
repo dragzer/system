@@ -18,16 +18,32 @@ import type { PagedResult } from "@/types";
 /**
  * Social config providers (系统设置 → 社交配置).
  *
- * Available types, their account surface (admin/member), endpoint defaults and
- * extra fields come from the backend catalog, which is filtered by the enabled
- * login plugins. When only one provider is available the type and userType
- * selectors disappear and the form is locked to that single capability.
+ * Available types, their account surface (admin/member/both), endpoint defaults
+ * and extra fields come from the backend catalog, which is filtered by the
+ * enabled login plugins. The account-surface selector narrows the vendor list;
+ * the stored userType is always the intrinsic surface declared by the chosen
+ * vendor (a dual-surface vendor serves both and stays one row). When only one
+ * provider is available the type and userType selectors disappear and the form
+ * is locked to that single capability.
  * client_secret is stored encrypted and echoed back on edit.
  */
 
 type FieldChangeHelpers = {
   setFieldValue: (name: string, value: unknown) => void;
 };
+
+type UserType = AuthProviderCatalogItem["userType"];
+
+const USER_TYPE_LABEL_KEYS: Record<UserType, string> = {
+  admin: "system.settings.authProvider.userTypeAdmin",
+  member: "system.settings.authProvider.userTypeMember",
+  both: "system.settings.authProvider.userTypeBoth",
+};
+
+/** A dual-surface vendor matches every surface filter; others match only theirs. */
+function servesUserType(vendorUserType: UserType, selected: UserType): boolean {
+  return vendorUserType === selected || vendorUserType === "both";
+}
 
 const PROVIDER_CHECK_KEYS = ["credentials", "endpoints", "reachability"] as const;
 
@@ -73,13 +89,26 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
     [catalog],
   );
   const only = catalog.length === 1 ? catalog[0] : undefined;
+  const offeredUserTypes = useMemo<UserType[]>(() => {
+    const types: UserType[] = [];
+    if (catalog.some((item) => item.userType === "admin" || item.userType === "both")) {
+      types.push("admin");
+    }
+    if (catalog.some((item) => item.userType === "member" || item.userType === "both")) {
+      types.push("member");
+    }
+    if (catalog.some((item) => item.userType === "both")) {
+      types.push("both");
+    }
+    return types;
+  }, [catalog]);
   const allConfigured =
     catalog.length === 0 ||
     (catalog.length > 0 && catalog.every((item) => configuredTypes.includes(item.providerType)));
   const defaultValues = useMemo(() => {
     const base: Record<string, unknown> = { sort: 0, enabled: true };
+    base.userType = only?.userType ?? offeredUserTypes[0] ?? "admin";
     if (only) {
-      base.userType = only.userType;
       base.providerType = only.providerType;
       base.authorizationUrl = only.defaults?.authorizeUrl ?? "";
       base.tokenUrl = only.defaults?.tokenUrl ?? "";
@@ -87,7 +116,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       base.scopes = only.defaults?.scopes ?? "";
     }
     return base;
-  }, [only]);
+  }, [only, offeredUserTypes]);
 
   const runConnectionTest = async (id: number) => {
     // Paint every check up front. The active one spins while its probe runs,
@@ -214,6 +243,28 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
     const result: FieldConfig[] = [
       { key: "name", label: t("common.name"), required: true },
     ];
+    if (catalog.length > 1 && offeredUserTypes.length > 1) {
+      result.push({
+        key: "userType",
+        label: t("system.settings.authProvider.userType"),
+        required: true,
+        selectAsDropdown: true,
+        type: "select",
+        disabledOnEdit: true,
+        options: offeredUserTypes.map((value) => ({
+          label: t(USER_TYPE_LABEL_KEYS[value]),
+          value,
+        })),
+        onChange: (_value, helpers: FieldChangeHelpers) => {
+          helpers.setFieldValue("providerType", undefined);
+          helpers.setFieldValue("authorizationUrl", "");
+          helpers.setFieldValue("tokenUrl", "");
+          helpers.setFieldValue("userInfoUrl", "");
+          helpers.setFieldValue("scopes", "");
+          helpers.setFieldValue("agentId", "");
+        },
+      });
+    }
     if (catalog.length > 1) {
       result.push({
         key: "providerType",
@@ -221,12 +272,24 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
         required: true,
         selectAsDropdown: true,
         type: "select",
-        options: catalog.map((item) => ({
-          label: t(item.labelKey, { defaultValue: item.providerType }),
-          value: item.providerType,
-        })),
+        dependencies: ["userType"],
+        optionDependencies: ["userType"],
+        optionFallback: { value: undefined },
+        optionLoader: async ({ values }) => {
+          const selected = (values.userType ?? offeredUserTypes[0] ?? "admin") as UserType;
+          return catalog
+            .filter((item) => servesUserType(item.userType, selected))
+            .map((item) => ({
+              label: t(item.labelKey, { defaultValue: item.providerType }),
+              value: item.providerType,
+            }));
+        },
         onChange: (value, helpers: FieldChangeHelpers) => {
-          const defaults = typeof value === "string" ? catalogByType.get(value)?.defaults : undefined;
+          const spec = typeof value === "string" ? catalogByType.get(value) : undefined;
+          const defaults = spec?.defaults;
+          // The stored account surface is intrinsic to the selected vendor;
+          // echo it back so the form never suggests a different stored value.
+          if (spec) helpers.setFieldValue("userType", spec.userType);
           helpers.setFieldValue("authorizationUrl", defaults?.authorizeUrl ?? "");
           helpers.setFieldValue("tokenUrl", defaults?.tokenUrl ?? "");
           helpers.setFieldValue("userInfoUrl", defaults?.userInfoUrl ?? "");
@@ -305,7 +368,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       },
     );
     return result;
-  }, [catalog, catalogByType, only, t]);
+  }, [catalog, catalogByType, offeredUserTypes, only, t]);
 
   if (!loaded) return null;
 

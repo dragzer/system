@@ -53,8 +53,9 @@ type ProfileFetchParams struct {
 
 // AuthProviderSpec is the complete description of one provider type. UserType
 // is a single value: the account surface is an intrinsic property of the
-// provider, never a dropdown choice in the admin form. UserTypeBoth marks a
-// provider that serves both surfaces.
+// provider. The admin form exposes an account-surface selector to narrow the
+// vendor list, but the stored user_type is always stamped from the spec, so a
+// dual-surface vendor (UserTypeBoth) stays one row shared by both surfaces.
 type AuthProviderSpec struct {
 	// Type is the stable provider_type stored in sys_social_provider.
 	Type string

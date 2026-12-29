@@ -1,15 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProviderPage } from './auth-providers';
-import { testAuthProviderApi } from '@/api/system';
+import {
+  authProviderCatalogApi,
+  listResourceApi,
+  testAuthProviderApi,
+  type AuthProviderCatalogItem,
+} from '@/api/system';
 
 // useModal is consumed inside AuthProviderPage at render time. Hoist the
 // spies and stub the antd Modal export so both the component and this test
 // share the same instance.
-const { info, update } = vi.hoisted(() => {
+const { info, update, captureCrud } = vi.hoisted(() => {
   const update = vi.fn();
   const info = vi.fn(() => ({ update, destroy: vi.fn() }));
-  return { info, update };
+  const captureCrud = vi.fn();
+  return { info, update, captureCrud };
 });
 
 vi.mock('antd', async (importOriginal) => {
@@ -30,11 +36,14 @@ vi.mock('@/api/system', () => ({
 }));
 
 // Render a bare trigger that fires the row's "test connection" action so the
-// test reaches runConnectionTest without booting the whole CRUD grid.
+// test reaches runConnectionTest without booting the whole CRUD grid. The
+// captured props let field-configuration tests inspect the form without a
+// full antd drawer mount.
 vi.mock('@/components/ResourceCrudPage', () => ({
-  ResourceCrudPage: ({ rowActions }: { rowActions: Array<{ onClick: (row: { id: number }) => void }> }) => (
-    <button onClick={() => rowActions[0].onClick({ id: 7 })}>trigger-test</button>
-  ),
+  ResourceCrudPage: (props: { rowActions: Array<{ onClick: (row: { id: number }) => void }> }) => {
+    captureCrud(props);
+    return <button onClick={() => props.rowActions[0].onClick({ id: 7 })}>trigger-test</button>;
+  },
 }));
 
 vi.mock('@/components/TableEllipsisTip', () => ({
@@ -55,7 +64,12 @@ describe('AuthProviderPage 测试连接弹窗', () => {
   beforeEach(() => {
     info.mockClear();
     update.mockClear();
+    captureCrud.mockClear();
     vi.mocked(testAuthProviderApi).mockReset();
+    vi.mocked(authProviderCatalogApi).mockReset();
+    vi.mocked(listResourceApi).mockReset();
+    vi.mocked(authProviderCatalogApi).mockResolvedValue([]);
+    vi.mocked(listResourceApi).mockResolvedValue({ items: [], page: 1, pageSize: 1000, total: 0 });
   });
 
   afterEach(() => cleanup());
@@ -130,5 +144,92 @@ describe('AuthProviderPage 测试连接弹窗', () => {
       title: '配置检查未通过',
       okButtonProps: { hidden: false },
     }));
+  });
+});
+
+function catalogItem(providerType: string, userType: AuthProviderCatalogItem['userType']): AuthProviderCatalogItem {
+  return {
+    providerType,
+    userType,
+    labelKey: providerType,
+    iconKey: providerType,
+    singleInstance: true,
+    defaults: { authorizeUrl: '', tokenUrl: '', userInfoUrl: '', scopes: '' },
+    fields: [],
+    configured: false,
+    enabled: false,
+    ownerPlugin: 'social',
+  };
+}
+
+interface MockField {
+  key: string;
+  options?: Array<{ label: string; value: string }>;
+  optionLoader?: (ctx: { values: Record<string, unknown> }) => Promise<Array<{ label: string; value: string }>>;
+  disabledOnEdit?: boolean;
+  onChange?: (value: unknown, helpers: { setFieldValue: (name: string, value: unknown) => void }) => void;
+}
+
+function lastCrudFields(): { fields: MockField[]; defaultValues: Record<string, unknown> } {
+  return captureCrud.mock.calls[captureCrud.mock.calls.length - 1][0];
+}
+
+describe('AuthProviderPage 适用账号选择项', () => {
+  beforeEach(() => {
+    info.mockClear();
+    update.mockClear();
+    captureCrud.mockClear();
+    vi.mocked(authProviderCatalogApi).mockReset();
+    vi.mocked(listResourceApi).mockReset();
+    vi.mocked(authProviderCatalogApi).mockResolvedValue([
+      catalogItem('github', 'both'),
+      catalogItem('wecom', 'admin'),
+      catalogItem('wechat_mini', 'member'),
+    ]);
+    vi.mocked(listResourceApi).mockResolvedValue({ items: [], page: 1, pageSize: 1000, total: 0 });
+  });
+
+  afterEach(() => cleanup());
+
+  it('提供平台用户 / 平台会员 / 两端共用选择项，并按选择过滤厂商', async () => {
+    render(<AuthProviderPage />);
+    await waitFor(() => expect(captureCrud).toHaveBeenCalled());
+    const { fields, defaultValues } = lastCrudFields();
+    const userType = fields.find((field) => field.key === 'userType');
+    expect(userType).toBeDefined();
+    expect(userType?.disabledOnEdit).toBe(true);
+    expect(userType?.options).toEqual([
+      { label: '平台用户', value: 'admin' },
+      { label: '平台会员', value: 'member' },
+      { label: '平台用户/会员', value: 'both' },
+    ]);
+    expect(defaultValues.userType).toBe('admin');
+
+    const providerType = fields.find((field) => field.key === 'providerType');
+    expect(providerType?.optionDependencies).toEqual(['userType']);
+    const load = providerType?.optionLoader;
+    expect(load).toBeDefined();
+    expect((await load!({ values: { userType: 'admin' } })).map((item) => item.value)).toEqual(['github', 'wecom']);
+    expect((await load!({ values: { userType: 'member' } })).map((item) => item.value)).toEqual(['github', 'wechat_mini']);
+    expect((await load!({ values: { userType: 'both' } })).map((item) => item.value)).toEqual(['github']);
+
+    const setFieldValue = vi.fn();
+    userType?.onChange?.('member', { setFieldValue });
+    expect(setFieldValue).toHaveBeenCalledWith('providerType', undefined);
+    expect(setFieldValue).toHaveBeenCalledWith('authorizationUrl', '');
+
+    // Choosing a vendor echoes its intrinsic account surface back to the form.
+    setFieldValue.mockClear();
+    providerType?.onChange?.('github', { setFieldValue });
+    expect(setFieldValue).toHaveBeenCalledWith('userType', 'both');
+  });
+
+  it('目录只有一个厂商时锁定该厂商的适用账号，不显示选择项', async () => {
+    vi.mocked(authProviderCatalogApi).mockResolvedValue([catalogItem('github', 'both')]);
+    render(<AuthProviderPage />);
+    await waitFor(() => expect(captureCrud).toHaveBeenCalled());
+    const { fields, defaultValues } = lastCrudFields();
+    expect(fields.find((field) => field.key === 'userType')).toBeUndefined();
+    expect(defaultValues.userType).toBe('both');
   });
 });
