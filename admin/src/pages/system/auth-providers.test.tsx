@@ -65,13 +65,16 @@ vi.mock('@/components/TableEllipsisTip', () => ({
   TableEllipsisTip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-function mockChecks(overrides: Record<string, boolean> = {}) {
-  vi.mocked(testAuthProviderApi).mockImplementation((id, check) => {
-    const key = String(check ?? 'credentials');
-    const ok = overrides[key] ?? true;
-    // Simulate a legacy backend that prefixes every key and returns the same
-    // first item even when a step is requested; the UI still labels each row.
-    return Promise.resolve({ ok, checks: [{ key: `check_${key}`, ok, detail: '' }] });
+function mockProbe(overrides: { ok?: boolean; detail?: string } = {}) {
+  vi.mocked(testAuthProviderApi).mockResolvedValue({
+    ok: overrides.ok ?? true,
+    checks: [
+      {
+        key: 'reachability',
+        ok: overrides.ok ?? true,
+        detail: overrides.detail ?? '',
+      },
+    ],
   });
 }
 
@@ -89,8 +92,8 @@ describe('AuthProviderPage 测试连接弹窗', () => {
 
   afterEach(() => cleanup());
 
-  it('一开始就列出全部检查项，当前项旋转，逐项原地更新', async () => {
-    mockChecks();
+  it('只探测端点连通性：初始为环形进度卡片，完成后原地更新为通过', async () => {
+    mockProbe();
 
     render(<AuthProviderPage />);
     fireEvent.click(await screen.findByText('trigger-test'));
@@ -98,53 +101,47 @@ describe('AuthProviderPage 测试连接弹窗', () => {
     expect(info).toHaveBeenCalledTimes(1);
     expect(info).toHaveBeenCalledWith(expect.objectContaining({
       centered: true,
-      icon: expect.anything(),
-      okButtonProps: { hidden: true },
-    }));
-
-    // All three rows exist from the start; the first one spins while pending
-    // rows use a neutral clock icon.
-    const initial = render(<>{info.mock.calls[0][0].content}</>).container;
-    expect(within(initial).getByText('凭据完整性')).toBeInTheDocument();
-    expect(within(initial).getByText('端点地址合规')).toBeInTheDocument();
-    expect(within(initial).getByText('端点连通性')).toBeInTheDocument();
-    expect(initial.querySelectorAll('.anticon-loading')).toHaveLength(1);
-    expect(initial.querySelectorAll('.anticon-clock-circle')).toHaveLength(2);
-    expect(within(initial).getByText('正在检查…')).toBeInTheDocument();
-
-    // Two updates per probe (start + finish) and one final summary.
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(7));
-    expect(info).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(testAuthProviderApi).mock.calls.map((call) => call[1])).toEqual([
-      'credentials',
-      'endpoints',
-      'reachability',
-    ]);
-    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({
-      title: '配置检查通过',
-      okButtonProps: { hidden: false },
       closable: true,
+      icon: null,
+      okText: '知道了',
+      title: null,
+      width: 480,
     }));
+
+    // The testing card: ring spinner + headline + hint, no result icons yet.
+    const initial = render(<>{info.mock.calls[0][0].content}</>).container;
+    expect(within(initial).getByText('正在测试连接…')).toBeInTheDocument();
+    expect(within(initial).getByText('请稍候，正在检测授权与令牌端点的连通性。')).toBeInTheDocument();
+    expect(initial.querySelector('svg')).not.toBeNull();
+    expect(initial.querySelectorAll('.anticon-check-circle')).toHaveLength(0);
+    // Credential / URL-policy checks are gone.
+    expect(within(initial).queryByText('凭据完整性')).not.toBeInTheDocument();
+    expect(within(initial).queryByText('端点地址合规')).not.toBeInTheDocument();
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    // Exactly one request, no per-step check parameter.
+    expect(testAuthProviderApi).toHaveBeenCalledTimes(1);
+    expect(testAuthProviderApi).toHaveBeenCalledWith(7);
+    const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
+    const { container } = render(<>{finalPayload.content}</>);
+    expect(within(container).getByText('连接测试通过')).toBeInTheDocument();
+    expect(within(container).getByText('授权与令牌端点均可正常访问。')).toBeInTheDocument();
+    expect(container.querySelectorAll('.anticon-check-circle')).toHaveLength(1);
   });
 
-  it('结果列表里通过的检查打勾、未通过的打叉', async () => {
-    mockChecks({ endpoints: false });
+  it('端点不可达时展示失败态与技术原因', async () => {
+    mockProbe({ ok: false, detail: 'tokenUrl: dial tcp: lookup failed' });
 
     render(<AuthProviderPage />);
     fireEvent.click(await screen.findByText('trigger-test'));
 
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
     const { container } = render(<>{finalPayload.content}</>);
-    expect(container.querySelectorAll('.anticon-check-circle')).toHaveLength(2);
+    expect(within(container).getByText('连接测试未通过')).toBeInTheDocument();
+    expect(within(container).getByText('tokenUrl: dial tcp: lookup failed')).toBeInTheDocument();
+    expect(container.querySelectorAll('.anticon-check-circle')).toHaveLength(0);
     expect(container.querySelectorAll('.anticon-close-circle')).toHaveLength(1);
-    expect(container.querySelectorAll('.anticon-loading')).toHaveLength(0);
-    expect(within(container).getByText('凭据完整性')).toBeInTheDocument();
-    expect(within(container).getByText('端点地址合规')).toBeInTheDocument();
-    expect(within(container).getByText('端点连通性')).toBeInTheDocument();
-    expect(within(container).getByText(/校验客户端 ID/)).toBeInTheDocument();
-    expect(within(container).getByText(/请求授权与令牌端点/)).toBeInTheDocument();
-    expect(within(container).queryByText(/check_credentials/)).not.toBeInTheDocument();
   });
 
   it('请求失败时把弹窗更新为失败态而不是卡在 loading', async () => {
@@ -153,12 +150,12 @@ describe('AuthProviderPage 测试连接弹窗', () => {
     render(<AuthProviderPage />);
     fireEvent.click(await screen.findByText('trigger-test'));
 
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(info).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({
-      title: '配置检查未通过',
-      okButtonProps: { hidden: false },
-    }));
+    const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
+    const { container } = render(<>{finalPayload.content}</>);
+    expect(within(container).getByText('连接测试未通过')).toBeInTheDocument();
+    expect(within(container).getByText('端点不可达，请检查网络与配置。')).toBeInTheDocument();
   });
 });
 

@@ -139,6 +139,6 @@
 | PUT | `/api/system/auth-providers/:id` | `system:config:auth-provider:update` | 修改提供方端点、`clientId`、`scopes`、`userType` 等 |
 | PUT | `/api/system/auth-providers/:id/enabled` | `system:config:auth-provider:status` | 启用/停用提供方 |
 | DELETE | `/api/system/auth-providers/:id` | `system:config:auth-provider:delete` | 删除提供方（存量绑定处理见对应业务规则） |
-| POST | `/api/system/auth-providers/:id/test` | `system:config:auth-provider:update` | 探测端点连通性/配置有效性（支持 `?check=` 指定检查步骤；非开发模式拒绝私网/HTTP 不安全探测） |
+| POST | `/api/system/auth-providers/:id/test` | `system:config:auth-provider:update` | 探测授权/令牌端点连通性（非开发模式拒绝私网/HTTP 不安全探测） |
 
 另有 `GET /api/auth/social-providers` 为**登录即可**接口（用于个人中心「我的社交绑定」展示可绑定的提供方列表），而 `GET /api/auth/providers` 为**公开**接口（登录页按钮列表）。业务与回调流程细节见 [社交登录与绑定](/features/social-login)。

@@ -139,6 +139,6 @@ Management side `auth-providers` All `Platform: true`, `MenuCode` are unified in
 | PUT | `/api/system/auth-providers/:id` | `system:config:auth-provider:update` | Modify provider endpoints, `clientId`, `scopes`, `userType`, etc. |
 | PUT | `/api/system/auth-providers/:id/enabled` | `system:config:auth-provider:status` | Enable/disable provider |
 | DELETE | `/api/system/auth-providers/:id` | `system:config:auth-provider:delete` | Delete the provider (see the corresponding business rules for inventory binding processing) |
-| POST | `/api/system/auth-providers/:id/test` | `system:config:auth-provider:update` | Detect endpoint connectivity/configuration validity (support `?check=` specified check steps; non-development mode rejects private network/HTTP insecurity detection) |
+| POST | `/api/system/auth-providers/:id/test` | `system:config:auth-provider:update` | Probe the authorize/token endpoint reachability (non-development mode rejects private network/HTTP insecurity detection) |
 
 In addition, `GET /api/auth/social-providers` is the **login** interface (used in the personal center "My Social Binding" to display the list of providers that can be bound), while `GET /api/auth/providers` is the **public** interface (login page button list). For business and callback process details, see [Social login and binding](/features/social-login).

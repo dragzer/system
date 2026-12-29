@@ -362,8 +362,8 @@ func Routes() []plugin.Route {
 		// (response_mode=form_post), so the callback accepts POST too.
 		// Appended so routes.golden stays append-only.
 		{Method: http.MethodPost, Path: "/api/auth/oauth/:id/callback", Public: true, RateLimit: loginRateLimit, Handler: oauthCallbackHandler},
-		// Connectivity probe for one configured provider (discovery, endpoint
-		// reachability, credentials shape). Reuses the update permission so no
+		// Connectivity probe for one configured provider (authorize/token
+		// endpoint reachability). Reuses the update permission so no
 		// new menu button is needed. Appended so routes.golden stays append-only.
 		{Method: http.MethodPost, Path: "/api/system/auth-providers/:id/test", Platform: true, Permission: "system:config:auth-provider:update", AuditAction: "execute", MenuCode: "system_config_oauth", Handler: testAuthProviderHandler},
 		// Every configured social sign-in entry (disabled ones included) for

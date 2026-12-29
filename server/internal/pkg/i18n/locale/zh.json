@@ -319,7 +319,6 @@
   "errors.oauth_provider_encrypt_failed": "社交配置密钥加密失败",
   "errors.oauth_provider_save_failed": "社交配置保存失败",
   "errors.oauth_provider_id_invalid": "配置编号格式错误",
-  "errors.oauth_provider_check_invalid": "检查项不存在",
   "errors.oauth_status_invalid": "提供商状态只能是启用或停用",
   "errors.storage_encrypt_failed": "存储密钥加密失败",
   "errors.storage_config_save_failed": "存储配置保存失败",

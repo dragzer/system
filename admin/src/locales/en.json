@@ -853,19 +853,12 @@
         "clientSecretRequired": "Client Secret is required",
         "testConnection": "Test connection",
         "testing": "Testing connection…",
-        "testSuccess": "Provider checks passed",
-        "testFailed": "Provider checks failed",
-        "check": {
-          "credentials": "Credentials",
-          "credentialsDesc": "Checks the client ID, that the client secret can be decrypted, and type-specific requirements (WeCom Agent ID, Apple key format).",
-          "endpoints": "Endpoint URL policy",
-          "endpointsDesc": "Checks that authorization, token, user info and callback URLs are valid public HTTPS endpoints.",
-          "reachability": "Endpoint reachability",
-          "reachabilityDesc": "Requests the authorization and token endpoints to verify DNS, TLS and routing.",
-          "checking": "Checking…",
-          "pass": "passed",
-          "fail": "failed"
-        }
+        "testingHint": "Please wait, checking the authorize and token endpoints.",
+        "testSuccess": "Connection test passed",
+        "testPassHint": "The authorize and token endpoints are reachable.",
+        "testFailed": "Connection test failed",
+        "testFailHint": "Endpoint unreachable. Check the network and configuration.",
+        "gotIt": "Got it"
       },
       "storage": {
         "title": "Storage Settings",

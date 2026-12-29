@@ -84,13 +84,9 @@ export interface AuthProviderTestCheck {
   key: string;
   ok: boolean;
 }
-/** Non-destructive connectivity probe for one social config provider. */
-export const testAuthProviderApi = (id: number, check?: string) =>
-  apiPost<{ checks: AuthProviderTestCheck[]; ok: boolean }>(
-    `/system/auth-providers/${id}/test`,
-    check ? { check } : undefined,
-    check ? { params: { check } } : undefined,
-  );
+/** Non-destructive endpoint-reachability probe for one social config provider. */
+export const testAuthProviderApi = (id: number) =>
+  apiPost<{ checks: AuthProviderTestCheck[]; ok: boolean }>(`/system/auth-providers/${id}/test`);
 export const getRoleGrantsApi = (id: number) =>
   apiGet<Record<string, unknown>>(`/system/roles/${id}/grants`);
 export const saveRoleGrantsApi = (id: number, data: unknown) =>

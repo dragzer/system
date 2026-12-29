@@ -319,7 +319,6 @@
   "errors.oauth_provider_encrypt_failed": "Failed to encrypt social config secret",
   "errors.oauth_provider_save_failed": "Failed to save social config",
   "errors.oauth_provider_id_invalid": "Invalid provider id",
-  "errors.oauth_provider_check_invalid": "Unknown check item",
   "errors.oauth_status_invalid": "Provider status must be enabled or disabled",
   "errors.storage_encrypt_failed": "Failed to encrypt storage secrets",
   "errors.storage_config_save_failed": "Failed to save storage config",

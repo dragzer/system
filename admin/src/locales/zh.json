@@ -853,19 +853,12 @@
         "clientSecretRequired": "请填写 Client Secret",
         "testConnection": "测试连接",
         "testing": "正在测试连接…",
-        "testSuccess": "配置检查通过",
-        "testFailed": "配置检查未通过",
-        "check": {
-          "credentials": "凭据完整性",
-          "credentialsDesc": "校验客户端 ID、客户端密钥是否可解密，以及对应类型的必填项（企业微信 Agent ID、Apple 密钥格式）。",
-          "endpoints": "端点地址合规",
-          "endpointsDesc": "校验授权、令牌、用户信息与回调地址是否使用合规的 HTTPS 公网地址。",
-          "reachability": "端点连通性",
-          "reachabilityDesc": "请求授权与令牌端点，确认 DNS、TLS 与路由可达。",
-          "checking": "正在检查…",
-          "pass": "通过",
-          "fail": "失败"
-        }
+        "testingHint": "请稍候，正在检测授权与令牌端点的连通性。",
+        "testSuccess": "连接测试通过",
+        "testPassHint": "授权与令牌端点均可正常访问。",
+        "testFailed": "连接测试未通过",
+        "testFailHint": "端点不可达，请检查网络与配置。",
+        "gotIt": "知道了"
       },
       "storage": {
         "title": "存储配置",

@@ -2,12 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Modal, Typography } from "antd";
-import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
+import { CheckCircleFilled, CloseCircleFilled } from "@ant-design/icons";
 import { PlugZap } from "lucide-react";
 import { iconNode } from "@/router/menu-utils";
 import {
   type AuthProviderCatalogItem,
-  type AuthProviderTestCheck,
   authProviderCatalogApi,
   listResourceApi,
   testAuthProviderApi,
@@ -67,7 +66,7 @@ function storedUserTypeFor(surfaces: unknown): UserType | undefined {
   return undefined;
 }
 
-const PROVIDER_CHECK_KEYS = ["credentials", "endpoints", "reachability"] as const;
+const REACHABILITY_CHECK_KEY = "reachability";
 
 export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}) => {
   const { t } = useTranslation();
@@ -130,118 +129,118 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
   }, [defaultProvider]);
 
   const runConnectionTest = async (id: number) => {
-    // Paint every check up front. The active one spins while its probe runs,
-    // then turns into a check or a cross; pending rows stay neutral.
-    const checks: AuthProviderTestCheck[] = [];
-    let activeKey: string | null = PROVIDER_CHECK_KEYS[0];
-    const renderChecks = () => (
-      <ul style={{ listStyle: "none", margin: "8px 0 0", paddingLeft: 0 }}>
-        {PROVIDER_CHECK_KEYS.map((key) => {
-          const check = checks.find((item) => item.key === key);
-          const label = t(`system.settings.authProvider.check.${key}`, { defaultValue: key });
-          const description = t(`system.settings.authProvider.check.${key}Desc`, { defaultValue: "" });
-          const isActive = activeKey === key;
-          return (
-            <li
-              key={key}
-              style={{ alignItems: "flex-start", display: "flex", gap: 8, marginBottom: 10 }}
+    type TestStatus = "testing" | "ok" | "fail";
+    const STATUS: Record<TestStatus, { color: string; track: string; heading: string; hint: string }> = {
+      testing: {
+        color: "#1677ff",
+        track: "#e6f4ff",
+        heading: t("system.settings.authProvider.testing"),
+        hint: t("system.settings.authProvider.testingHint"),
+      },
+      ok: {
+        color: "#52c41a",
+        track: "#f6ffed",
+        heading: t("system.settings.authProvider.testSuccess"),
+        hint: t("system.settings.authProvider.testPassHint"),
+      },
+      fail: {
+        color: "#ff4d4f",
+        track: "#fff1f0",
+        heading: t("system.settings.authProvider.testFailed"),
+        hint: t("system.settings.authProvider.testFailHint"),
+      },
+    };
+    // Horizontal card (reference design): a big ring on the left, a bold
+    // headline plus gray hint on the right, and a filled "知道了" button.
+    const RING_SIZE = 76;
+    const renderModal = (status: TestStatus, detail = "") => {
+      const s = STATUS[status];
+      const hint = status === "fail" && detail ? detail : s.hint;
+      return (
+        <div style={{ alignItems: "center", display: "flex", gap: 22, padding: "10px 2px 6px 0" }}>
+          <style>{"@keyframes dzb-conn-spin{to{transform:rotate(360deg)}}"}</style>
+          <div style={{ flex: `0 0 ${RING_SIZE}px`, height: RING_SIZE, position: "relative", width: RING_SIZE }}>
+            <svg
+              height={RING_SIZE}
+              style={status === "testing"
+                ? { animation: "dzb-conn-spin 1s linear infinite", transformOrigin: "center" }
+                : undefined}
+              viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+              width={RING_SIZE}
             >
-              <span style={{ flex: "0 0 auto", fontSize: 16, lineHeight: "20px" }}>
-                {check ? (
-                  check.ok
-                    ? <CheckCircleFilled style={{ color: "#52c41a" }} />
-                    : <CloseCircleFilled style={{ color: "#ff4d4f" }} />
-                ) : isActive ? (
-                  <LoadingOutlined />
-                ) : (
-                  <ClockCircleOutlined style={{ color: "#bfbfbf" }} />
-                )}
+              <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} fill="none" r={31} stroke={s.track} strokeWidth={7} />
+              <circle
+                cx={RING_SIZE / 2}
+                cy={RING_SIZE / 2}
+                fill="none"
+                r={31}
+                stroke={s.color}
+                strokeDasharray={status === "testing" ? "58 195" : undefined}
+                strokeLinecap="round"
+                strokeWidth={7}
+              />
+            </svg>
+            {status !== "testing" ? (
+              <span
+                style={{
+                  alignItems: "center",
+                  color: s.color,
+                  display: "flex",
+                  fontSize: 30,
+                  inset: 0,
+                  justifyContent: "center",
+                  position: "absolute",
+                }}
+              >
+                {status === "ok" ? <CheckCircleFilled /> : <CloseCircleFilled />}
               </span>
-              <span style={{ minWidth: 0 }}>
-                <strong>{label}</strong>
-                {description ? <div style={{ fontSize: 12, opacity: 0.75 }}>{description}</div> : null}
-                {check?.detail ? (
-                  <div style={{ fontSize: 12, opacity: 0.65 }}>{check.detail}</div>
-                ) : isActive ? (
-                  <div style={{ fontSize: 12, opacity: 0.65 }}>
-                    {t("system.settings.authProvider.check.checking")}
-                  </div>
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    );
+            ) : null}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ color: "#262626", fontSize: 18, fontWeight: 700 }}>{s.heading}</div>
+            <div
+              style={{
+                color: status === "fail" ? "#ff4d4f" : "#8c8c8c",
+                fontSize: 13,
+                marginTop: 6,
+                wordBreak: "break-all",
+              }}
+            >
+              {hint}
+            </div>
+          </div>
+        </div>
+      );
+    };
+    // The reference keeps the card dismissible while probing; skip the result
+    // update if the admin already closed it.
+    let closed = false;
     const instance = modal.info({
       centered: true,
-      icon: <LoadingOutlined />,
-      title: t("system.settings.authProvider.testing"),
-      content: renderChecks(),
-      okButtonProps: { hidden: true },
-      closable: false,
+      closable: true,
+      content: renderModal("testing"),
+      icon: null,
       maskClosable: false,
+      okButtonProps: { style: { borderRadius: 10, fontWeight: 600, height: 40, minWidth: 96 } },
+      okText: t("system.settings.authProvider.gotIt"),
+      onOk: () => {
+        closed = true;
+      },
+      onCancel: () => {
+        closed = true;
+      },
+      title: null,
+      width: 480,
     });
     try {
-      let allOK = true;
-      for (const key of PROVIDER_CHECK_KEYS) {
-        activeKey = key;
-        instance.update({
-          icon: <LoadingOutlined />,
-          title: t("system.settings.authProvider.testing"),
-          content: renderChecks(),
-          okButtonProps: { hidden: true },
-          closable: false,
-          maskClosable: false,
-        });
-        const result = await testAuthProviderApi(id, key);
-        const [rawCheck] = result.checks;
-        if (!rawCheck) {
-          activeKey = null;
-          continue;
-        }
-        // The step we requested is authoritative: even an older backend that
-        // ignores `check` and returns the first item every time still paints
-        // three distinct, correctly labelled rows.
-        const check = { ...rawCheck, key };
-        const existing = checks.findIndex((item) => item.key === key);
-        if (existing >= 0) checks[existing] = check;
-        else checks.push(check);
-        if (!check.ok) allOK = false;
-        activeKey = null;
-        instance.update({
-          icon: <LoadingOutlined />,
-          title: t("system.settings.authProvider.testing"),
-          content: renderChecks(),
-          okButtonProps: { hidden: true },
-          closable: false,
-          maskClosable: false,
-        });
-      }
-      instance.update({
-        icon: allOK
-          ? <CheckCircleFilled style={{ color: "#52c41a" }} />
-          : <CloseCircleFilled style={{ color: "#ff4d4f" }} />,
-        title: allOK
-          ? t("system.settings.authProvider.testSuccess")
-          : t("system.settings.authProvider.testFailed"),
-        content: renderChecks(),
-        okButtonProps: { hidden: false },
-        closable: true,
-        maskClosable: true,
-      });
+      const result = await testAuthProviderApi(id);
+      const raw = result.checks.find((item) => item.key === REACHABILITY_CHECK_KEY) ?? result.checks[0];
+      const passed = raw ? raw.ok : result.ok;
+      if (!closed) instance.update({ content: renderModal(passed ? "ok" : "fail", raw?.detail ?? "") });
     } catch {
-      // The request layer already toasts transport/permission failures; keep
-      // whatever checks finished visible and resolve out of the loading state.
-      activeKey = null;
-      instance.update({
-        icon: <CloseCircleFilled style={{ color: "#ff4d4f" }} />,
-        title: t("system.settings.authProvider.testFailed"),
-        content: checks.length ? renderChecks() : null,
-        okButtonProps: { hidden: false },
-        closable: true,
-        maskClosable: true,
-      });
+      // The request layer already toasts transport/permission failures; resolve
+      // out of the loading state.
+      if (!closed) instance.update({ content: renderModal("fail") });
     }
   };
 
