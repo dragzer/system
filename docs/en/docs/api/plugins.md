@@ -84,22 +84,20 @@ Manually adjust the request body (`adjustMemberRequest`):
   - `member_level` (`/member/level`, component `/member/level`)
 - `member_account` (`/platform/members`, component `/member/accounts`, parent directory `platform`, which is "Platform Management")
 
-### 2.2 Platform member account management (8 items, `Platform: true` and no permission code)
+### 2.2 Platform member account management (8 items, `Platform: true`)
 
-These interfaces are intended for platform operators to manage the global `member_user` account. `Platform: true` is declared but there is no `Permission` field, so:
-- Only platform super managers/platform operators can call it, and ordinary tenant administrators cannot access it even if they have `member:*` permissions;
-- **The corresponding `button` permission line will not be automatically generated** (`member:account:*` will not appear in the front-end menu permission code list).
+These interfaces are intended for platform operators to manage the global `member_user` account and declare `Platform: true`. Seven of them carry `member:account:*` permissions under the `member_account` (Platform Members) page and generate matching `button` rows (mirroring `system:user:*` for platform users). The platform subtree is excluded from tenant plans, so ordinary tenant administrators cannot access them even with `member:*` permissions.
 
-| method | path | Description |
-| --- | --- | --- |
-| GET | `/api/member/accounts` | Query global member accounts by page on the platform |
-| POST | `/api/member/accounts` | Create a member account directly on the platform |
-| GET | `/api/member/accounts/:id` | Query member account details (including summary of each tenant’s membership status) |
-| PUT | `/api/member/accounts/:id` | Modify global member information (nickname, email, etc.) |
-| PUT | `/api/member/accounts/:id/mobile` | Modify member-bound mobile phone number (verify uniqueness) |
-| PUT | `/api/member/accounts/:id/enabled` | Enable/disable member global account |
-| DELETE | `/api/member/accounts/:id` | Delete/cancel global member account (according to reference protection rules) |
-| DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | Unbind members’ social login bindings |
+| method | path | Permission | Description |
+| --- | --- | --- | --- |
+| GET | `/api/member/accounts` | `member:account:query` | Query global member accounts by page on the platform |
+| POST | `/api/member/accounts` | `member:account:create` | Create a member account directly on the platform |
+| GET | `/api/member/accounts/:id` | `member:account:detail` | Query member account details (including summary of each tenant’s membership status) |
+| PUT | `/api/member/accounts/:id` | `member:account:update` | Modify global member information (nickname, mobile, email, etc.) |
+| PUT | `/api/member/accounts/:id/mobile` | `member:account:update` | Modify member-bound mobile number (reuses update permission; verifies uniqueness) |
+| PUT | `/api/member/accounts/:id/enabled` | `member:account:status` | Enable/disable member global account |
+| DELETE | `/api/member/accounts/:id` | `member:account:delete` | Delete/cancel global member account (according to reference protection rules) |
+| DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | none (super-admin only) | Unbind social login bindings (kept for API compatibility; no button since the edit drawer no longer shows social bindings) |
 
 ### Member scoring formula and special error code
 

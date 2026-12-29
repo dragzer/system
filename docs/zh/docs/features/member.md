@@ -93,7 +93,7 @@
 | `member_level` | 会员等级 | page | `member` | `/member/level` | `/member/level` |
 | `member_account` | 平台会员 | page | `platform` | `/platform/members` | `/member/accounts` |
 
-注意「平台会员」挂在 `platform`（平台管理）子树下，**只给平台超管访问**（接口 `Platform: true` 且注释明确说明不生成权限按钮），不进租户套餐；而「租户会员」和「会员等级」在租户内通过权限按钮授权。
+注意「平台会员」挂在 `platform`（平台管理）子树下，接口 `Platform: true` 并生成 `member:account:*` 权限按钮挂在 `member_account` 下，**仅平台端可用、不进租户套餐**；而「租户会员」和「会员等级」在租户内通过 `member:user:*` / `member:level:*` 权限按钮授权。
 
 ## 5. 接口清单
 
@@ -116,18 +116,20 @@
 | 设为默认等级 | PUT | `/api/member/levels/:id/default` | `member:level:default` | `member_level` |
 | 删除等级 | DELETE | `/api/member/levels/:id` | `member:level:delete` | `member_level` |
 
-### 5.2 平台会员账号接口（`Platform: true`，无权限码按钮，仅超管）
+### 5.2 平台会员账号接口（`Platform: true`，权限按钮挂在 `member_account`，仅平台端）
 
-| 功能 | 方法 | 路径 | 审计动作（模块 `member.account`） |
-| --- | --- | --- | --- |
-| 平台账号分页列表 | GET | `/api/member/accounts` | 不审计（GET） |
-| 创建平台会员账号 | POST | `/api/member/accounts` | `create` |
-| 平台会员详情 | GET | `/api/member/accounts/:id` | 不审计（GET） |
-| 修改平台会员资料 | PUT | `/api/member/accounts/:id` | `update` |
-| 修改手机号 | PUT | `/api/member/accounts/:id/mobile` | `update` |
-| 启停平台会员 | PUT | `/api/member/accounts/:id/enabled` | `update` |
-| 删除平台会员账号 | DELETE | `/api/member/accounts/:id` | `delete` |
-| 解绑平台会员社交身份 | DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | `unbind_oauth` |
+| 功能 | 方法 | 路径 | 权限码 | 审计动作（模块 `member.account`） |
+| --- | --- | --- | --- | --- |
+| 平台账号分页列表 | GET | `/api/member/accounts` | `member:account:query` | 不审计（GET） |
+| 创建平台会员账号 | POST | `/api/member/accounts` | `member:account:create` | `create` |
+| 平台会员详情 | GET | `/api/member/accounts/:id` | `member:account:detail` | 不审计（GET） |
+| 修改平台会员资料 | PUT | `/api/member/accounts/:id` | `member:account:update` | `update` |
+| 修改手机号 | PUT | `/api/member/accounts/:id/mobile` | `member:account:update` | `update` |
+| 启停平台会员 | PUT | `/api/member/accounts/:id/enabled` | `member:account:status` | `update` |
+| 删除平台会员账号 | DELETE | `/api/member/accounts/:id` | `member:account:delete` | `delete` |
+| 解绑平台会员社交身份 | DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | 无（仅超管） | `unbind_oauth` |
+
+平台会员编辑抽屉不展示社交绑定区块，列表仍只读展示绑定标签。
 
 ## 6. 会员插件发布的领域事件
 

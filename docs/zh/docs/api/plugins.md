@@ -84,22 +84,20 @@
   - `member_level`（`/member/level`，组件 `/member/level`）
 - `member_account`（`/platform/members`，组件 `/member/accounts`，父目录 `platform` 即「平台管理」）
 
-### 2.2 平台会员账号管理（8 条，`Platform: true` 且无权限码）
+### 2.2 平台会员账号管理（8 条，`Platform: true`）
 
-这些接口面向平台操作员管理全局 `member_user` 账号，声明了 `Platform: true` 但**没有 `Permission` 字段**，因此：
-- 只有平台超管/平台操作员能调用，普通租户管理员即使有 `member:*` 权限也无法访问；
-- **不会自动生成对应的 `button` 权限行**（前端菜单权限码列表里也不会出现 `member:account:*`）。
+这些接口面向平台操作员管理全局 `member_user` 账号，声明 `Platform: true`；其中 7 条带 `member:account:*` 权限码并挂在 `member_account`（平台会员）菜单下，自动生成对应的 `button` 权限行（与「平台用户」`system:user:*` 对齐）。由于平台子树禁止加入租户套餐，普通租户管理员即使有 `member:*` 权限也无法访问。
 
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| GET | `/api/member/accounts` | 平台分页查询全局会员账号 |
-| POST | `/api/member/accounts` | 平台直接创建会员账号 |
-| GET | `/api/member/accounts/:id` | 查询会员账号详情（含各租户会员身份摘要） |
-| PUT | `/api/member/accounts/:id` | 修改全局会员资料（昵称、邮箱等） |
-| PUT | `/api/member/accounts/:id/mobile` | 修改会员绑定手机号（校验唯一性） |
-| PUT | `/api/member/accounts/:id/enabled` | 启用/禁用会员全局账号 |
-| DELETE | `/api/member/accounts/:id` | 删除/注销全局会员账号（按引用保护规则） |
-| DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | 解绑会员的社交登录绑定 |
+| 方法 | 路径 | 权限码 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/member/accounts` | `member:account:query` | 平台分页查询全局会员账号 |
+| POST | `/api/member/accounts` | `member:account:create` | 平台直接创建会员账号 |
+| GET | `/api/member/accounts/:id` | `member:account:detail` | 查询会员账号详情（含各租户会员身份摘要） |
+| PUT | `/api/member/accounts/:id` | `member:account:update` | 修改全局会员资料（昵称、手机号、邮箱等） |
+| PUT | `/api/member/accounts/:id/mobile` | `member:account:update` | 修改会员绑定手机号（复用修改权限码，校验唯一性） |
+| PUT | `/api/member/accounts/:id/enabled` | `member:account:status` | 启用/禁用会员全局账号 |
+| DELETE | `/api/member/accounts/:id` | `member:account:delete` | 删除/注销全局会员账号（按引用保护规则） |
+| DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | 无（仅超管） | 解绑会员的社交登录绑定（保留接口兼容，编辑抽屉已移除社交绑定区块，不生成按钮） |
 
 ### 会员计分公式与专用错误码
 
