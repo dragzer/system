@@ -26,6 +26,11 @@ data/uploads/
 .workbuddy/
 .workbuddy-ai/
 
+# --- build / deploy generated ---
+# Seeded by build/deploy/scripts (or dzb staging) when this checkout is used
+# directly as the Docker build context; not part of the source tree.
+.dockerignore
+
 # --- local dev runtime (host-run services) ---
 .runlogs/
 server/.runlogs/
