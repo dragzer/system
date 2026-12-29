@@ -374,6 +374,9 @@ func Routes() []plugin.Route {
 		// widgets (notice bell, marquee, settings) when a plugin is disabled.
 		// Appended so routes.golden stays append-only.
 		{Method: http.MethodGet, Path: "/api/auth/plugins", Handler: enabledPluginsHandler},
+		// Catalog of enabled social login providers, driven by the compiled
+		// plugin registry. Appended so routes.golden stays append-only.
+		{Method: http.MethodGet, Path: "/api/system/auth-providers/catalog", Platform: true, Permission: "system:config:auth-provider", MenuCode: "system_config_oauth", Handler: authProviderCatalogHandler},
 	}
 }
 

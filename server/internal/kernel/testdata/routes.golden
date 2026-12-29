@@ -188,3 +188,4 @@ POST|/api/auth/oauth/:id/callback|-|-|public
 POST|/api/system/auth-providers/:id/test|platform|system:config:auth-provider:update|protected
 GET|/api/auth/social-providers|-|-|protected
 GET|/api/auth/plugins|-|-|protected
+GET|/api/system/auth-providers/catalog|platform|-|protected

@@ -107,7 +107,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $4);
 -- name: ListAuthProviders :many
 SELECT id, user_type, provider_type, name, remark, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
-  callback_url, scopes, enabled, sort, updated_at
+  callback_url, scopes, enabled, sort, updated_at, plugin_id
 FROM sys_social_provider
 WHERE deleted_at IS NULL
 ORDER BY sort, id;
@@ -124,8 +124,8 @@ WHERE id = $1 AND deleted_at IS NULL;
 INSERT INTO sys_social_provider
   (user_type, provider_type, name, remark, client_id, client_secret_encrypted, authorization_url,
    token_url, user_info_url, agent_id, callback_url, scopes,
-   enabled, sort, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
+   enabled, sort, created_by, updated_by, plugin_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)
 RETURNING id;
 
 -- name: UpdateAuthProviderStatus :execrows
@@ -136,15 +136,15 @@ WHERE id = $2 AND deleted_at IS NULL;
 UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
   authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
   callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, updated_by = $13
-WHERE id = $14 AND deleted_at IS NULL;
+  enabled = $11, sort = $12, plugin_id = $13, updated_by = $14
+WHERE id = $15 AND deleted_at IS NULL;
 
 -- name: UpdateAuthProviderWithSecret :execrows
 UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
   authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
   callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, client_secret_encrypted = $13, updated_by = $14
-WHERE id = $15 AND deleted_at IS NULL;
+  enabled = $11, sort = $12, client_secret_encrypted = $13, plugin_id = $14, updated_by = $15
+WHERE id = $16 AND deleted_at IS NULL;
 
 -- name: UpdateAuthProviderCallbackURL :execrows
 -- The callback URL is derived from the request origin + provider id after

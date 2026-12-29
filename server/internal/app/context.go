@@ -22,6 +22,7 @@ import (
 	"dragz-admin/server/internal/ws"
 	"dragz-admin/server/platform/eventbus"
 	"dragz-admin/server/platform/mailer"
+	"dragz-admin/server/platform/oauth"
 	redisstore "github.com/zeromicro/go-zero/core/stores/redis"
 )
 
@@ -64,6 +65,10 @@ type Context struct {
 	// test or a misconfigured binary degrades to the pre-plugin behaviour
 	// instead of 404ing the whole API.
 	Plugins pluginstate.Runtime
+	// AuthProviders is the compiled provider registry assembled by kernel.Build.
+	// It is injected by api.RegisterRoutes; nil means no plugin contributed any
+	// provider and callers fall back to the legacy core whitelist in tests.
+	AuthProviders *oauth.Registry
 	// Bus is the process-local event bus for cross-plugin collaboration.
 	// Plugins must not import each other; they publish/subscribe here instead.
 	Bus *eventbus.Bus

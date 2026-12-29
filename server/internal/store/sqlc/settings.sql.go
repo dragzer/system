@@ -83,8 +83,8 @@ const createAuthProvider = `-- name: CreateAuthProvider :one
 INSERT INTO sys_social_provider
   (user_type, provider_type, name, remark, client_id, client_secret_encrypted, authorization_url,
    token_url, user_info_url, agent_id, callback_url, scopes,
-   enabled, sort, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
+   enabled, sort, created_by, updated_by, plugin_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)
 RETURNING id
 `
 
@@ -104,6 +104,7 @@ type CreateAuthProviderParams struct {
 	Enabled               bool   `json:"enabled"`
 	Sort                  int32  `json:"sort"`
 	CreatedBy             uint64 `json:"created_by"`
+	PluginID              string `json:"plugin_id"`
 }
 
 func (q *Queries) CreateAuthProvider(ctx context.Context, arg CreateAuthProviderParams) (int64, error) {
@@ -123,6 +124,7 @@ func (q *Queries) CreateAuthProvider(ctx context.Context, arg CreateAuthProvider
 		arg.Enabled,
 		arg.Sort,
 		arg.CreatedBy,
+		arg.PluginID,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -892,7 +894,7 @@ func (q *Queries) ListAllConfigs(ctx context.Context) ([]ListAllConfigsRow, erro
 const listAuthProviders = `-- name: ListAuthProviders :many
 SELECT id, user_type, provider_type, name, remark, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
-  callback_url, scopes, enabled, sort, updated_at
+  callback_url, scopes, enabled, sort, updated_at, plugin_id
 FROM sys_social_provider
 WHERE deleted_at IS NULL
 ORDER BY sort, id
@@ -915,6 +917,7 @@ type ListAuthProvidersRow struct {
 	Enabled               bool      `json:"enabled"`
 	Sort                  int32     `json:"sort"`
 	UpdatedAt             time.Time `json:"updated_at"`
+	PluginID              string    `json:"plugin_id"`
 }
 
 func (q *Queries) ListAuthProviders(ctx context.Context) ([]ListAuthProvidersRow, error) {
@@ -943,6 +946,7 @@ func (q *Queries) ListAuthProviders(ctx context.Context) ([]ListAuthProvidersRow
 			&i.Enabled,
 			&i.Sort,
 			&i.UpdatedAt,
+			&i.PluginID,
 		); err != nil {
 			return nil, err
 		}
@@ -1545,8 +1549,8 @@ const updateAuthProvider = `-- name: UpdateAuthProvider :execrows
 UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
   authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
   callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, updated_by = $13
-WHERE id = $14 AND deleted_at IS NULL
+  enabled = $11, sort = $12, plugin_id = $13, updated_by = $14
+WHERE id = $15 AND deleted_at IS NULL
 `
 
 type UpdateAuthProviderParams struct {
@@ -1562,6 +1566,7 @@ type UpdateAuthProviderParams struct {
 	Scopes           string `json:"scopes"`
 	Enabled          bool   `json:"enabled"`
 	Sort             int32  `json:"sort"`
+	PluginID         string `json:"plugin_id"`
 	UpdatedBy        uint64 `json:"updated_by"`
 	ID               int64  `json:"id"`
 }
@@ -1580,6 +1585,7 @@ func (q *Queries) UpdateAuthProvider(ctx context.Context, arg UpdateAuthProvider
 		arg.Scopes,
 		arg.Enabled,
 		arg.Sort,
+		arg.PluginID,
 		arg.UpdatedBy,
 		arg.ID,
 	)
@@ -1633,8 +1639,8 @@ const updateAuthProviderWithSecret = `-- name: UpdateAuthProviderWithSecret :exe
 UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
   authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
   callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, client_secret_encrypted = $13, updated_by = $14
-WHERE id = $15 AND deleted_at IS NULL
+  enabled = $11, sort = $12, client_secret_encrypted = $13, plugin_id = $14, updated_by = $15
+WHERE id = $16 AND deleted_at IS NULL
 `
 
 type UpdateAuthProviderWithSecretParams struct {
@@ -1651,6 +1657,7 @@ type UpdateAuthProviderWithSecretParams struct {
 	Enabled               bool   `json:"enabled"`
 	Sort                  int32  `json:"sort"`
 	ClientSecretEncrypted string `json:"client_secret_encrypted"`
+	PluginID              string `json:"plugin_id"`
 	UpdatedBy             uint64 `json:"updated_by"`
 	ID                    int64  `json:"id"`
 }
@@ -1670,6 +1677,7 @@ func (q *Queries) UpdateAuthProviderWithSecret(ctx context.Context, arg UpdateAu
 		arg.Enabled,
 		arg.Sort,
 		arg.ClientSecretEncrypted,
+		arg.PluginID,
 		arg.UpdatedBy,
 		arg.ID,
 	)

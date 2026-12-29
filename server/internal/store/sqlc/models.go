@@ -571,6 +571,7 @@ type SysSocialProvider struct {
 	UpdatedBy             uint64       `json:"updated_by"`
 	DeletedAt             sql.NullTime `json:"deleted_at"`
 	UserType              string       `json:"user_type"`
+	PluginID              string       `json:"plugin_id"`
 }
 
 type SysSocialUser struct {

@@ -82,6 +82,7 @@ func RegisterRoutes(server *rest.Server, ctx *app.Context) {
 	startupCtx := ctxkey.WithTenantID(ctxkey.WithRLSBypass(context.Background(), true), 1)
 	logx.Must(plugins.RunStartup(startupCtx))
 	ctx.Plugins = plugins
+	ctx.AuthProviders = registry.AuthProviders()
 
 	// Plugins that own background work (e.g. the notice due-dispatcher) start
 	// here, after the runtime snapshot exists so they can gate on Enabled. The

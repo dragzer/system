@@ -80,7 +80,7 @@ func bindOAuthHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 		provider, err := ctx.Auth.ActiveAuthProvider(r.Context(), state.ProviderID)
-		if err != nil {
+		if err != nil || !isAdminAuthProvider(ctx, r.Context(), provider.ProviderType) {
 			fail(w, r, http.StatusNotFound, 40401, "errors.oauth_provider_unavailable")
 			return
 		}
@@ -187,7 +187,13 @@ func listSocialProvidersHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.oauth_methods_load_failed")
 			return
 		}
-		ok(w, r, items)
+		visible := items[:0]
+		for _, item := range items {
+			if isAdminAuthProvider(ctx, r.Context(), item.ProviderType) {
+				visible = append(visible, item)
+			}
+		}
+		ok(w, r, visible)
 	}
 }
 

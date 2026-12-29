@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	"dragz-admin/server/internal/store"
+	"dragz-admin/server/platform/oauth"
 )
 
 // Provider adapters.
@@ -32,90 +32,58 @@ import (
 // Endpoint URLs come from the provider row; the vendor defaults below apply
 // when an operator leaves them empty (the admin UI prefills them too).
 
+// Vendor constants and defaults live in platform/oauth so catalog, form
+// validation and runtime adapters share one source of truth.
 const (
-	weChatAuthorizeDefault = "https://open.weixin.qq.com/connect/qrconnect"
-	weChatTokenDefault     = "https://api.weixin.qq.com/sns/oauth2/access_token"
-	weChatUserinfoDefault  = "https://api.weixin.qq.com/sns/userinfo"
-	weChatScopeDefault     = "snsapi_login"
+	weChatAuthorizeDefault = oauth.WeChatAuthorizeDefault
+	weChatTokenDefault     = oauth.WeChatTokenDefault
+	weChatUserinfoDefault  = oauth.WeChatUserinfoDefault
+	weChatScopeDefault     = oauth.WeChatScopeDefault
 
-	dingTalkAuthorizeDefault = "https://login.dingtalk.com/oauth2/auth"
-	dingTalkTokenDefault     = "https://api.dingtalk.com/v1.0/oauth2/userAccessToken"
-	dingTalkUserinfoDefault  = "https://api.dingtalk.com/v1.0/contact/users/me"
-	dingTalkScopeDefault     = "openid"
+	dingTalkAuthorizeDefault = oauth.DingTalkAuthorizeDefault
+	dingTalkTokenDefault     = oauth.DingTalkTokenDefault
+	dingTalkUserinfoDefault  = oauth.DingTalkUserinfoDefault
+	dingTalkScopeDefault     = oauth.DingTalkScopeDefault
 
-	feiShuAuthorizeDefault = "https://open.feishu.cn/open-apis/authen/v1/authorize"
-	feiShuTokenDefault     = "https://open.feishu.cn/open-apis/authen/v2/oauth/token"
-	feiShuUserinfoDefault  = "https://open.feishu.cn/open-apis/authen/v1/user_info"
+	feiShuAuthorizeDefault = oauth.FeiShuAuthorizeDefault
+	feiShuTokenDefault     = oauth.FeiShuTokenDefault
+	feiShuUserinfoDefault  = oauth.FeiShuUserinfoDefault
 
-	// 企业微信自建应用扫码登录：authorize 需要 corpid(appid) + agentid，
-	// 再用 corpid/corpsecret 换企业级 access_token 读取成员信息。
-	weComAuthorizeDefault  = "https://login.work.weixin.qq.com/wwlogin/sso/login"
-	weComTokenDefault      = "https://qyapi.weixin.qq.com/cgi-bin/gettoken"
-	weComUserinfoDefault   = "https://qyapi.weixin.qq.com/cgi-bin/auth/getuserinfo"
-	weComUserDetailDefault = "https://qyapi.weixin.qq.com/cgi-bin/user/get"
+	weComAuthorizeDefault  = oauth.WeComAuthorizeDefault
+	weComTokenDefault      = oauth.WeComTokenDefault
+	weComUserinfoDefault   = oauth.WeComUserinfoDefault
+	weComUserDetailDefault = oauth.WeComUserDetailDefault
 
-	// Apple Sign in with Apple: response_mode=form_post, client_secret is an
-	// ES256 JWT signed by the developer's .p8 key (stored as JSON in the
-	// client secret field), id_token verified against Apple's JWKS.
-	appleAuthorizeDefault = "https://appleid.apple.com/auth/authorize"
-	appleTokenDefault     = "https://appleid.apple.com/auth/token"
-	appleJWKSURL          = "https://appleid.apple.com/auth/keys"
-	appleIssuer           = "https://appleid.apple.com"
-	appleScopeDefault     = "name email"
+	appleAuthorizeDefault = oauth.AppleAuthorizeDefault
+	appleTokenDefault     = oauth.AppleTokenDefault
+	appleJWKSURL          = oauth.AppleJWKSURL
+	appleIssuer           = oauth.AppleIssuer
+	appleScopeDefault     = oauth.AppleScopeDefault
 
-	gitLabAuthorizeDefault = "https://gitlab.com/oauth/authorize"
-	gitLabTokenDefault     = "https://gitlab.com/oauth/token"
-	gitLabUserinfoDefault  = "https://gitlab.com/api/v4/user"
-	gitLabScopeDefault     = "read_user"
+	gitLabAuthorizeDefault = oauth.GitLabAuthorizeDefault
+	gitLabTokenDefault     = oauth.GitLabTokenDefault
+	gitLabUserinfoDefault  = oauth.GitLabUserinfoDefault
+	gitLabScopeDefault     = oauth.GitLabScopeDefault
 
-	gitHubAuthorizeDefault = "https://github.com/login/oauth/authorize"
-	gitHubTokenDefault     = "https://github.com/login/oauth/access_token"
-	gitHubUserinfoDefault  = "https://api.github.com/user"
-	gitHubScopeDefault     = "read:user user:email"
+	gitHubAuthorizeDefault = oauth.GitHubAuthorizeDefault
+	gitHubTokenDefault     = oauth.GitHubTokenDefault
+	gitHubUserinfoDefault  = oauth.GitHubUserinfoDefault
+	gitHubScopeDefault     = oauth.GitHubScopeDefault
 
-	googleAuthorizeDefault = "https://accounts.google.com/o/oauth2/v2/auth"
-	googleTokenDefault     = "https://oauth2.googleapis.com/token"
-	googleUserinfoDefault  = "https://openidconnect.googleapis.com/v1/userinfo"
-	googleScopeDefault     = "openid email profile"
+	googleAuthorizeDefault = oauth.GoogleAuthorizeDefault
+	googleTokenDefault     = oauth.GoogleTokenDefault
+	googleUserinfoDefault  = oauth.GoogleUserinfoDefault
+	googleScopeDefault     = oauth.GoogleScopeDefault
 )
 
-type providerEndpoints struct {
-	AuthorizeURL string
-	TokenURL     string
-	UserInfoURL  string
-	Scopes       string
-}
+type providerEndpoints = oauth.Endpoints
 
-// defaultEndpointsFor returns the vendor defaults baked into the binary.
 func defaultEndpointsFor(providerType string) (providerEndpoints, bool) {
-	switch providerType {
-	case "wechat":
-		return providerEndpoints{weChatAuthorizeDefault, weChatTokenDefault, weChatUserinfoDefault, weChatScopeDefault}, true
-	case "dingtalk":
-		return providerEndpoints{dingTalkAuthorizeDefault, dingTalkTokenDefault, dingTalkUserinfoDefault, dingTalkScopeDefault}, true
-	case "feishu":
-		return providerEndpoints{feiShuAuthorizeDefault, feiShuTokenDefault, feiShuUserinfoDefault, ""}, true
-	case "wecom":
-		return providerEndpoints{weComAuthorizeDefault, weComTokenDefault, weComUserinfoDefault, ""}, true
-	case "apple":
-		return providerEndpoints{appleAuthorizeDefault, appleTokenDefault, "", appleScopeDefault}, true
-	case "gitlab":
-		return providerEndpoints{gitLabAuthorizeDefault, gitLabTokenDefault, gitLabUserinfoDefault, gitLabScopeDefault}, true
-	case "github":
-		return providerEndpoints{gitHubAuthorizeDefault, gitHubTokenDefault, gitHubUserinfoDefault, gitHubScopeDefault}, true
-	case "google":
-		return providerEndpoints{googleAuthorizeDefault, googleTokenDefault, googleUserinfoDefault, googleScopeDefault}, true
-	default:
-		return providerEndpoints{}, false
-	}
+	return oauth.DefaultEndpointsFor(providerType)
 }
 
 func endpointOr(configured, fallback string) string {
-	trimmed := strings.TrimSpace(configured)
-	if trimmed != "" {
-		return trimmed
-	}
-	return fallback
+	return oauth.EndpointOr(configured, fallback)
 }
 
 // buildOAuthAuthorizeURL renders the redirect target for one provider. state
@@ -232,46 +200,18 @@ func fetchStandardProfile(ctx context.Context, provider store.AuthProvider, secr
 }
 
 func decodeJSONResponse(ctx context.Context, client *http.Client, request *http.Request) (map[string]any, error) {
-	response, err := client.Do(request)
-	if err != nil {
-		return nil, err
-	}
-	defer response.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1024*1024))
-	if err != nil {
-		return nil, err
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, errors.New("oauth endpoint rejected request")
-	}
-	var values map[string]any
-	if json.Unmarshal(body, &values) != nil {
-		return nil, errors.New("oauth endpoint response is not JSON")
-	}
-	return values, nil
+	return oauth.DecodeJSONResponse(ctx, client, request)
 }
 
 // getEndpointJSON issues an authenticated GET and decodes the JSON envelope.
 func getEndpointJSON(ctx context.Context, target string, headers map[string]string, allowPrivate bool) (map[string]any, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
-	if err != nil {
-		return nil, err
-	}
-	for key, value := range headers {
-		request.Header.Set(key, value)
-	}
-	return decodeJSONResponse(ctx, oauthHTTPClient(allowPrivate), request)
+	return oauth.GetEndpointJSON(ctx, target, headers, allowPrivate)
 }
 
 // weChatError reports the errcode/errmsg envelope that every 微信/企业微信
 // endpoint uses instead of HTTP status codes.
 func weChatError(values map[string]any) error {
-	if code, exists := values["errcode"]; exists {
-		if numeric, ok := code.(float64); ok && numeric != 0 {
-			return errors.New("wechat endpoint returned an error code")
-		}
-	}
-	return nil
+	return oauth.WeChatError(values)
 }
 
 func fetchWeChatProfile(ctx context.Context, provider store.AuthProvider, secret, code string, allowPrivate bool) (store.ExternalProfile, error) {
@@ -598,21 +538,10 @@ func fetchAppleProfile(ctx context.Context, provider store.AuthProvider, secret,
 }
 
 func unwrapData(values map[string]any) map[string]any {
-	if nested, ok := values["data"].(map[string]any); ok {
-		return nested
-	}
-	return values
+	return oauth.UnwrapData(values)
 }
 
 // encodeRawProfile keeps the vendor payload for sys_social_user.profile_json.
 func encodeRawProfile(values map[string]any) string {
-	payload, err := json.Marshal(values)
-	if err != nil {
-		return ""
-	}
-	raw := string(payload)
-	if len(raw) > 32*1024 {
-		raw = raw[:32*1024]
-	}
-	return raw
+	return oauth.EncodeRawProfile(values)
 }

@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -81,6 +83,9 @@ func listPluginsHandler(ctx *app.Context) http.HandlerFunc {
 			items[i].Name = localizePluginMeta(r, items[i].ID, items[i].Name, true)
 			items[i].Description = localizePluginMeta(r, items[i].ID, items[i].Description, false)
 			items[i].LastError = localizedStored(r, items[i].LastError)
+			if ctx.AuthProviders != nil {
+				items[i].ProviderTypes = ctx.AuthProviders.PluginTypes(items[i].ID)
+			}
 		}
 		ok(w, r, items)
 	}
@@ -101,9 +106,64 @@ func installPluginHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 
+		// Optional install-time provider selection. A plugin that declares
+		// ProviderSelectionKey accepts {"providers": [...]} and persists the
+		// chosen types in sys_config; unselected vendors never appear in the
+		// catalog or login UI.
+		var req struct {
+			Providers *[]string `json:"providers"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+			fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.invalid_selection")
+			return
+		}
+		var selectionKey, selectionJSON string
+		if req.Providers != nil {
+			if ctx.AuthProviders == nil || ctx.Auth == nil {
+				fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.selection_not_supported")
+				return
+			}
+			selectionKey = ctx.AuthProviders.SelectionKey(pluginID)
+			if selectionKey == "" {
+				fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.selection_not_supported")
+				return
+			}
+			allowed := make(map[string]bool)
+			for _, providerType := range ctx.AuthProviders.PluginTypes(pluginID) {
+				allowed[providerType] = true
+			}
+			chosen := make([]string, 0, len(*req.Providers))
+			seen := make(map[string]bool)
+			for _, raw := range *req.Providers {
+				providerType := strings.TrimSpace(raw)
+				if !allowed[providerType] {
+					fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.provider_invalid")
+					return
+				}
+				if !seen[providerType] {
+					seen[providerType] = true
+					chosen = append(chosen, providerType)
+				}
+			}
+			payload, err := json.Marshal(chosen)
+			if err != nil {
+				fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.plugin.install_failed")
+				return
+			}
+			selectionJSON = string(payload)
+		}
+
 		err := ctx.Plugins.Install(r.Context(), pluginID)
 		switch {
 		case err == nil:
+			if selectionJSON != "" {
+				operatorID, _ := currentUserID(r.Context())
+				if err := ctx.Auth.UpdateConfig(r.Context(), selectionKey, selectionJSON, operatorID); err != nil {
+					logx.WithContext(r.Context()).Errorf("save provider selection for plugin %q: %v", pluginID, err)
+					fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.plugin.selection_save_failed")
+					return
+				}
+			}
 			requestJobReconcile(ctx, r.Context())
 			ok(w, r, map[string]bool{"success": true})
 		case errors.Is(err, pluginstate.ErrNotFound):

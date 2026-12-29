@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/store"
+	"dragz-admin/server/platform/oauth"
 )
 
 // oauthProviderTestCheck is one probe result returned by the "test connection"
@@ -164,20 +164,5 @@ func runOAuthProviderCheck(ctx context.Context, provider store.AuthProvider, dec
 // below 500 as reachable: token endpoints routinely answer 400/401/405 to a
 // bare GET, which still proves DNS, TLS and routing work.
 func probeOAuthEndpoint(ctx context.Context, target string, allowPrivate bool) (bool, string) {
-	probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	request, err := http.NewRequestWithContext(probeCtx, http.MethodGet, target, nil)
-	if err != nil {
-		return false, err.Error()
-	}
-	request.Header.Set("Accept", "application/json")
-	response, err := oauthHTTPClient(allowPrivate).Do(request)
-	if err != nil {
-		return false, err.Error()
-	}
-	defer response.Body.Close()
-	if response.StatusCode >= 500 {
-		return false, fmt.Sprintf("HTTP %d", response.StatusCode)
-	}
-	return true, fmt.Sprintf("HTTP %d", response.StatusCode)
+	return oauth.ProbeEndpoint(ctx, target, allowPrivate)
 }

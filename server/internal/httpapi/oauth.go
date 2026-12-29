@@ -4,16 +4,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +18,7 @@ import (
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/store"
+	"dragz-admin/server/platform/oauth"
 )
 
 type oauthState struct {
@@ -72,7 +70,15 @@ func publicAuthProvidersHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.oauth_methods_load_failed")
 			return
 		}
-		ok(w, r, items)
+		// Only admin-surface providers whose owning plugin is enabled may be
+		// advertised on the admin login page.
+		visible := items[:0]
+		for _, item := range items {
+			if isAdminAuthProvider(ctx, r.Context(), item.ProviderType) {
+				visible = append(visible, item)
+			}
+		}
+		ok(w, r, visible)
 	}
 }
 
@@ -84,7 +90,7 @@ func startOAuthHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 		provider, err := ctx.Auth.ActiveAuthProvider(r.Context(), providerID)
-		if err != nil {
+		if err != nil || !isAdminAuthProvider(ctx, r.Context(), provider.ProviderType) {
 			fail(w, r, http.StatusNotFound, 40401, "errors.oauth_provider_unavailable")
 			return
 		}
@@ -163,7 +169,7 @@ func oauthCallbackHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 		provider, err := ctx.Auth.ActiveAuthProvider(r.Context(), providerID)
-		if err != nil {
+		if err != nil || !isAdminAuthProvider(ctx, r.Context(), provider.ProviderType) {
 			fail(w, r, http.StatusNotFound, 40401, "errors.oauth_provider_unavailable")
 			return
 		}
@@ -464,62 +470,12 @@ func fetchGitHubVerifiedEmail(ctx context.Context, userInfoURL, accessToken stri
 }
 
 func firstString(values map[string]any, keys ...string) string {
-	for _, key := range keys {
-		if value, exists := values[key]; exists && value != nil {
-			switch typed := value.(type) {
-			case string:
-				if strings.TrimSpace(typed) != "" {
-					return strings.TrimSpace(typed)
-				}
-			case float64:
-				return strconv.FormatInt(int64(typed), 10)
-			}
-		}
-	}
-	return ""
+	return oauth.FirstString(values, keys...)
 }
 
-// oauthHTTPClient returns the outbound client for token/userinfo/discovery
-// calls. Unless allowPrivate is set (local development), the dialer resolves
-// the host once and refuses non-public addresses, so an operator-supplied URL
-// cannot be pointed at loopback, RFC1918 or cloud metadata endpoints.
+// oauthHTTPClient is the shared outbound client; see platform/oauth.HTTPClient.
 func oauthHTTPClient(allowPrivate bool) *http.Client {
-	transport := &http.Transport{
-		Proxy:               http.ProxyFromEnvironment,
-		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
-		TLSHandshakeTimeout: 10 * time.Second,
-	}
-	if !allowPrivate {
-		base := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
-		transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
-			}
-			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-			if err != nil {
-				return nil, err
-			}
-			if len(ips) == 0 {
-				return nil, errors.New("oauth endpoint has no address")
-			}
-			for _, ip := range ips {
-				if !isPublicIP(ip.IP) {
-					return nil, errors.New("oauth endpoint resolves to a non-public address")
-				}
-			}
-			var lastErr error
-			for _, ip := range ips {
-				conn, err := base.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-				lastErr = err
-			}
-			return nil, lastErr
-		}
-	}
-	return &http.Client{Timeout: 15 * time.Second, Transport: transport}
+	return oauth.HTTPClient(allowPrivate)
 }
 
 func encodeOAuthState(ctx *app.Context, state oauthState) (string, error) {
@@ -598,24 +554,9 @@ func oauthStateCookieName(providerID uint64) string {
 }
 
 func safeReturnPath(value string) string {
-	value = strings.TrimSpace(value)
-	if value == "" || !strings.HasPrefix(value, "/") || strings.HasPrefix(value, "//") {
-		return "/auth/oauth-callback"
-	}
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.IsAbs() || parsed.Host != "" {
-		return "/auth/oauth-callback"
-	}
-	return value
+	return oauth.SafeReturnPath(value)
 }
 
 func addQueryValue(rawURL, key, value string) string {
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return "/auth/oauth-callback?code=" + url.QueryEscape(value)
-	}
-	query := parsed.Query()
-	query.Set(key, value)
-	parsed.RawQuery = query.Encode()
-	return parsed.String()
+	return oauth.AddQueryValue(rawURL, key, value)
 }

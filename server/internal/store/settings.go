@@ -85,6 +85,7 @@ type AuthProvider struct {
 	Enabled          bool      `json:"enabled"`
 	Sort             int       `json:"sort"`
 	UpdatedAt        time.Time `json:"updatedAt"`
+	PluginID         string    `json:"pluginId"`
 }
 
 // SaveAuthProviderInput is the payload shared by create and update. The secret arrives already encrypted.
@@ -103,6 +104,7 @@ type SaveAuthProviderInput struct {
 	Scopes                string
 	Enabled               bool
 	Sort                  int
+	PluginID              string
 }
 
 // StorageConfig is one sys_storage_config row. The access key and secret hold ciphertext, and the list query masks them.
@@ -607,12 +609,12 @@ func (r *AuthRepository) ResetTenantOverride(ctx context.Context, key string, op
 	return tx.Commit()
 }
 
-func mapAuthProviderRow(id int64, userType, providerType, name, remark, clientID, secret, authURL, tokenURL, userInfoURL, agentID, callbackURL, scopes string, enabled bool, sort int32, updatedAt time.Time) AuthProvider {
+func mapAuthProviderRow(id int64, userType, providerType, name, remark, clientID, secret, authURL, tokenURL, userInfoURL, agentID, callbackURL, scopes string, enabled bool, sort int32, updatedAt time.Time, pluginID string) AuthProvider {
 	item := AuthProvider{
 		ID: uint64(id), UserType: userType, ProviderType: providerType, Name: name, Remark: remark, ClientID: clientID,
 		ClientSecret: secret, AuthorizationURL: authURL, TokenURL: tokenURL, UserInfoURL: userInfoURL,
 		AgentID: agentID, CallbackURL: callbackURL, Scopes: scopes,
-		Enabled: enabled, Sort: int(sort), UpdatedAt: updatedAt,
+		Enabled: enabled, Sort: int(sort), UpdatedAt: updatedAt, PluginID: pluginID,
 	}
 	return item
 }
@@ -629,7 +631,7 @@ func (r *AuthRepository) ListAuthProviders(ctx context.Context) ([]AuthProvider,
 	for _, row := range rows {
 		item := mapAuthProviderRow(row.ID, row.UserType, row.ProviderType, row.Name, row.Remark, row.ClientID, row.ClientSecretEncrypted,
 			row.AuthorizationUrl, row.TokenUrl, row.UserInfoUrl, row.AgentID, row.CallbackUrl, row.Scopes,
-			row.Enabled, row.Sort, row.UpdatedAt)
+			row.Enabled, row.Sort, row.UpdatedAt, row.PluginID)
 		items = append(items, item)
 	}
 	return items, nil
@@ -645,10 +647,12 @@ func (r *AuthRepository) AuthProviderUserType(ctx context.Context, providerID ui
 	return r.queries.GetAuthProviderUserType(ctx, int64(providerID))
 }
 
-// wrapAuthProviderDuplicate maps the partial unique index on enabled
-// (user_type, provider_type) rows to a sentinel the API can explain.
+// wrapAuthProviderDuplicate maps either uniqueness guard on sys_social_provider
+// to a sentinel the API can explain: one enabled row per (user_type, type) and
+// at most one row per provider type overall.
 func wrapAuthProviderDuplicate(err error) error {
-	if ConstraintName(err) == "uk_social_provider_one_enabled" {
+	switch ConstraintName(err) {
+	case "uk_social_provider_one_enabled", "uk_social_provider_one_row":
 		return errors.Join(ErrAuthProviderDuplicateEnabled, err)
 	}
 	return err
@@ -662,7 +666,7 @@ func (r *AuthRepository) CreateAuthProvider(ctx context.Context, input SaveAuthP
 		TokenUrl: input.TokenURL, UserInfoUrl: input.UserInfoURL, AgentID: input.AgentID,
 		CallbackUrl: input.CallbackURL, Scopes: input.Scopes,
 		Enabled: input.Enabled, Sort: int32(input.Sort),
-		CreatedBy: operatorID,
+		CreatedBy: operatorID, PluginID: input.PluginID,
 	})
 	return uint64(id), wrapAuthProviderDuplicate(err)
 }
@@ -675,14 +679,14 @@ func (r *AuthRepository) UpdateAuthProvider(ctx context.Context, providerID uint
 		AuthorizationUrl: input.AuthorizationURL, TokenUrl: input.TokenURL, UserInfoUrl: input.UserInfoURL,
 		AgentID: input.AgentID, CallbackUrl: input.CallbackURL, Scopes: input.Scopes,
 		Enabled: input.Enabled, Sort: int32(input.Sort), ID: int64(providerID),
-		UpdatedBy: operatorID,
+		UpdatedBy: operatorID, PluginID: input.PluginID,
 	}
 	affected, err := r.queries.UpdateAuthProviderWithSecret(ctx, sqlcstore.UpdateAuthProviderWithSecretParams{
 		ProviderType: base.ProviderType, Name: base.Name, Remark: base.Remark, ClientID: base.ClientID,
 		AuthorizationUrl: base.AuthorizationUrl, TokenUrl: base.TokenUrl, UserInfoUrl: base.UserInfoUrl,
 		AgentID: base.AgentID, CallbackUrl: base.CallbackUrl, Scopes: base.Scopes,
 		Enabled: base.Enabled, Sort: base.Sort, ClientSecretEncrypted: input.ClientSecretEncrypted, ID: base.ID,
-		UpdatedBy: operatorID,
+		UpdatedBy: operatorID, PluginID: input.PluginID,
 	})
 	if err != nil {
 		return wrapAuthProviderDuplicate(err)

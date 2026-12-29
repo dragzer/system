@@ -268,6 +268,7 @@ CREATE TABLE sys_social_provider (
   updated_by BIGINT NOT NULL DEFAULT 0,
   deleted_at TIMESTAMPTZ NULL,
   user_type VARCHAR(16) NOT NULL DEFAULT 'admin' CHECK (user_type IN ('admin', 'member')),
+  plugin_id VARCHAR(32) NOT NULL DEFAULT '',
   PRIMARY KEY (id)
 );
 
@@ -803,6 +804,9 @@ CREATE INDEX idx_social_provider_type ON sys_social_provider (provider_type);
 -- the old config before enabling the new one.
 CREATE UNIQUE INDEX uk_social_provider_one_enabled
   ON sys_social_provider (user_type, provider_type) WHERE enabled AND deleted_at IS NULL;
+CREATE UNIQUE INDEX uk_social_provider_one_row
+  ON sys_social_provider (provider_type) WHERE deleted_at IS NULL;
+CREATE INDEX idx_social_provider_plugin_id ON sys_social_provider (plugin_id);
 
 CREATE INDEX idx_storage_default ON sys_storage_config (is_default, enabled);
 

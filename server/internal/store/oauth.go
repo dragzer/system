@@ -86,7 +86,7 @@ func (r *AuthRepository) ActiveAuthProvider(ctx context.Context, providerID uint
 	}
 	return mapAuthProviderRow(row.ID, "admin", row.ProviderType, row.Name, "", row.ClientID, row.ClientSecretEncrypted,
 		row.AuthorizationUrl, row.TokenUrl, row.UserInfoUrl, row.AgentID, row.CallbackUrl, row.Scopes,
-		row.Enabled, row.Sort, row.UpdatedAt), nil
+		row.Enabled, row.Sort, row.UpdatedAt, ""), nil
 }
 
 func profileJSON(raw string) pqtype.NullRawMessage {
