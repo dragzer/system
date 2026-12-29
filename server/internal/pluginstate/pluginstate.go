@@ -39,12 +39,23 @@ type Info struct {
 	// PendingMigrations is how many SQL files would run on the next install or enable.
 	PendingMigrations int `json:"pendingMigrations"`
 	// ProviderSelectionKey is the sys_config key storing the selected provider
-	// types for this plugin (empty when the plugin has no install choices).
+	// types for this plugin (empty when the plugin has no enable choices).
 	ProviderSelectionKey string `json:"providerSelectionKey"`
 	// ProviderTypes lists every provider type the plugin can contribute,
-	// independent of the current selection, for the install dialog.
+	// independent of the current selection, for the enable dialog.
 	ProviderTypes []string `json:"providerTypes"`
+	// SelectedProviders lists the provider types currently chosen for this
+	// plugin, read from ProviderSelectionKey. The enable dialog prefills from
+	// it so re-enabling never wipes an existing choice.
+	SelectedProviders []string `json:"selectedProviders"`
 }
+
+// EnableHook runs inside Enable after migrations and config/menu syncs, and
+// before the plugin's enabled flag flips. A failing hook must leave the plugin
+// disabled. Hooks carry no pluginstate dependencies: the HTTP layer uses them
+// to persist enable-time choices such as provider selection atomically with
+// the toggle.
+type EnableHook func(context.Context) error
 
 // Runtime is the read/write surface consumed by app.Context and the HTTP
 // layer. Implemented by platform/plugincenter.
@@ -59,8 +70,9 @@ type Runtime interface {
 	// Install runs pending migrations and marks the plugin installed without
 	// enabling it. The administrator must call Enable separately.
 	Install(ctx context.Context, pluginID string) error
-	// Enable runs any pending migrations, syncs menus, then marks the plugin enabled.
-	Enable(ctx context.Context, pluginID string) error
+	// Enable runs any pending migrations, syncs menus, executes hooks, then
+	// marks the plugin enabled.
+	Enable(ctx context.Context, pluginID string, hooks ...EnableHook) error
 	// Disable marks the plugin disabled. It never drops data.
 	Disable(ctx context.Context, pluginID string) error
 	// Uninstall removes every trace of a disabled plugin: the tables it

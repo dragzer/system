@@ -107,6 +107,10 @@ type PluginStore interface {
 	// SyncTenantSettings aligns plugin-owned sys_config rows with the active
 	// plugin declarations and removes stale keys/overrides for those plugins.
 	SyncTenantSettings(ctx context.Context, plugins []string, entries []TenantSettingEntry) error
+	// ConfigValues reads platform sys_config values for the given keys,
+	// omitting keys that do not exist yet. Used to surface plugin-owned
+	// selections in the plugin center list.
+	ConfigValues(ctx context.Context, keys []string) (map[string]string, error)
 	ListPlugins(ctx context.Context) ([]PluginRecord, error)
 	SetPluginEnabled(ctx context.Context, pluginID string, enabled bool) (bool, error)
 	// MarkPluginInstalled records that Install finished without enabling.

@@ -40,6 +40,8 @@ type fakeRepo struct {
 	syncedTenantSettings [][]store.TenantSettingEntry
 	convergedCompiled    []string
 	convergedLegacy      map[string]string
+	// configValues mimics the platform sys_config rows read by List.
+	configValues map[string]string
 }
 
 func newFakeRepo() *fakeRepo {
@@ -48,6 +50,7 @@ func newFakeRepo() *fakeRepo {
 		applied:      map[string]map[string]string{},
 		failVersions: map[string]bool{},
 		menuCodes:    map[string]uint64{},
+		configValues: map[string]string{},
 	}
 }
 
@@ -59,6 +62,16 @@ func (f *fakeRepo) SyncPermissionMenus(_ context.Context, buttons []menuperm.But
 	f.syncCalls++
 	f.syncedButtons = buttons
 	return nil
+}
+
+func (f *fakeRepo) ConfigValues(_ context.Context, keys []string) (map[string]string, error) {
+	out := make(map[string]string, len(keys))
+	for _, key := range keys {
+		if value, ok := f.configValues[key]; ok {
+			out[key] = value
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeRepo) SyncPluginMenus(_ context.Context, pluginIDs []string, nodes []menuperm.MenuNode) error {
@@ -202,7 +215,7 @@ func metas() []plugin.Meta {
 	return []plugin.Meta{
 		{ID: "system", Name: "系统核心", Version: "1.0.0", Builtin: true},
 		{ID: "demo", Name: "示例插件", Version: "0.1.0", DependsOn: []string{"system"},
-			DropTables: []string{"demo"}},
+			DropTables: []string{"demo"}, ProviderSelectionKey: "demo.enabledProviders"},
 		{ID: "extra", Name: "依赖 demo 的插件", Version: "0.1.0", DependsOn: []string{"demo"}},
 	}
 }
@@ -294,6 +307,78 @@ func TestEnableRunsMigrationsThenFlipsFlag(t *testing.T) {
 	if repo.applyCalls != before {
 		t.Fatalf("applyCalls = %d, want %d (nothing to do)", repo.applyCalls, before)
 	}
+}
+
+func TestEnableRunsHooksAfterMigrationsBeforeFlip(t *testing.T) {
+	service, repo := newService(t)
+	if err := service.RunStartup(context.Background()); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+
+	order := []string{}
+	hook := func(context.Context) error {
+		order = append(order, "hook")
+		if service.Enabled("demo") {
+			t.Error("hook must run before the enabled flag flips")
+		}
+		if len(repo.applied["demo"]) != 2 {
+			t.Errorf("hook must run after migrations, applied = %v", repo.applied["demo"])
+		}
+		return nil
+	}
+	if err := service.Enable(context.Background(), "demo", hook); err != nil {
+		t.Fatalf("Enable: %v", err)
+	}
+	order = append(order, "enabled")
+	if strings.Join(order, ",") != "hook,enabled" || !service.Enabled("demo") {
+		t.Fatalf("order = %v, want [hook enabled]", order)
+	}
+}
+
+func TestEnableHookFailureKeepsPluginDisabled(t *testing.T) {
+	service, _ := newService(t)
+	if err := service.RunStartup(context.Background()); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+
+	wantErr := errors.New("config write failed")
+	calls := 0
+	err := service.Enable(context.Background(), "demo", func(context.Context) error {
+		calls++
+		return wantErr
+	})
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("Enable = %v, want %v", err, wantErr)
+	}
+	if calls != 1 || service.Enabled("demo") {
+		t.Fatalf("calls = %d, enabled = %v; failing hook must leave plugin off", calls, service.Enabled("demo"))
+	}
+}
+
+func TestListExposesSelectedProviders(t *testing.T) {
+	service, repo := newService(t)
+	if err := service.RunStartup(context.Background()); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+	repo.configValues["demo.enabledProviders"] = `["github", "wechat", "github", ""]`
+
+	items, err := service.List(context.Background())
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	for _, item := range items {
+		if item.ID != "demo" {
+			continue
+		}
+		if item.ProviderSelectionKey != "demo.enabledProviders" {
+			t.Fatalf("selection key = %q", item.ProviderSelectionKey)
+		}
+		if strings.Join(item.SelectedProviders, ",") != "github,wechat" {
+			t.Fatalf("selected = %v, want [github wechat]", item.SelectedProviders)
+		}
+		return
+	}
+	t.Fatal("List did not return demo")
 }
 
 func TestEnableRejectsDisabledDependency(t *testing.T) {

@@ -9,13 +9,16 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/zeromicro/go-zero/rest/pathvar"
 
 	"dragz-admin/server/internal/app"
+	apierrors "dragz-admin/server/internal/pkg/errors"
 	"dragz-admin/server/internal/pluginstate"
 	"dragz-admin/server/internal/store"
+	"dragz-admin/server/platform/oauth"
 )
 
 // fakeRuntime is a pluginstate.Runtime with observable calls.
@@ -30,8 +33,10 @@ type fakeRuntime struct {
 	installCalls   []string
 	enableCalls    []string
 	disableCall    []string
-	uninstallErr   error
-	uninstallCalls []string
+	uninstallErr    error
+	uninstallCalls  []string
+	enableHookCalls int
+	enableHookErr   error
 }
 
 func (f *fakeRuntime) Enabled(id string) bool { return f.enabled[id] }
@@ -49,8 +54,17 @@ func (f *fakeRuntime) Install(_ context.Context, id string) error {
 	return f.installErr
 }
 
-func (f *fakeRuntime) Enable(_ context.Context, id string) error {
+func (f *fakeRuntime) Enable(_ context.Context, id string, hooks ...pluginstate.EnableHook) error {
 	f.enableCalls = append(f.enableCalls, id)
+	for _, hook := range hooks {
+		f.enableHookCalls++
+		if f.enableHookErr != nil {
+			return f.enableHookErr
+		}
+		if err := hook(context.Background()); err != nil {
+			return err
+		}
+	}
 	return f.enableErr
 }
 
@@ -189,6 +203,122 @@ func TestUpdatePluginStatusEnables(t *testing.T) {
 	}
 	if len(runtime.disableCall) != 0 {
 		t.Fatalf("disable calls = %v, want none", runtime.disableCall)
+	}
+}
+
+func TestValidateProviderSelection(t *testing.T) {
+	registry := oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", OwnerPlugin: "social"},
+		{Type: "wechat", OwnerPlugin: "social"},
+	}, map[string]string{"social": "social.enabledProviders"})
+	ctx := &app.Context{AuthProviders: registry, Auth: store.NewAuthRepository(nil)}
+
+	key, payload, errKey := validateProviderSelection(ctx, "social", []string{" github ", "wechat", "github"})
+	if errKey != "" || key != "social.enabledProviders" || payload != `["github","wechat"]` {
+		t.Fatalf("got (%q, %q, %q), want selection persisted", key, payload, errKey)
+	}
+	if _, _, errKey := validateProviderSelection(ctx, "social", []string{"unknown"}); errKey != "errors.plugin.provider_invalid" {
+		t.Fatalf("invalid provider error key = %q", errKey)
+	}
+	if _, _, errKey := validateProviderSelection(ctx, "demo", []string{"github"}); errKey != "errors.plugin.selection_not_supported" {
+		t.Fatalf("unsupported plugin error key = %q", errKey)
+	}
+	if _, _, errKey := validateProviderSelection(&app.Context{}, "social", []string{"github"}); errKey != "errors.plugin.selection_not_supported" {
+		t.Fatalf("missing registry error key = %q", errKey)
+	}
+}
+
+func enableWithProvidersRequest(t *testing.T, pluginID string, providers []string) *http.Request {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{"enabled": true, "providers": providers})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	request := httptest.NewRequest(http.MethodPut, "/api/system/plugins/x/enabled", strings.NewReader(string(body)))
+	request.Header.Set("Content-Type", "application/json")
+	return pathvar.WithVars(request, map[string]string{"id": pluginID})
+}
+
+func TestUpdatePluginStatusEnablesWithProviderSelection(t *testing.T) {
+	registry := oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", OwnerPlugin: "social"},
+	}, map[string]string{"social": "social.enabledProviders"})
+	runtime := newRuntime()
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	ctx := &app.Context{
+		Auth:          store.NewAuthRepository(&store.DB{DB: db}),
+		AuthProviders: registry,
+		Plugins:       runtime,
+	}
+	mock.ExpectBegin()
+	mock.ExpectExec(`SELECT set_config\('app\.tenant_id'`).WithArgs("0").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(`SELECT set_config\('app\.rls_bypass'`).WithArgs("true").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery("FROM sys_config").WithArgs("social.enabledProviders").WillReturnRows(
+		sqlmock.NewRows([]string{
+			"id", "config_group", "config_key", "name", "value_type", "config_value", "default_value",
+			"is_secret", "is_readonly", "tenant_overridable", "effect_mode", "remark", "owner_plugin", "plugin_meta", "updated_at",
+		}).AddRow(uint64(1), "basic", "social.enabledProviders", "label", "json", `[]`, `[]`, false, false, false, "immediate", "", "", []byte(`{}`), time.Now()),
+	)
+	mock.ExpectExec("UPDATE sys_config SET config_value").
+		WithArgs(`["github"]`, "social.enabledProviders", uint64(0)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec("INSERT INTO sys_config_log").WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectCommit()
+
+	rec := httptest.NewRecorder()
+	updatePluginStatusHandler(ctx)(rec, enableWithProvidersRequest(t, "social", []string{"github"}))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	if runtime.enableHookCalls != 1 || len(runtime.enableCalls) != 1 {
+		t.Fatalf("hooks = %d, enable calls = %v, want one of each", runtime.enableHookCalls, runtime.enableCalls)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("config write expectations: %v", err)
+	}
+}
+
+func TestUpdatePluginStatusRejectsInvalidProviderSelection(t *testing.T) {
+	registry := oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", OwnerPlugin: "social"},
+	}, map[string]string{"social": "social.enabledProviders"})
+	runtime := newRuntime()
+	ctx := newTestContext(t, runtime)
+	ctx.AuthProviders = registry
+
+	rec := httptest.NewRecorder()
+	updatePluginStatusHandler(ctx)(rec, enableWithProvidersRequest(t, "social", []string{"google"}))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", rec.Code)
+	}
+	if body := decodeEnvelope(t, rec); body.Code != apierrors.CodeValidation {
+		t.Fatalf("code = %d, want %d", body.Code, apierrors.CodeValidation)
+	}
+	if len(runtime.enableCalls) != 0 || runtime.enableHookCalls != 0 {
+		t.Fatal("invalid selection must not call Enable")
+	}
+}
+
+func TestUpdatePluginStatusMapsSelectionSaveFailure(t *testing.T) {
+	registry := oauth.NewRegistry([]oauth.AuthProviderSpec{
+		{Type: "github", OwnerPlugin: "social"},
+	}, map[string]string{"social": "social.enabledProviders"})
+	runtime := newRuntime()
+	runtime.enableHookErr = errProviderSelectionSave
+	ctx := newTestContext(t, runtime)
+	ctx.AuthProviders = registry
+
+	rec := httptest.NewRecorder()
+	updatePluginStatusHandler(ctx)(rec, enableWithProvidersRequest(t, "social", []string{"github"}))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	if body := decodeEnvelope(t, rec); body.Code != apierrors.CodeInternal {
+		t.Fatalf("code = %d, want %d", body.Code, apierrors.CodeInternal)
 	}
 }
 

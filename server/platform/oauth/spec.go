@@ -9,6 +9,7 @@ package oauth
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -99,7 +100,7 @@ type Registry struct {
 }
 
 // NewRegistry builds an immutable lookup from kernel-validated specs. An
-// optional map records the sys_config key holding install-time provider
+// optional map records the sys_config key holding enable-time provider
 // selections for each owning plugin.
 func NewRegistry(specs []AuthProviderSpec, selectionKeys ...map[string]string) *Registry {
 	r := &Registry{
@@ -118,7 +119,7 @@ func NewRegistry(specs []AuthProviderSpec, selectionKeys ...map[string]string) *
 	return r
 }
 
-// SelectionKey returns the sys_config key holding install-time selections for
+// SelectionKey returns the sys_config key holding enable-time selections for
 // one plugin, or "" when the plugin has no provider choices.
 func (r *Registry) SelectionKey(pluginID string) string {
 	if r == nil {
@@ -177,6 +178,27 @@ func (r *Registry) All() []AuthProviderSpec {
 		return nil
 	}
 	return append([]AuthProviderSpec(nil), r.order...)
+}
+
+// ParseProviderSelection decodes the JSON array of provider types stored under
+// a plugin's ProviderSelectionKey. Malformed values fail closed to an empty
+// list so no unselected vendor is ever exposed.
+func ParseProviderSelection(raw string) []string {
+	var types []string
+	if json.Unmarshal([]byte(raw), &types) != nil {
+		return nil
+	}
+	seen := make(map[string]bool, len(types))
+	selected := make([]string, 0, len(types))
+	for _, value := range types {
+		trimmed := strings.TrimSpace(value)
+		if trimmed == "" || seen[trimmed] {
+			continue
+		}
+		seen[trimmed] = true
+		selected = append(selected, trimmed)
+	}
+	return selected
 }
 
 // ValidateSpec enforces the invariants the kernel relies on at startup.

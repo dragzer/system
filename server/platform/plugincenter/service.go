@@ -29,6 +29,7 @@ import (
 	"dragz-admin/server/internal/pluginstate"
 	"dragz-admin/server/internal/store"
 	"dragz-admin/server/platform/migrate"
+	"dragz-admin/server/platform/oauth"
 )
 
 // legacyPluginMenus maps core-seeded menu codes to the plugin that owns them.
@@ -400,6 +401,24 @@ func (s *Service) List(ctx context.Context) ([]pluginstate.Info, error) {
 		return nil, err
 	}
 
+	// One batched config read for every plugin that declares a selection key,
+	// so the enable dialog can prefill the current choice.
+	selectionKeys := make([]string, 0, len(s.metas))
+	selectionSeen := make(map[string]bool)
+	for _, meta := range s.metas {
+		if meta.ProviderSelectionKey != "" && !selectionSeen[meta.ProviderSelectionKey] {
+			selectionSeen[meta.ProviderSelectionKey] = true
+			selectionKeys = append(selectionKeys, meta.ProviderSelectionKey)
+		}
+	}
+	selectionValues := make(map[string]string)
+	if len(selectionKeys) > 0 {
+		selectionValues, err = s.repo.ConfigValues(ctx, selectionKeys)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	infos := make([]pluginstate.Info, 0, len(s.metas))
 	for _, meta := range s.metas {
 		record, inCatalog := byID[meta.ID]
@@ -418,6 +437,12 @@ func (s *Service) List(ctx context.Context) ([]pluginstate.Info, error) {
 			Enabled:              s.Enabled(meta.ID),
 			LastError:            record.LastError,
 			ProviderSelectionKey: meta.ProviderSelectionKey,
+			SelectedProviders:    []string{},
+		}
+		if meta.ProviderSelectionKey != "" {
+			if selected := oauth.ParseProviderSelection(selectionValues[meta.ProviderSelectionKey]); len(selected) > 0 {
+				info.SelectedProviders = selected
+			}
 		}
 		if _, hasMigrations := s.sources[meta.ID]; hasMigrations {
 			info.PendingMigrations = pendingAll[meta.ID]
@@ -502,11 +527,14 @@ func (s *Service) Install(ctx context.Context, pluginID string) error {
 	return s.reload(ctx)
 }
 
-// Enable runs the plugin's pending migrations, then flips it on.
+// Enable runs the plugin's pending migrations, syncs its declarations, runs
+// any enable hooks, then flips it on.
 //
 // The state is re-checked after the advisory lock is taken, because another
-// replica may have changed it in the meantime.
-func (s *Service) Enable(ctx context.Context, pluginID string) error {
+// replica may have changed it in the meantime. Hooks execute after migrations
+// created whatever config they need and before the enabled flag flips, so a
+// hook failure cannot leave a half-enabled plugin.
+func (s *Service) Enable(ctx context.Context, pluginID string, hooks ...pluginstate.EnableHook) error {
 	meta, ok := s.byID[pluginID]
 	if !ok {
 		return pluginstate.ErrNotFound
@@ -579,6 +607,15 @@ func (s *Service) Enable(ctx context.Context, pluginID string) error {
 	}
 	if err := s.repo.SyncTenantSettings(ctx, s.tenantSettingPlugins(pluginID), s.tenantSettingEntries(pluginID)); err != nil {
 		return err
+	}
+
+	for _, hook := range hooks {
+		if hook == nil {
+			continue
+		}
+		if err := hook(ctx); err != nil {
+			return err
+		}
 	}
 
 	updated, err := s.repo.SetPluginEnabled(ctx, pluginID, true)

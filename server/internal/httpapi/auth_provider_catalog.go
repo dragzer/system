@@ -2,9 +2,7 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
-	"strings"
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/platform/oauth"
@@ -98,7 +96,7 @@ func pluginEnabledFn(ctx *app.Context) func(string) bool {
 	return ctx.Plugins.Enabled
 }
 
-// selectedProviderTypes reads the install-time provider selections for every
+// selectedProviderTypes reads the enable-time provider selections for every
 // plugin that declares a ProviderSelectionKey. A nil result means no plugin
 // uses selection (unit tests / legacy registry); a non-nil map is authoritative
 // and fails closed when the config is missing or malformed.
@@ -119,30 +117,15 @@ func selectedProviderTypes(rctx context.Context, ctx *app.Context) map[string]bo
 		if err != nil {
 			continue
 		}
-		for providerType := range parseProviderSelection(raw) {
+		for _, providerType := range oauth.ParseProviderSelection(raw) {
 			selected[providerType] = true
 		}
 	}
 	return selected
 }
 
-// parseProviderSelection decodes the JSON array stored by the install dialog.
-func parseProviderSelection(raw string) map[string]bool {
-	selected := make(map[string]bool)
-	var types []string
-	if json.Unmarshal([]byte(raw), &types) != nil {
-		return selected
-	}
-	for _, value := range types {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			selected[trimmed] = true
-		}
-	}
-	return selected
-}
-
 // authProviderSpec resolves a provider from the compiled registry and enforces
-// that its owning plugin is enabled and the type was selected at install time.
+// that its owning plugin is enabled and the type was selected at enable time.
 // A member-only type never serves the admin surface; a dual-surface type
 // (UserTypeBoth) serves both admin and member.
 func authProviderSpec(ctx *app.Context, rctx context.Context, providerType string) (oauth.AuthProviderSpec, bool) {

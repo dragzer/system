@@ -49,11 +49,14 @@ func TestAuthProviderCatalogRespectsPluginEnabledAndUserType(t *testing.T) {
 }
 
 func TestProviderSelectionParsingAndFiltering(t *testing.T) {
-	selected := parseProviderSelection(`["github", "wecom"]`)
+	selected := map[string]bool{}
+	for _, value := range oauth.ParseProviderSelection(`["github", "wecom"]`) {
+		selected[value] = true
+	}
 	if len(selected) != 2 || !selected["github"] || !selected["wecom"] {
 		t.Fatalf("unexpected selection: %+v", selected)
 	}
-	if got := parseProviderSelection("not-json"); len(got) != 0 {
+	if got := oauth.ParseProviderSelection("not-json"); len(got) != 0 {
 		t.Fatalf("malformed selection must fail closed, got %+v", got)
 	}
 	specs := []oauth.AuthProviderSpec{

@@ -133,7 +133,7 @@ type Meta struct {
 	NoUninstall bool
 	// ProviderSelectionKey names a sys_config key holding a JSON array of
 	// AuthProviderSpec.Type values this plugin contributes. When set, the
-	// install dialog offers the plugin's AuthProviders() as choices and only
+	// enable dialog offers the plugin's AuthProviders() as choices and only
 	// the selected types become visible in the catalog and login flows.
 	ProviderSelectionKey string
 }

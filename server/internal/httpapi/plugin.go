@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -15,6 +15,52 @@ import (
 	"dragz-admin/server/internal/plugin"
 	"dragz-admin/server/internal/pluginstate"
 )
+
+// errProviderSelectionSave marks a failed config write from an enable hook so
+// the status handler can report the localized selection error instead of a
+// generic internal error.
+var errProviderSelectionSave = errors.New("save enable-time provider selection")
+
+// updatePluginEnabledRequest is the plugin-status body. Providers is optional
+// and meaningful only when enabling a plugin that declares a selection key.
+type updatePluginEnabledRequest struct {
+	Enabled   bool      `json:"enabled"`
+	Providers *[]string `json:"providers,omitempty"`
+}
+
+// validateProviderSelection checks an enable request's provider choices
+// against the compiled registry and returns the config key and JSON value to
+// persist. An empty error key means the selection is valid.
+func validateProviderSelection(ctx *app.Context, pluginID string, chosen []string) (string, string, string) {
+	if ctx.AuthProviders == nil || ctx.Auth == nil {
+		return "", "", "errors.plugin.selection_not_supported"
+	}
+	selectionKey := ctx.AuthProviders.SelectionKey(pluginID)
+	if selectionKey == "" {
+		return "", "", "errors.plugin.selection_not_supported"
+	}
+	allowed := make(map[string]bool)
+	for _, providerType := range ctx.AuthProviders.PluginTypes(pluginID) {
+		allowed[providerType] = true
+	}
+	selected := make([]string, 0, len(chosen))
+	seen := make(map[string]bool, len(chosen))
+	for _, raw := range chosen {
+		providerType := strings.TrimSpace(raw)
+		if !allowed[providerType] {
+			return "", "", "errors.plugin.provider_invalid"
+		}
+		if !seen[providerType] {
+			seen[providerType] = true
+			selected = append(selected, providerType)
+		}
+	}
+	payload, err := json.Marshal(selected)
+	if err != nil {
+		return "", "", "errors.plugin.invalid_selection"
+	}
+	return selectionKey, string(payload), ""
+}
 
 // pluginGate answers 404 for every route owned by a disabled plugin.
 //
@@ -92,7 +138,8 @@ func listPluginsHandler(ctx *app.Context) http.HandlerFunc {
 }
 
 // installPluginHandler runs migrations and marks the plugin installed without
-// enabling it. Enable remains a separate click via updatePluginStatusHandler.
+// enabling it. Enable remains a separate click via updatePluginStatusHandler;
+// enable-time choices such as provider selection belong to that step.
 func installPluginHandler(ctx *app.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if ctx.Plugins == nil {
@@ -106,64 +153,9 @@ func installPluginHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 
-		// Optional install-time provider selection. A plugin that declares
-		// ProviderSelectionKey accepts {"providers": [...]} and persists the
-		// chosen types in sys_config; unselected vendors never appear in the
-		// catalog or login UI.
-		var req struct {
-			Providers *[]string `json:"providers"`
-		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-			fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.invalid_selection")
-			return
-		}
-		var selectionKey, selectionJSON string
-		if req.Providers != nil {
-			if ctx.AuthProviders == nil || ctx.Auth == nil {
-				fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.selection_not_supported")
-				return
-			}
-			selectionKey = ctx.AuthProviders.SelectionKey(pluginID)
-			if selectionKey == "" {
-				fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.selection_not_supported")
-				return
-			}
-			allowed := make(map[string]bool)
-			for _, providerType := range ctx.AuthProviders.PluginTypes(pluginID) {
-				allowed[providerType] = true
-			}
-			chosen := make([]string, 0, len(*req.Providers))
-			seen := make(map[string]bool)
-			for _, raw := range *req.Providers {
-				providerType := strings.TrimSpace(raw)
-				if !allowed[providerType] {
-					fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.plugin.provider_invalid")
-					return
-				}
-				if !seen[providerType] {
-					seen[providerType] = true
-					chosen = append(chosen, providerType)
-				}
-			}
-			payload, err := json.Marshal(chosen)
-			if err != nil {
-				fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.plugin.install_failed")
-				return
-			}
-			selectionJSON = string(payload)
-		}
-
 		err := ctx.Plugins.Install(r.Context(), pluginID)
 		switch {
 		case err == nil:
-			if selectionJSON != "" {
-				operatorID, _ := currentUserID(r.Context())
-				if err := ctx.Auth.UpdateConfig(r.Context(), selectionKey, selectionJSON, operatorID); err != nil {
-					logx.WithContext(r.Context()).Errorf("save provider selection for plugin %q: %v", pluginID, err)
-					fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.plugin.selection_save_failed")
-					return
-				}
-			}
 			requestJobReconcile(ctx, r.Context())
 			ok(w, r, map[string]bool{"success": true})
 		case errors.Is(err, pluginstate.ErrNotFound):
@@ -261,19 +253,38 @@ func updatePluginStatusHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 
-		var request updateEnabledRequest
+		var request updatePluginEnabledRequest
 		if !decode(w, r, &request) {
 			return
 		}
 
+		var hooks []pluginstate.EnableHook
+		if request.Enabled && request.Providers != nil {
+			selectionKey, selectionJSON, errKey := validateProviderSelection(ctx, pluginID, *request.Providers)
+			if errKey != "" {
+				fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, errKey)
+				return
+			}
+			operatorID, _ := currentUserID(r.Context())
+			hooks = append(hooks, func(hctx context.Context) error {
+				if err := ctx.Auth.UpdateConfig(hctx, selectionKey, selectionJSON, operatorID); err != nil {
+					logx.WithContext(hctx).Errorf("save provider selection for plugin %q: %v", pluginID, err)
+					return fmt.Errorf("%w: %v", errProviderSelectionSave, err)
+				}
+				return nil
+			})
+		}
+
 		var err error
 		if request.Enabled {
-			err = ctx.Plugins.Enable(r.Context(), pluginID)
+			err = ctx.Plugins.Enable(r.Context(), pluginID, hooks...)
 		} else {
 			err = ctx.Plugins.Disable(r.Context(), pluginID)
 		}
 
 		switch {
+		case errors.Is(err, errProviderSelectionSave):
+			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.plugin.selection_save_failed")
 		case err == nil:
 			// Both directions change the effective policy set: enabling may
 			// have inserted permission buttons and grants, disabling must

@@ -38,6 +38,15 @@ func TestRegistryEnabledIncludesDualSurface(t *testing.T) {
 	}
 }
 
+func TestParseProviderSelection(t *testing.T) {
+	if got := ParseProviderSelection(`[" github ", "wechat", "github", ""]`); len(got) != 2 || got[0] != "github" || got[1] != "wechat" {
+		t.Fatalf("selection = %v, want [github wechat]", got)
+	}
+	if got := ParseProviderSelection("not-json"); len(got) != 0 {
+		t.Fatalf("malformed selection must fail closed, got %v", got)
+	}
+}
+
 func TestValidateSpecAcceptsDualSurface(t *testing.T) {
 	if err := ValidateSpec(AuthProviderSpec{Type: "github", UserType: UserTypeBoth}, "social"); err != nil {
 		t.Fatalf("UserTypeBoth must be accepted: %v", err)
