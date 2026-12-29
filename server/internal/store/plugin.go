@@ -1011,18 +1011,24 @@ func warnIfRLSBypassed(ctx context.Context, conn *sql.Conn) {
 // rebuilt database can still miss them. Bootstrap creates them every start;
 // this check is what turns a regression in that list into a failed start
 // instead of a quiet integrity hole.
-var requiredConstraints = []string{
-	"fk_user_role_role_tenant",
-	"fk_user_position_position_tenant",
-	"fk_role_department_department_tenant",
-	"fk_dict_item_type",
-	"fk_file_reference_file_tenant",
-	"fk_notice_read_notice_tenant",
-	"fk_job_log_job",
-	"fk_subscription_tenant",
-	"fk_subscription_plan",
-	"fk_plan_menu_plan",
-	"fk_plan_menu_menu",
+//
+// Each entry names the table carrying the constraint. Some tables (notice's
+// sys_notice_read since the plugin-owned-migrations refactor) are created by a
+// plugin migration that runs after Bootstrap, so the constraint may legitimately
+// be absent until then; only a missing constraint on an existing table is an
+// integrity hole.
+var requiredConstraints = []struct{ name, table string }{
+	{"fk_user_role_role_tenant", "sys_user_role"},
+	{"fk_user_position_position_tenant", "sys_user_position"},
+	{"fk_role_department_department_tenant", "sys_role_department"},
+	{"fk_dict_item_type", "sys_dict_item"},
+	{"fk_file_reference_file_tenant", "sys_file_reference"},
+	{"fk_notice_read_notice_tenant", "sys_notice_read"},
+	{"fk_job_log_job", "sys_scheduled_job_log"},
+	{"fk_subscription_tenant", "sys_tenant_subscription"},
+	{"fk_subscription_plan", "sys_tenant_subscription"},
+	{"fk_plan_menu_plan", "sys_plan_menu"},
+	{"fk_plan_menu_menu", "sys_plan_menu"},
 }
 
 func assertSchemaConstraints(ctx context.Context, conn *sql.Conn) error {
@@ -1042,11 +1048,40 @@ func assertSchemaConstraints(ctx context.Context, conn *sql.Conn) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	var missing []string
-	for _, name := range requiredConstraints {
-		if _, ok := found[name]; !ok {
-			missing = append(missing, name)
+
+	tableArgs := make([]string, 0, len(requiredConstraints))
+	for _, req := range requiredConstraints {
+		tableArgs = append(tableArgs, req.table)
+	}
+	tableRows, err := conn.QueryContext(ctx,
+		sqlQuery("assertSchemaConstraintsSelectExistingTables"), pq.Array(tableArgs))
+	if err != nil {
+		return fmt.Errorf("assert schema constraints: %w", err)
+	}
+	defer tableRows.Close()
+	tables := make(map[string]struct{}, len(requiredConstraints))
+	for tableRows.Next() {
+		var name string
+		if err := tableRows.Scan(&name); err != nil {
+			return err
 		}
+		tables[name] = struct{}{}
+	}
+	if err := tableRows.Err(); err != nil {
+		return err
+	}
+
+	var missing []string
+	for _, req := range requiredConstraints {
+		if _, ok := found[req.name]; ok {
+			continue
+		}
+		if _, ok := tables[req.table]; !ok {
+			// The owning plugin has not created the table yet; its migration
+			// adds the constraint right after bootstrap.
+			continue
+		}
+		missing = append(missing, req.name)
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("bootstrap plugin schema: missing foreign keys %v", missing)

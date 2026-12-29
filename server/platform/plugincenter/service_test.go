@@ -673,6 +673,53 @@ func TestListReportsPendingMigrations(t *testing.T) {
 	}
 }
 
+// A catalog row can carry enabled=true without any install trace (dev seeding
+// flips the flag before admin-api boots). List must still report the plugin as
+// uninstalled and disabled, and startup must stamp it installed once its
+// schema is live so the switch matches the runtime.
+func TestListReportsUninstalledPluginsDisabled(t *testing.T) {
+	repo := newFakeRepo()
+	repo.records["system"] = store.PluginRecord{ID: "system", Builtin: true, Enabled: true}
+	repo.records["demo"] = store.PluginRecord{ID: "demo", Enabled: true}
+	service, err := New(repo, metas(), sources(), nil)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	byID := func(t *testing.T) map[string]pluginstate.Info {
+		t.Helper()
+		infos, err := service.List(context.Background())
+		if err != nil {
+			t.Fatalf("List: %v", err)
+		}
+		out := map[string]pluginstate.Info{}
+		for _, info := range infos {
+			out[info.ID] = info
+		}
+		return out
+	}
+
+	infos := byID(t)
+	if infos["demo"].Installed || infos["demo"].Enabled {
+		t.Fatalf("uninstalled demo must report installed=false enabled=false, got %+v", infos["demo"])
+	}
+	if !infos["system"].Installed || !infos["system"].Enabled {
+		t.Fatalf("builtin system must stay installed+enabled, got %+v", infos["system"])
+	}
+
+	if err := service.RunStartup(context.Background()); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+	infos = byID(t)
+	if !infos["demo"].Installed || !infos["demo"].Enabled {
+		t.Fatalf("startup must stamp the live plugin installed, got %+v", infos["demo"])
+	}
+	// Disabled plugins without install traces stay Available + off.
+	if infos["extra"].Installed || infos["extra"].Enabled {
+		t.Fatalf("extra must stay uninstalled and disabled, got %+v", infos["extra"])
+	}
+}
+
 func TestInstallLeavesPluginDisabled(t *testing.T) {
 	service, repo := newService(t)
 	if err := service.RunStartup(context.Background()); err != nil {

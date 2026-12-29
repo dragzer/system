@@ -309,6 +309,15 @@ func (s *Service) RunStartup(ctx context.Context) error {
 
 		source, hasMigrations := s.sources[id]
 		if !hasMigrations {
+			// Dev seeding can flip enabled=true before any install trace
+			// exists. The plugin is live and has no schema to apply, so stamp
+			// it installed to keep the admin switch consistent with the
+			// runtime (an enabled migration-less plugin counts as installed).
+			if !meta.Builtin {
+				if _, err := s.repo.MarkPluginInstalled(ctx, id); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 		if err := s.engine.Run(ctx, source); err != nil {
@@ -326,6 +335,13 @@ func (s *Service) RunStartup(ctx context.Context) error {
 				return reloadErr
 			}
 			continue
+		}
+		// Every file committed: the plugin's schema is live, so it counts as
+		// installed even when the flag was set outside Enable (dev seeding).
+		if !meta.Builtin {
+			if _, err := s.repo.MarkPluginInstalled(ctx, id); err != nil {
+				return err
+			}
 		}
 		if err := s.repo.SetPluginError(ctx, id, ""); err != nil {
 			logx.Errorf("clear plugin %q error: %v", id, err)
@@ -434,7 +450,6 @@ func (s *Service) List(ctx context.Context) ([]pluginstate.Info, error) {
 			DependsOn:            dependsOn,
 			Builtin:              meta.Builtin,
 			NoUninstall:          meta.NoUninstall,
-			Enabled:              s.Enabled(meta.ID),
 			LastError:            record.LastError,
 			ProviderSelectionKey: meta.ProviderSelectionKey,
 			SelectedProviders:    []string{},
@@ -454,6 +469,11 @@ func (s *Service) List(ctx context.Context) ([]pluginstate.Info, error) {
 		// must show Available even if a stale migration row somehow remains.
 		info.Installed = meta.Builtin ||
 			(inCatalog && (!record.InstalledAt.IsZero() || !record.EnabledAt.IsZero()))
+		// An uninstalled plugin is dark by definition: a stale catalog row can
+		// still carry enabled=true (dev seeding flips the flag before any
+		// install trace exists), but the admin switch must default to disabled
+		// until Install/Enable stamps the plugin as installed.
+		info.Enabled = meta.Builtin || (info.Installed && s.Enabled(meta.ID))
 		infos = append(infos, info)
 	}
 	return infos, nil

@@ -2892,6 +2892,11 @@ SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = curren
 SELECT conname FROM pg_constraint
 WHERE connamespace = 'public'::regnamespace AND contype = 'f'
 
+-- name: assertSchemaConstraintsSelectExistingTables
+SELECT c.relname
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname = ANY($1::text[])
+
 -- name: assertSchemaConstraintsInsertSysMenu
 INSERT INTO sys_menu
   (parent_id, type, name, code, method, path, sort, enabled, plugin_id)

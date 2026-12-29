@@ -8,7 +8,10 @@
 -- tenant settings) and the later 002_social_provider_one_enabled incremental
 -- migration (at most one enabled social config per (user_type, provider_type)):
 -- it creates the final schema, seed rows,
--- functions, triggers, indexes, constraints and RLS policies directly. Apply it
+-- functions, triggers, indexes, constraints and RLS policies directly,
+-- including the plugin registry tables (sys_plugin, sys_plugin_migration)
+-- that deploy/scripts/dev.sh writes before admin-api's bootstrap DDL runs.
+-- Apply it
 -- to an empty database; admin-api records it in schema_migration and refuses to
 -- start if its checksum changes, so any future schema change must be a new
 -- NNN_snake_name.sql file.
@@ -931,6 +934,34 @@ CREATE SEQUENCE public.sys_plan_version_id_seq
 -- Name: sys_plan_version_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 
 ALTER SEQUENCE public.sys_plan_version_id_seq OWNED BY public.sys_plan_version.id;
+
+-- Name: sys_plugin; Type: TABLE; Schema: public; Owner: -
+
+CREATE TABLE public.sys_plugin (
+    plugin_id character varying(16) NOT NULL,
+    name character varying(128) DEFAULT ''::character varying NOT NULL,
+    version character varying(32) DEFAULT ''::character varying NOT NULL,
+    description character varying(500) DEFAULT ''::character varying NOT NULL,
+    is_builtin boolean DEFAULT false NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    last_error text DEFAULT ''::text NOT NULL,
+    enabled_at timestamp with time zone,
+    installed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by bigint DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by bigint DEFAULT 0 NOT NULL
+);
+
+-- Name: sys_plugin_migration; Type: TABLE; Schema: public; Owner: -
+
+CREATE TABLE public.sys_plugin_migration (
+    plugin_id character varying(16) NOT NULL,
+    version character varying(32) NOT NULL,
+    name character varying(128) DEFAULT ''::character varying NOT NULL,
+    checksum character varying(64) NOT NULL,
+    applied_at timestamp with time zone DEFAULT now() NOT NULL
+);
 
 -- Name: sys_position; Type: TABLE; Schema: public; Owner: -
 
@@ -2426,6 +2457,16 @@ ALTER TABLE ONLY public.sys_plan
 
 ALTER TABLE ONLY public.sys_plan_version
     ADD CONSTRAINT sys_plan_version_pkey PRIMARY KEY (id);
+
+-- Name: sys_plugin sys_plugin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+
+ALTER TABLE ONLY public.sys_plugin
+    ADD CONSTRAINT sys_plugin_pkey PRIMARY KEY (plugin_id);
+
+-- Name: sys_plugin_migration sys_plugin_migration_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+
+ALTER TABLE ONLY public.sys_plugin_migration
+    ADD CONSTRAINT sys_plugin_migration_pkey PRIMARY KEY (plugin_id, version);
 
 -- Name: sys_position sys_position_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 
