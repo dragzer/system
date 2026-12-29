@@ -444,6 +444,8 @@
   "plugin.notice.desc": "站内通知与公告：发布、定时投放、实时推送与消息中心",
   "plugin.member.name": "会员中心",
   "plugin.member.desc": "C 端会员：平台会员、租户会员、等级、积分 / 成长值流水与第三方身份",
+  "plugin.social.name": "社交登录",
+  "plugin.social.desc": "后台管理员与会员端的 OAuth2/OIDC 登录方式（安装时选择开放的厂商）",
   "errors.translation_list_failed": "加载翻译列表失败",
   "errors.translation_save_failed": "保存翻译失败",
   "errors.translation_sync_failed": "同步翻译失败",

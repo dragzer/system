@@ -72,7 +72,7 @@ func TestLocalizePluginMetaCoversAllPlugins(t *testing.T) {
 	}
 	en, zh := request("en"), request("zh")
 
-	for _, id := range []string{"system", "notice", "member"} {
+	for _, id := range []string{"system", "notice", "member", "social"} {
 		for _, name := range []bool{true, false} {
 			kind := "description"
 			if name {

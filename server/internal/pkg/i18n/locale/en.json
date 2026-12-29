@@ -444,6 +444,8 @@
   "plugin.notice.desc": "In-app notices and announcements: publishing, scheduled delivery, real-time push and the message center",
   "plugin.member.name": "Membership",
   "plugin.member.desc": "End-user membership: platform members, tenant members, levels, points / growth ledgers and third-party identities",
+  "plugin.social.name": "Social Login",
+  "plugin.social.desc": "OAuth2/OIDC sign-in for administrators and members (choose providers at install time)",
   "errors.translation_list_failed": "Failed to load translations",
   "errors.translation_save_failed": "Failed to save translation",
   "errors.translation_sync_failed": "Failed to sync translations",
