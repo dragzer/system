@@ -5,7 +5,7 @@
   "description": "On-disk contract for a compile-time plugin package (manifest.json). manifestSchemaVersion selects this schema; unknown fields are rejected by the strict decoder.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "version"],
+  "required": ["id", "name", "nameEn", "description", "descriptionEn", "version"],
   "properties": {
     "manifestSchemaVersion": {
       "type": "integer",
@@ -20,14 +20,27 @@
     },
     "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Chinese display name shown in the plugin center and install dialog."
+    },
+    "nameEn": {
+      "type": "string",
+      "minLength": 1,
+      "description": "English display name; dzb assemble writes it to the host locale pack as plugin.<id>.name."
     },
     "version": {
       "type": "string",
       "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
     },
     "description": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1,
+      "description": "Chinese description shown in the plugin center."
+    },
+    "descriptionEn": {
+      "type": "string",
+      "minLength": 1,
+      "description": "English description; dzb assemble writes it to the host locale pack as plugin.<id>.desc."
     },
     "dependsOn": {
       "type": "array",
