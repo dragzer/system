@@ -10,14 +10,14 @@ Notification announcements (`notice` plugin) and site messages (shared core WebS
 `notice` is a plugin for `Order = 100` and `DependsOn = ["system"]`, which is **not enabled by default** (dark when shipped from the factory).
 
 1. Log in with the platform super manager and enter "Platform Management → Plugin Management" (`/platform/plugins`).
-2. Find `notice` and click "Install/Activate". The activation process will perform plugin migration (`server/migrations/001_init.sql` of `dragzer/notice` repository), claim `plugin_id` of legacy menu `system_notice`, and synchronize menu and button permissions.
+2. Find `notice` and click "Install/Activate". The activation process runs the plugin's single migration (`server/migrations/001_init.sql` of `dragzer/notice`), creates the three notice/inbox tables and their menu, job and config seeds, claims `plugin_id` for the legacy menu `system_notice` and the scheduled job `notice.publish_due`, and synchronizes menu and button permissions.
 3. After enabling, "Notification Announcement" (`/settings/notices`, component `/system/notice/index`) appears under "Tenant Center" in the sidebar.
 4. **The effect of deactivating the plugin**: All `/api/system/notices`, `/api/system/my-notifications` and other `notice` plugin routes return **404** (consistent with the routing not existing byte level), the menu is removed from the sidebar; the background expiration announcement push loop stops delivery (the loop ticks every 30 seconds and checks the plugin enabled snapshot), but **all published table data are retained**.
 
-:::note Why are the three tables of notice not created during plugin migration, nor are they DROPed during uninstallation?
-`sys_notice`, `sys_notice_read`, `sys_notification` belong to the **core baseline table** (created in `001_system_init.sql`, and also used by core infrastructure such as WebSocket), therefore:
-- `server/migrations/001_init.sql` in the `dragzer/notice` warehouse only does one thing: change the `system_notice` menu line `UPDATE` of `plugin_id = ''` in the baseline seed to `plugin_id = 'notice'`, retaining the original menu ID and all role/package authorizations.
-- `Meta.DropTables` of `notice` is **intentionally empty**, and uninstalling the plugin will never DROP these three core tables (this is different from the description in the old README, the source code shall prevail).
+:::note Why aren't notice's three tables DROPed on uninstall?
+`sys_notice`, `sys_notice_read`, `sys_notification` are created by `server/migrations/001_init.sql` in `dragzer/notice` and owned by the plugin. The core baseline `001_system_init.sql` keeps only the `dragz_*` guard functions so core infrastructure such as WebSocket degrades to no-ops when the plugin is absent. Therefore:
+- `server/migrations/001_init.sql` idempotently creates the three tables with their indexes, constraints, RLS policies and triggers, seeds `notice.revokeWindowMinutes`, the `system_notice` menu and its role grant, and the `notice.publish_due` job, and ensures the `sys_scheduled_job.plugin_id` column and index exist; legacy rows with `plugin_id = ''` are adopted with `UPDATE`.
+- `Meta.DropTables` of `notice` is **intentionally empty**, and uninstalling the plugin will never DROP these tables or destroy historical data (this is different from the description in the old README, the source code shall prevail).
 :::
 
 ## 2. Announcement type, audience and field rules

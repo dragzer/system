@@ -55,7 +55,7 @@ The transaction model of core migration and plugin migration is **different**, w
 
 ### 2.4 A historical lesson from baseline consolidation: why `001_system_init.sql` must not change again
 
-Historically, incremental migrations such as `002..013` and `002_social_provider_one_enabled` were folded into `001_system_init.sql` and the original files were deleted. The repository now keeps only one core migration file: `001_system_init.sql`. Data-adoption migrations tied to a specific plugin (for example claiming `plugin_id` for the `notice.publish_due` job) live in that plugin repository's `migrations/`.
+Historically, incremental migrations such as `002..013` and `002_social_provider_one_enabled` were folded into `001_system_init.sql` and the original files were deleted. The repository now keeps only one core migration file: `001_system_init.sql`. Plugin-owned schema and data-adoption migrations (for example the `notice` tables and claiming `plugin_id` for the `notice.publish_due` job) live in that plugin repository's `migrations/`; this baseline change moved `sys_notice` / `sys_notice_read` / `sys_notification` out of the core baseline, and `001_system_init.sql` will not be edited again.
 
 - On a **fresh empty data volume**: PostgreSQL initdb or a fresh `applyCoreMigrations` runs only the current files, and everything works fine.
 - On an old database that has recorded the checksum of an older `001_system_init`: once `001` is edited again, the new binary refuses to start because its SHA-256 changed.

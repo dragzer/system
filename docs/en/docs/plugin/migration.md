@@ -158,5 +158,5 @@ Emergency rescue (break-glass operation only when you are completely sure that t
 
 - Only table names explicitly listed in `Meta.DropTables` will be `DROP`;
 - `DropTables` only writes ordinary table names (such as `"demo_item"`), and cannot write `public.demo_item` or add quotes - impure identifiers will be verified and rejected before any DDL is executed;
-- For "plugin functions that live in core tables" (such as the core baseline tables `sys_notice`, `sys_notice_read`, `sys_notification` used by `notice`), `DropTables` ** remains an empty slice `[]string{}` (or is not set directly) **, and the table and historical data are retained when uninstalling;
+- For "plugin-owned tables whose history must survive uninstall" (such as `sys_notice`, `sys_notice_read`, `sys_notification` created by `notice`'s `001_init.sql`), `DropTables` ** remains an empty slice `[]string{}` (or is not set directly) **, and the table and historical data are retained when uninstalling;
 - The records belonging to the plugin in the migration accounting table `sys_plugin_migration`, the plugin menu, the `sys_plugin` directory row, and the plugin tenant coverage configuration are all cleaned up by `plugincenter` during the uninstall process, and do not need to be written to `DropTables` (and **absolutely do not** write `sys_plugin_migration` and `sys_menu` into `DropTables`!).

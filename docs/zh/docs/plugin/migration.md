@@ -158,5 +158,5 @@ CREATE INDEX IF NOT EXISTS idx_demo_item_tenant_enabled ON demo_item (tenant_id,
 
 - 只有明确列在 `Meta.DropTables` 中的表名才会被 `DROP`；
 - `DropTables` 只写普通表名（如 `"demo_item"`），不能写 `public.demo_item` 或加引号——非纯标识符在任何 DDL 执行前就会被校验拒绝；
-- 对于「借宿在核心表里的插件功能」（例如 `notice` 使用的核心基线表 `sys_notice`、`sys_notice_read`、`sys_notification`），`DropTables` **保持为空切片 `[]string{}`（或直接不设置）**，卸载时保留表和历史数据；
+- 对于「卸载后需保留历史数据的插件表」（例如 `notice` 通过 `001_init.sql` 自建的 `sys_notice`、`sys_notice_read`、`sys_notification`），`DropTables` **保持为空切片 `[]string{}`（或直接不设置）**，卸载时保留表和历史数据；
 - 迁移记账表 `sys_plugin_migration` 里属于该插件的记录、插件菜单、`sys_plugin` 目录行、插件租户覆盖配置都由 `plugincenter` 在卸载流程中清理，不需要写进 `DropTables`（也**绝对不要**把 `sys_plugin_migration`、`sys_menu` 写进 `DropTables`！）。

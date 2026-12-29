@@ -10,14 +10,14 @@
 `notice` 是一个 `Order = 100`、`DependsOn = ["system"]` 的插件，**默认未启用**（出厂即暗）。
 
 1. 用平台超管登录，进入「平台管理 → 插件管理」（`/platform/plugins`）。
-2. 找到 `notice`，点击「安装 / 启用」。启用过程会执行插件迁移（`dragzer/notice` 仓库的 `server/migrations/001_init.sql`）、认领遗留菜单 `system_notice` 的 `plugin_id`，并同步菜单与按钮权限。
+2. 找到 `notice`，点击「安装 / 启用」。启用过程会执行插件唯一迁移（`dragzer/notice` 仓库的 `server/migrations/001_init.sql`），创建三张公告/消息表并写入菜单、定时任务与配置种子，认领遗留菜单 `system_notice` 与定时任务 `notice.publish_due` 的 `plugin_id`，并同步菜单与按钮权限。
 3. 启用后，侧边栏「租户中心」下出现「通知公告」（`/settings/notices`，组件 `/system/notice/index`）。
 4. **停用插件的效果**：所有 `/api/system/notices`、`/api/system/my-notifications` 等 `notice` 插件路由返回 **404**（与路由不存在字节级一致），菜单从侧边栏移除；后台到期公告推送循环停止投递（循环每 30 秒 tick 一次并检查插件启用快照），但**已发布的表数据全部保留**。
 
-:::note notice 的三张表为什么不在插件迁移里建表，也不在卸载时 DROP？
-`sys_notice`、`sys_notice_read`、`sys_notification` 属于**核心基线表**（在 `001_system_init.sql` 中创建，WebSocket 等核心基础设施也会用到），因此：
-- `dragzer/notice` 仓库的 `server/migrations/001_init.sql` 只做一件事：把基线种子里 `plugin_id = ''` 的 `system_notice` 菜单行 `UPDATE` 为 `plugin_id = 'notice'`，保留原菜单 ID 和全部角色/套餐授权。
-- `notice` 的 `Meta.DropTables` **故意为空**，卸载插件绝不会 DROP 这三张核心表（这与历史旧 README 的描述不同，以源码为准）。
+:::note notice 的三张表为什么不在卸载时 DROP？
+`sys_notice`、`sys_notice_read`、`sys_notification` 由 `dragzer/notice` 仓库的 `server/migrations/001_init.sql` 创建并归插件所有；核心基线 `001_system_init.sql` 仅保留 `dragz_*` 守卫函数，WebSocket 等核心基础设施通过它们安全降级为空操作。因此：
+- `server/migrations/001_init.sql` 幂等创建三张表及其索引、约束、RLS 策略与触发器，写入 `notice.revokeWindowMinutes` 配置、`system_notice` 菜单与角色授权、`notice.publish_due` 定时任务，并确保 `sys_scheduled_job.plugin_id` 列与索引存在；老库中 `plugin_id = ''` 的遗留行会被认领 `UPDATE`。
+- `notice` 的 `Meta.DropTables` **故意为空**，卸载插件绝不会 DROP 这三张表或销毁历史数据（这与历史旧 README 的描述不同，以源码为准）。
 :::
 
 ## 2. 公告类型、受众与字段规则

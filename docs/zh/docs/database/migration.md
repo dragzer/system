@@ -55,7 +55,7 @@
 
 ### 2.4 基线合并的历史教训：为什么不能再改 `001_system_init.sql`
 
-历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 一个核心迁移文件。与具体插件相关的数据认领迁移（例如 `notice.publish_due` 任务的 `plugin_id` 归属）放在对应插件仓库的 `migrations/` 中。
+历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 一个核心迁移文件。与具体插件相关的建表与数据认领迁移（例如 `notice` 的三张表及 `notice.publish_due` 任务的 `plugin_id` 归属）放在对应插件仓库的 `migrations/` 中；本次基线调整已将 `sys_notice` / `sys_notice_read` / `sys_notification` 迁出核心基线，此后 `001_system_init.sql` 不再改动。
 
 - 在**全新空数据卷**上：PostgreSQL initdb 或全新 `applyCoreMigrations` 只跑当前文件，一切正常。
 - 在**已经记录过旧版 `001_system_init` 校验和的老库**上：一旦再次修改 `001`，新版本二进制一启动就会因 SHA-256 变化而拒绝启动。
