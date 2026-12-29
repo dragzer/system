@@ -73,7 +73,7 @@
 
 ### `sys_social_provider`（20 列）
 
-`id, provider_type VARCHAR(32), name, remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + 审计软删列。
+`id, provider_type VARCHAR(32), name, remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + 审计软删列。`user_type` 取 `admin`（平台用户）、`member`（平台会员）或 `both`（两端共用，由核心迁移 `002_social_provider_dual_surface.sql` 加入约束）。
 
 :::tip 单启用约束
 每个 `provider_type` 只能有一个启用配置的约束（`uk_social_provider_one_enabled`）直接建在核心基线 `001_init.sql` 中。该基线文件在已记录校验和的老库上不可修改，后续结构变更必须写成新的编号迁移文件。详见 [数据库迁移机制](/database/migration)。

@@ -236,7 +236,8 @@
   `bootstrapStatements` 的 `UpdateAccountNamingMenus` / `ReparentMemberDirectory` 幂等完成，
   新库由插件 `Menus` 声明 + 种子语句直接落地；`001_init.sql` 已盖章，不修改。
   社交配置（系统设置 → 社交配置）的「适用账号」同口径：`user_type='admin'` 显示为「平台用户」
-  （对应 `sys_user`），`user_type='member'` 显示为「平台会员」（对应 `member_user`）；存值不变。
+  （对应 `sys_user`），`user_type='member'` 显示为「平台会员」（对应 `member_user`），
+  `user_type='both'` 显示为「平台用户/会员」（两端共用同一份配置）；存值不变。
 
 菜单 `enabled` 不是安全边界。需要真正阻断接口访问时，删除角色授权或删除用户/成员，而不是只关菜单。
 
