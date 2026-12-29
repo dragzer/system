@@ -835,6 +835,7 @@
         "userType": "Account type",
         "userTypeAdmin": "Platform user",
         "userTypeMember": "Platform member",
+        "userTypeBoth": "Platform user & member",
         "typeGithub": "GitHub",
         "typeGoogle": "Google",
         "typeWechat": "WeChat Scan",

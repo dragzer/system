@@ -59,7 +59,8 @@ export const listRoleOptionsApi = (params?: ListQuery) =>
 
 export interface AuthProviderCatalogItem {
   providerType: string;
-  userType: "admin" | "member";
+  /** "both" marks a dual-surface vendor usable by platform users and members. */
+  userType: "admin" | "member" | "both";
   labelKey: string;
   iconKey: string;
   singleInstance: boolean;

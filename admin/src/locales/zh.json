@@ -835,6 +835,7 @@
         "userType": "适用账号",
         "userTypeAdmin": "平台用户",
         "userTypeMember": "平台会员",
+        "userTypeBoth": "平台用户/会员",
         "typeGithub": "GitHub",
         "typeGoogle": "Google",
         "typeWechat": "微信扫码",

@@ -330,11 +330,13 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
         {
           title: t("system.settings.authProvider.userType"),
           dataIndex: "userType",
-          width: 110,
+          width: 150,
           render: (value) =>
             value === "member"
               ? t("system.settings.authProvider.userTypeMember")
-              : t("system.settings.authProvider.userTypeAdmin"),
+              : value === "both"
+                ? t("system.settings.authProvider.userTypeBoth")
+                : t("system.settings.authProvider.userTypeAdmin"),
         },
         {
           title: t("system.settings.authProvider.typeLabel"),
