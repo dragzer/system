@@ -731,40 +731,12 @@
   flex-wrap: nowrap !important;
   overflow: hidden;
 }
-/* 插件管理的错误行：附在出错插件下方，不另开列撑宽表格；长错误单行截断，悬停看全文。 */
-.fit-list .ant-table-tbody > tr.plugin-error-row > td {
-  background: color-mix(
-    in srgb,
-    var(--ant-color-error, #cf1322) 4%,
-    var(--ant-color-bg-container, #fff)
-  );
-}
-.fit-list .ant-table-tbody > tr.plugin-error-row:hover > td {
-  background: color-mix(
-    in srgb,
-    var(--ant-color-error, #cf1322) 6%,
-    var(--ant-color-bg-container, #fff)
-  );
-}
-.plugin-error-row-inner {
-  display: flex;
-  min-width: 0;
+/* 插件管理操作栏的最近错误图标：长错误不撑宽表格，悬停/聚焦弹出全文。 */
+.plugin-error-action {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  overflow: hidden;
-  text-align: start;
-}
-.plugin-error-row-label {
-  flex: 0 0 auto;
-  font-weight: 500;
+  cursor: pointer;
   color: var(--ant-color-error, #cf1322);
-}
-.plugin-error-row-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.plugin-error-row-text .ant-typography {
-  font-size: 12px;
 }
 .list-tag-cell {
   position: relative;

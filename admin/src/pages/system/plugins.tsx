@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Checkbox, Input, Modal, Switch, Tag, Tooltip, Typography, message } from "antd";
-import { Download, PackageMinus } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Button, Card, Checkbox, Input, Modal, Space, Switch, Tag, Tooltip, Typography, message } from "antd";
+import { CircleAlert, Download, PackageMinus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ListPagePanel } from "@/components/ListPagePanel";
 import { Page } from "@/components/Page";
 import { actionColumnWidth } from "@/components/TableActionGroup";
 import { TablePanel } from "@/components/TablePanel";
-import { TableEllipsisTip } from "@/components/TableEllipsisTip";
 import { normalizeListColumns } from "@/utils/table-columns";
 import { PROVIDER_TYPE_LABEL_KEYS } from "@/utils/provider-label";
 import {
@@ -174,30 +173,6 @@ export function PluginPage() {
             loading={loading}
             pagination={false}
             dataSource={items}
-            expandable={{
-              // Long backend errors must not widen the list: show them in an
-              // extra row directly under the failing plugin, truncated to one
-              // line with a hover tip carrying the full message.
-              expandedRowKeys: items
-                .filter((item) => !!item.lastError)
-                .map((item) => item.id),
-              expandedRowClassName: () => "plugin-error-row",
-              expandedRowRender: (row) => (
-                <div className="plugin-error-row-inner">
-                  <span className="plugin-error-row-label">
-                    {t("system.plugins.lastError")}
-                  </span>
-                  <TableEllipsisTip
-                    title={row.lastError}
-                    className="plugin-error-row-text"
-                  >
-                    <Typography.Text type="danger">{row.lastError}</Typography.Text>
-                  </TableEllipsisTip>
-                </div>
-              ),
-              rowExpandable: (row) => !!row.lastError,
-              showExpandColumn: false,
-            }}
             columns={normalizeListColumns<PluginRecord>([
               { title: t("system.plugins.id"), dataIndex: "id", width: 120 },
               { title: t("common.name"), dataIndex: "name", width: 180 },
@@ -253,8 +228,9 @@ export function PluginPage() {
                 width: actionColumnWidth(2),
                 ellipsis: false,
                 render: (_: unknown, row: PluginRecord) => {
+                  let control: ReactNode;
                   if (row.builtin) {
-                    return (
+                    control = (
                       <Tooltip title={t("system.plugins.builtinCannotUninstall")}>
                         <Button
                           aria-label={t("system.plugins.uninstall")}
@@ -266,9 +242,8 @@ export function PluginPage() {
                         />
                       </Tooltip>
                     );
-                  }
-                  if (!row.installed) {
-                    return (
+                  } else if (!row.installed) {
+                    control = (
                       <Tooltip title={t("system.plugins.install")}>
                         <Button
                           aria-label={t("system.plugins.install")}
@@ -281,9 +256,8 @@ export function PluginPage() {
                         />
                       </Tooltip>
                     );
-                  }
-                  if (row.noUninstall) {
-                    return (
+                  } else if (row.noUninstall) {
+                    control = (
                       <Tooltip title={t("system.plugins.uninstallProtected")}>
                         <Button
                           aria-label={t("system.plugins.uninstall")}
@@ -295,26 +269,45 @@ export function PluginPage() {
                         />
                       </Tooltip>
                     );
+                  } else {
+                    const blocked = row.enabled
+                      ? t("system.plugins.disableFirst")
+                      : undefined;
+                    control = (
+                      <Tooltip title={blocked || t("system.plugins.uninstall")}>
+                        <Button
+                          aria-label={t("system.plugins.uninstall")}
+                          danger
+                          type="link"
+                          size="small"
+                          icon={<PackageMinus size={16} />}
+                          disabled={!!blocked || pending === row.id}
+                          loading={pending === row.id}
+                          onClick={() => {
+                            setUninstallTarget(row);
+                            setUninstallConfirm("");
+                          }}
+                        />
+                      </Tooltip>
+                    );
                   }
-                  const blocked = row.enabled
-                    ? t("system.plugins.disableFirst")
-                    : undefined;
+                  if (!row.lastError) return control;
+                  // Long backend errors must not widen the list: the
+                  // action-bar icon is the always-visible entry point that
+                  // surfaces the full message on hover/focus.
                   return (
-                    <Tooltip title={blocked || t("system.plugins.uninstall")}>
-                      <Button
-                        aria-label={t("system.plugins.uninstall")}
-                        danger
-                        type="link"
-                        size="small"
-                        icon={<PackageMinus size={16} />}
-                        disabled={!!blocked || pending === row.id}
-                        loading={pending === row.id}
-                        onClick={() => {
-                          setUninstallTarget(row);
-                          setUninstallConfirm("");
-                        }}
-                      />
-                    </Tooltip>
+                    <Space size={8}>
+                      <Tooltip title={row.lastError} trigger={["hover", "focus"]}>
+                        <span
+                          className="plugin-error-action"
+                          aria-label={`${t("system.plugins.lastError")}: ${row.lastError}`}
+                          tabIndex={0}
+                        >
+                          <CircleAlert aria-hidden size={16} />
+                        </span>
+                      </Tooltip>
+                      {control}
+                    </Space>
                   );
                 },
               },
