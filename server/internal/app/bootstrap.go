@@ -28,14 +28,16 @@ const devDefaultBootstrapPassword = "Admin12345!"
 // check-and-rotate across replicas.
 //
 // Rules:
-//   - Empty database: create the administrator from Bootstrap with
-//     must_change_password=TRUE. A password is required.
-//   - Existing administrator whose hash no longer matches the public default
-//     "Dragz123": never touch it, even if Bootstrap.AdminPassword changed.
-//   - Existing administrator still on "Dragz123": replace the hash with a
-//     non-default Bootstrap.AdminPassword, force a password change and bump
-//     token_version. Without a usable configured password the process refuses
-//     to start rather than keep the public password alive.
+//   - Development mode (AllowDevSecrets=true): the public default "Dragz123"
+//     stays usable and must_change_password is cleared, so local developers can
+//     log in without being forced to change the password first. An empty
+//     database still creates the administrator from Bootstrap (password required).
+//   - Production mode (AllowDevSecrets=false): an existing administrator still
+//     on "Dragz123" is rotated to a non-default Bootstrap.AdminPassword, forced
+//     to change its password and has token_version bumped to revoke sessions;
+//     without a usable configured password the process refuses to start.
+//   - In both modes, an existing administrator whose hash no longer matches the
+//     public default is never touched, even if Bootstrap.AdminPassword changed.
 func (c *Context) EnsureBootstrapAdmin(ctx context.Context) error {
 	schemaDB := c.SchemaDB
 	if schemaDB == nil {
@@ -44,7 +46,7 @@ func (c *Context) EnsureBootstrapAdmin(ctx context.Context) error {
 	if schemaDB == nil {
 		return errors.New("bootstrap administrator: no database handle")
 	}
-	return ensureBootstrapAdmin(store.NewAuthRepository(schemaDB), c.bootstrap)
+	return ensureBootstrapAdmin(store.NewAuthRepository(schemaDB), c.bootstrap, c.AllowDevSecrets)
 }
 
 // bootstrapAdminRepo is the slice of *store.AuthRepository used by the
@@ -54,9 +56,10 @@ type bootstrapAdminRepo interface {
 	CreateBootstrapAdmin(username, passwordHash string) error
 	FindBootstrapAdmin(username string) (store.BootstrapAdmin, error)
 	RotateBootstrapAdminPassword(userID uint64, oldHash, newHash string) (bool, error)
+	ClearBootstrapPasswordChange(username string) error
 }
 
-func ensureBootstrapAdmin(repo bootstrapAdminRepo, cfg config.BootstrapConf) error {
+func ensureBootstrapAdmin(repo bootstrapAdminRepo, cfg config.BootstrapConf, allowDevSecrets bool) error {
 	username := strings.TrimSpace(cfg.AdminUsername)
 	if username == "" {
 		username = "admin"
@@ -78,6 +81,13 @@ func ensureBootstrapAdmin(repo bootstrapAdminRepo, cfg config.BootstrapConf) err
 		if err := repo.CreateBootstrapAdmin(username, string(hash)); err != nil {
 			return fmt.Errorf("create bootstrap admin: %w", err)
 		}
+		if allowDevSecrets {
+			if err := repo.ClearBootstrapPasswordChange(username); err != nil {
+				return fmt.Errorf("clear bootstrap password change flag: %w", err)
+			}
+			logx.Infof("created bootstrap administrator %q in development mode; password change is not forced", username)
+			return nil
+		}
 		logx.Infof("created bootstrap administrator %q; it must change its password on first login", username)
 		return nil
 	}
@@ -93,6 +103,13 @@ func ensureBootstrapAdmin(repo bootstrapAdminRepo, cfg config.BootstrapConf) err
 	if bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(LegacyDefaultBootstrapPassword)) != nil {
 		// The account already moved off the public default. Never overwrite a
 		// password the user chose.
+		return nil
+	}
+	if allowDevSecrets {
+		if err := repo.ClearBootstrapPasswordChange(username); err != nil {
+			return fmt.Errorf("clear bootstrap password change flag: %w", err)
+		}
+		logx.Infof("development mode: bootstrap administrator %q keeps the default password; password change not required", username)
 		return nil
 	}
 

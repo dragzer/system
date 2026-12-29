@@ -61,7 +61,8 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 - 用户名：`admin`
 - 初始密码：`Dragz123`（对应 `etc/admin-api.yaml` 中的 `Bootstrap.AdminPassword`，密码哈希由基线迁移写入）
-- **首次登录强制修改密码**：后端 `must_change_password` 标记会让除改密和基础引导接口外的所有请求返回业务码 `40302`，前端自动弹出改密窗口。
+- **开发模式（`AllowDevSecrets=true`）**：启动时保留 `Dragz123` 并清除 `must_change_password`，可直接登录使用，不会弹出改密窗口。
+- **生产模式（`AllowDevSecrets=false`）**：启动时把公开的 `Dragz123` 轮换为配置的强密码并置 `must_change_password=true`；后端会让除改密和基础引导接口外的所有请求返回业务码 `40302`，前端自动弹出改密窗口。
 
 :::note 初始密码只对全新数据库生效
 密码哈希由迁移种子写入数据库。如果数据库已经初始化过，`Bootstrap.AdminPassword` 不会覆盖现有用户的密码。生产环境务必在首次登录后立即修改。

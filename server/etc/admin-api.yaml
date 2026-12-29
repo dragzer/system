@@ -41,10 +41,12 @@ Auth:
 
 Bootstrap:
   AdminUsername: admin
-  # Development-only password. Startup rotates the public default Dragz123
-  # seeded by 001_system_init.sql to this value and forces a password change;
+  # Development default (AllowDevSecrets=true): admin / Dragz123 logs in
+  # directly without a forced password change. In production
+  # (AllowDevSecrets=false) startup rotates the public default seed from
+  # 001_system_init.sql to a strong configured password and forces a change;
   # a password the user already changed is never overwritten.
-  AdminPassword: DragzDev2026!
+  AdminPassword: Dragz123
 
 Security:
   # Development-only key. Production must inject a unique random 32-byte key.

@@ -24,6 +24,8 @@ type fakeBootstrapRepo struct {
 	rotatedOld   string
 	rotatedNew   string
 	rotateResult bool
+
+	clearCalls int
 }
 
 func (f *fakeBootstrapRepo) CountUsers() (int64, error) { return f.users, nil }
@@ -49,6 +51,11 @@ func (f *fakeBootstrapRepo) RotateBootstrapAdminPassword(userID uint64, oldHash,
 	return f.rotateResult, nil
 }
 
+func (f *fakeBootstrapRepo) ClearBootstrapPasswordChange(string) error {
+	f.clearCalls++
+	return nil
+}
+
 func mustHash(t *testing.T, password string) string {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
@@ -60,7 +67,7 @@ func mustHash(t *testing.T, password string) string {
 
 func TestEnsureBootstrapAdminCreatesAdminOnEmptyDatabase(t *testing.T) {
 	repo := &fakeBootstrapRepo{users: 0}
-	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "ConfiguredPass123!"}); err != nil {
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "ConfiguredPass123!"}, false); err != nil {
 		t.Fatalf("ensureBootstrapAdmin: %v", err)
 	}
 	if repo.createdUsername != "admin" {
@@ -79,7 +86,7 @@ func TestEnsureBootstrapAdminCreatesAdminOnEmptyDatabase(t *testing.T) {
 
 func TestEnsureBootstrapAdminRequiresPasswordOnEmptyDatabase(t *testing.T) {
 	repo := &fakeBootstrapRepo{users: 0}
-	err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin"})
+	err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin"}, false)
 	if err == nil || !strings.Contains(err.Error(), "Bootstrap.AdminPassword is required") {
 		t.Fatalf("expected missing password error, got %v", err)
 	}
@@ -95,7 +102,7 @@ func TestEnsureBootstrapAdminRotatesPublicDefaultPassword(t *testing.T) {
 		admin:        store.BootstrapAdmin{ID: 1, Username: "admin", PasswordHash: oldHash, TokenVersion: 7},
 		rotateResult: true,
 	}
-	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "RotatedPass123!"}); err != nil {
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "RotatedPass123!"}, false); err != nil {
 		t.Fatalf("ensureBootstrapAdmin: %v", err)
 	}
 	if repo.rotateCalls != 1 || repo.rotatedID != 1 || repo.rotatedOld != oldHash {
@@ -116,7 +123,7 @@ func TestEnsureBootstrapAdminRefusesDefaultWithoutReplacement(t *testing.T) {
 			users: 3,
 			admin: store.BootstrapAdmin{ID: 1, Username: "admin", PasswordHash: oldHash},
 		}
-		err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: password})
+		err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: password}, false)
 		if err == nil {
 			t.Fatalf("password %q: expected startup refusal", password)
 		}
@@ -132,7 +139,7 @@ func TestEnsureBootstrapAdminNeverOverwritesChangedPassword(t *testing.T) {
 		users: 3,
 		admin: store.BootstrapAdmin{ID: 1, Username: "admin", PasswordHash: userHash},
 	}
-	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "AnotherPass123!"}); err != nil {
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "AnotherPass123!"}, false); err != nil {
 		t.Fatalf("ensureBootstrapAdmin: %v", err)
 	}
 	if repo.rotateCalls != 0 {
@@ -142,7 +149,7 @@ func TestEnsureBootstrapAdminNeverOverwritesChangedPassword(t *testing.T) {
 
 func TestEnsureBootstrapAdminSkipsMissingBootstrapAccount(t *testing.T) {
 	repo := &fakeBootstrapRepo{users: 3, findErr: sql.ErrNoRows}
-	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "AnotherPass123!"}); err != nil {
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "AnotherPass123!"}, false); err != nil {
 		t.Fatalf("ensureBootstrapAdmin: %v", err)
 	}
 	if repo.rotateCalls != 0 {
@@ -158,7 +165,7 @@ func TestEnsureBootstrapAdminSecondReplicaNoOpAfterRotation(t *testing.T) {
 		rotateResult: true,
 	}
 	cfg := config.BootstrapConf{AdminUsername: "admin", AdminPassword: "RotatedPass123!"}
-	if err := ensureBootstrapAdmin(first, cfg); err != nil {
+	if err := ensureBootstrapAdmin(first, cfg, false); err != nil {
 		t.Fatalf("first replica: %v", err)
 	}
 	// The second replica re-reads the row and sees the new hash: its CAS would
@@ -168,10 +175,40 @@ func TestEnsureBootstrapAdminSecondReplicaNoOpAfterRotation(t *testing.T) {
 		admin:        store.BootstrapAdmin{ID: 1, Username: "admin", PasswordHash: first.rotatedNew},
 		rotateResult: false,
 	}
-	if err := ensureBootstrapAdmin(second, cfg); err != nil {
+	if err := ensureBootstrapAdmin(second, cfg, false); err != nil {
 		t.Fatalf("second replica: %v", err)
 	}
 	if second.rotateCalls != 0 {
 		t.Fatalf("second replica attempted %d rotations", second.rotateCalls)
+	}
+}
+
+func TestEnsureBootstrapAdminDevKeepsDefaultPasswordWithoutForcedChange(t *testing.T) {
+	oldHash := mustHash(t, LegacyDefaultBootstrapPassword)
+	repo := &fakeBootstrapRepo{
+		users: 3,
+		admin: store.BootstrapAdmin{ID: 1, Username: "admin", PasswordHash: oldHash},
+	}
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "Dragz123"}, true); err != nil {
+		t.Fatalf("ensureBootstrapAdmin: %v", err)
+	}
+	if repo.rotateCalls != 0 {
+		t.Fatalf("development mode must not rotate the default password, got %d calls", repo.rotateCalls)
+	}
+	if repo.clearCalls != 1 {
+		t.Fatalf("development mode must clear must_change_password once, got %d calls", repo.clearCalls)
+	}
+}
+
+func TestEnsureBootstrapAdminDevEmptyDatabaseClearsForcedChange(t *testing.T) {
+	repo := &fakeBootstrapRepo{users: 0}
+	if err := ensureBootstrapAdmin(repo, config.BootstrapConf{AdminUsername: "admin", AdminPassword: "Dragz123"}, true); err != nil {
+		t.Fatalf("ensureBootstrapAdmin: %v", err)
+	}
+	if bcrypt.CompareHashAndPassword([]byte(repo.createdHash), []byte(LegacyDefaultBootstrapPassword)) != nil {
+		t.Fatal("created hash does not match configured development password")
+	}
+	if repo.clearCalls != 1 {
+		t.Fatalf("development mode must clear must_change_password once, got %d calls", repo.clearCalls)
 	}
 }

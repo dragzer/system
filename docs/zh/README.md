@@ -73,7 +73,7 @@ bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
 - 管理后台 <http://127.0.0.1:5279>
 - 健康检查 <http://127.0.0.1:5280/api/health>
 - 指标（Prometheus 文本格式）<http://127.0.0.1:5280/api/metrics>，需在配置里打开 `Metrics.Enabled`
-- 默认账号 `admin` / `Dragz123`（首次登录强制改密）
+- 默认账号 `admin` / `Dragz123`（开发模式 `AllowDevSecrets=true` 可直接登录、不强制改密；生产模式仍强制改为配置的强密码）
 
 生产镜像、Compose 栈、k3s 清单与发行产物统一由 [dragzer/build](https://github.com/dragzer/build) 仓库（`dzb` CLI）构建与交付；本仓库只在 `deploy/` 保留本地开发基础设施。
 

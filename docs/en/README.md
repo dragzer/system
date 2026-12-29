@@ -71,7 +71,7 @@ After startup:
 - Admin: <http://127.0.0.1:5279>
 - Health: <http://127.0.0.1:5280/api/health>
 - Metrics (Prometheus text): <http://127.0.0.1:5280/api/metrics>, after turning on `Metrics.Enabled`
-- Default account `admin` / `Dragz123` (password change is forced on first login)
+- Default account `admin` / `Dragz123` (development mode `AllowDevSecrets=true` logs in directly without a forced password change; production still forces a change to a configured strong password)
 
 Production images, Compose stacks, k3s manifests and release artifacts are built and shipped from the [dragzer/build](https://github.com/dragzer/build) repository (`dzb` CLI); this repository only keeps the local dev infrastructure under `deploy/`.
 

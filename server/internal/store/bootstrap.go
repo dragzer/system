@@ -49,3 +49,14 @@ func (r *AuthRepository) RotateBootstrapAdminPassword(userID uint64, oldHash, ne
 	}
 	return affected > 0, nil
 }
+
+// ClearBootstrapPasswordChange clears must_change_password for the named
+// bootstrap administrator. Used only when AllowDevSecrets is enabled so local
+// development can log in with the documented default password directly.
+func (r *AuthRepository) ClearBootstrapPasswordChange(username string) error {
+	ctx := ctxkey.WithRLSBypass(context.Background(), true)
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE sys_user SET must_change_password = FALSE WHERE lower(username) = lower($1) AND deleted_at IS NULL`,
+		username)
+	return err
+}

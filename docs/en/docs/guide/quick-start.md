@@ -61,7 +61,8 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 - Username: `admin`
 - Initial password: `Dragz123` (corresponds to `Bootstrap.AdminPassword` in `etc/admin-api.yaml`, password hash is written by baseline migration)
-- **Forced password change at first login**: The back-end `must_change_password` mark will cause all requests except password change and basic boot interface to return the business code `40302`, and the front-end will automatically pop up the password change window.
+- **Development mode (`AllowDevSecrets=true`)**: startup keeps `Dragz123` and clears `must_change_password`, so you can log in directly without the password-change dialog.
+- **Production mode (`AllowDevSecrets=false`)**: startup rotates the public `Dragz123` to the configured strong password and sets `must_change_password=true`; the back-end then returns business code `40302` for all requests except password change and basic boot endpoints, and the front-end opens the password-change dialog.
 
 :::note The initial password only takes effect for new databases
 Password hashes are written to the database by the migration seed. If the database has already been initialized, `Bootstrap.AdminPassword` will not overwrite the existing user's password. The production environment must be modified immediately after logging in for the first time.
