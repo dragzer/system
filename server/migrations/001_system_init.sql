@@ -772,89 +772,6 @@ CREATE SEQUENCE public.sys_menu_id_seq
 
 ALTER SEQUENCE public.sys_menu_id_seq OWNED BY public.sys_menu.id;
 
--- Name: sys_notice; Type: TABLE; Schema: public; Owner: -
-
-CREATE TABLE public.sys_notice (
-    id bigint NOT NULL,
-    title character varying(255) NOT NULL,
-    notice_type character varying(32) DEFAULT 'notice'::character varying NOT NULL,
-    priority character varying(16) DEFAULT 'normal'::character varying NOT NULL,
-    content text NOT NULL,
-    target_type character varying(32) DEFAULT 'all'::character varying NOT NULL,
-    target_ids jsonb,
-    status character varying(32) DEFAULT 'draft'::character varying NOT NULL,
-    is_pinned boolean DEFAULT false NOT NULL,
-    publish_at timestamp with time zone,
-    published_by bigint,
-    revoked_at timestamp with time zone,
-    created_by bigint NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone,
-    notified_at timestamp with time zone,
-    tenant_id bigint NOT NULL,
-    updated_by bigint DEFAULT 0 NOT NULL,
-    revoked_by bigint DEFAULT 0 NOT NULL,
-    CONSTRAINT ck_sys_notice_target CHECK ((((notice_type)::text <> 'notification'::text) OR ((target_type)::text <> 'all'::text)))
-);
-
-ALTER TABLE ONLY public.sys_notice FORCE ROW LEVEL SECURITY;
-
--- Name: sys_notice_id_seq; Type: SEQUENCE; Schema: public; Owner: -
-
-CREATE SEQUENCE public.sys_notice_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
--- Name: sys_notice_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
-
-ALTER SEQUENCE public.sys_notice_id_seq OWNED BY public.sys_notice.id;
-
--- Name: sys_notice_read; Type: TABLE; Schema: public; Owner: -
-
-CREATE TABLE public.sys_notice_read (
-    notice_id bigint NOT NULL,
-    user_id bigint NOT NULL,
-    read_at timestamp with time zone DEFAULT now() NOT NULL,
-    tenant_id bigint NOT NULL
-);
-
-ALTER TABLE ONLY public.sys_notice_read FORCE ROW LEVEL SECURITY;
-
--- Name: sys_notification; Type: TABLE; Schema: public; Owner: -
-
-CREATE TABLE public.sys_notification (
-    id bigint NOT NULL,
-    user_id bigint NOT NULL,
-    channel character varying(32) NOT NULL,
-    title character varying(255) NOT NULL,
-    content text DEFAULT ''::text NOT NULL,
-    biz_type character varying(64) DEFAULT ''::character varying NOT NULL,
-    biz_id character varying(64) DEFAULT ''::character varying NOT NULL,
-    read_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    tenant_id bigint NOT NULL,
-    created_by bigint DEFAULT 0 NOT NULL
-);
-
-ALTER TABLE ONLY public.sys_notification FORCE ROW LEVEL SECURITY;
-
--- Name: sys_notification_id_seq; Type: SEQUENCE; Schema: public; Owner: -
-
-CREATE SEQUENCE public.sys_notification_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
--- Name: sys_notification_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
-
-ALTER SEQUENCE public.sys_notification_id_seq OWNED BY public.sys_notification.id;
-
 -- Name: sys_operation_log; Type: TABLE; Schema: public; Owner: -
 
 CREATE TABLE public.sys_operation_log (
@@ -1783,14 +1700,6 @@ ALTER TABLE ONLY public.sys_mail_template_content ALTER COLUMN id SET DEFAULT ne
 
 ALTER TABLE ONLY public.sys_menu ALTER COLUMN id SET DEFAULT nextval('public.sys_menu_id_seq'::regclass);
 
--- Name: sys_notice id; Type: DEFAULT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notice ALTER COLUMN id SET DEFAULT nextval('public.sys_notice_id_seq'::regclass);
-
--- Name: sys_notification id; Type: DEFAULT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notification ALTER COLUMN id SET DEFAULT nextval('public.sys_notification_id_seq'::regclass);
-
 -- Name: sys_operation_log id; Type: DEFAULT; Schema: public; Owner: -
 
 ALTER TABLE ONLY public.sys_operation_log ALTER COLUMN id SET DEFAULT nextval('public.sys_operation_log_id_seq'::regclass);
@@ -1953,7 +1862,6 @@ INSERT INTO public.sys_config VALUES (9, 'security', 'security.password.minLengt
 INSERT INTO public.sys_config VALUES (11, 'internal', 'migration.039.admin_without_department', 'Admin department migration', 'string', 'done', NULL, false, true, 'immediate', '', '2026-12-19 18:57:34.392294+08', '2026-12-19 18:57:34.392294+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (12, 'security', 'security.captcha.type', 'config.label.security_captcha_type', 'number', '0', '0', false, false, 'immediate', 'config.desc.security_captcha_type', '2026-12-19 18:57:37.678099+08', '2026-12-19 18:57:37.930753+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (1, 'basic', 'system.dateTimeFormat', 'config.label.system_dateTimeFormat', 'string', 'YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm:ss', false, false, 'immediate', 'config.desc.system_dateTimeFormat', '2026-12-19 18:57:25.430496+08', '2026-12-19 18:57:43.695688+08', 0, 0, true, '', '{}');
-INSERT INTO public.sys_config VALUES (10, 'notice', 'notice.revokeWindowMinutes', 'config.label.notice_revokeWindowMinutes', 'number', '5', '5', false, false, 'immediate', 'config.desc.notice_revokeWindowMinutes', '2026-12-19 18:57:26.616356+08', '2026-12-19 18:57:43.695688+08', 0, 0, true, '', '{}');
 INSERT INTO public.sys_config VALUES (14, 'security', 'security.inviteTtlHours', 'config.label.security_inviteTtlHours', 'number', '72', '72', false, false, 'immediate', 'config.desc.security_inviteTtlHours', '2026-12-19 18:57:40.247827+08', '2026-12-19 18:57:43.931173+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (13, 'security', 'password.reset.mode', 'config.label.password_reset_mode', 'string', 'off', 'off', false, false, 'immediate', 'config.desc.password_reset_mode', '2026-12-26 21:30:00+08', '2026-12-26 21:30:00+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (2, 'basic', 'system.companyName', 'config.label.system_companyName', 'string', '', '', false, false, 'immediate', 'config.desc.system_companyName', '2026-12-19 18:57:25.430496+08', '2026-12-19 18:57:43.931173+08', 0, 0, true, '', '{}');
@@ -2028,7 +1936,6 @@ INSERT INTO public.sys_menu VALUES (1, 0, 'page', '工作台', 'dashboard', '/an
 INSERT INTO public.sys_menu VALUES (15, 10, 'page', '菜单管理', 'system_menu', '/organization/menus', '/system/menu/index', '', 'lucide:list-tree', 15, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
 INSERT INTO public.sys_menu VALUES (21, 20, 'page', '字典管理', 'system_dict', '/settings/dictionaries', '/system/dict/index', '', 'lucide:book-key', 21, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
 INSERT INTO public.sys_menu VALUES (22, 20, 'page', '配置管理', 'system_config', '/settings/config', '/system/config/index', '', 'lucide:sliders-horizontal', 24, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
-INSERT INTO public.sys_menu VALUES (31, 20, 'page', '通知公告', 'system_notice', '/settings/notices', '/system/notice/index', '', 'lucide:megaphone', 25, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
 INSERT INTO public.sys_menu VALUES (50, 0, 'directory', '运维审计', 'operations', '/operations', '', '/operations/online-users', 'lucide:shield', 50, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
 INSERT INTO public.sys_menu VALUES (61, 50, 'page', '定时任务', 'system_job', '/operations/jobs', '/system/job/index', '', 'lucide:clock-3', 54, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:25.436446+08', NULL, '', false, 0, 0, true);
 INSERT INTO public.sys_menu VALUES (12, 20, 'page', '部门管理', 'system_department', '/settings/departments', '/system/department/index', '', 'lucide:network', 22, true, '2026-12-19 18:57:25.436446+08', '2026-12-19 18:57:40.719309+08', NULL, '', false, 0, 0, true);
@@ -2047,18 +1954,6 @@ INSERT INTO public.sys_menu VALUES (64, 22, 'page', '网站配置', 'system_conf
 INSERT INTO public.sys_menu VALUES (65, 22, 'page', '邮件配置', 'system_config_mail', '/platform/config?tab=mail', '/system/config/index', '', 'lucide:mail', 2, true, '2026-12-19 18:57:49.899687+08', '2026-12-19 18:57:49.899687+08', NULL, '', false, 0, 0, false);
 INSERT INTO public.sys_menu VALUES (66, 22, 'page', '邮件模板', 'system_config_mail_template', '/platform/config?tab=mail-template', '/system/config/index', '', 'lucide:mails', 3, true, '2026-12-19 18:57:49.899687+08', '2026-12-19 18:57:49.899687+08', NULL, '', false, 0, 0, false);
 INSERT INTO public.sys_menu VALUES (67, 22, 'page', '存储配置', 'system_config_storage', '/platform/config?tab=storage', '/system/config/index', '', 'lucide:database-zap', 4, true, '2026-12-19 18:57:49.899687+08', '2026-12-19 18:57:49.899687+08', NULL, '', false, 0, 0, false);
-
---
--- Data for Name: sys_notice; Type: TABLE DATA; Schema: public; Owner: -
---
-
---
--- Data for Name: sys_notice_read; Type: TABLE DATA; Schema: public; Owner: -
---
-
---
--- Data for Name: sys_notification; Type: TABLE DATA; Schema: public; Owner: -
---
 
 --
 -- Data for Name: sys_operation_log; Type: TABLE DATA; Schema: public; Owner: -
@@ -2116,7 +2011,6 @@ INSERT INTO public.sys_role_menu VALUES (1, 41, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 61, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 53, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 15, 1);
-INSERT INTO public.sys_role_menu VALUES (1, 31, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 51, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 54, 1);
 INSERT INTO public.sys_role_menu VALUES (1, 13, 1);
@@ -2129,7 +2023,6 @@ INSERT INTO public.sys_role_menu VALUES (1, 63, 1);
 -- Data for Name: sys_scheduled_job; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.sys_scheduled_job VALUES (7, '自动发布到期公告', 'notice.publish_due', '* * * * *', '{}', 60, 1, true, NULL, '2026-12-19 18:58:44.191119+08', '2026-12-19 18:57:44.191119+08', '2026-12-19 18:57:44.191119+08', NULL, 0, 0);
 INSERT INTO public.sys_scheduled_job VALUES (1, '清理过期登录会话', 'cleanup.refresh_tokens', '15 3 * * *', '{"retentionDays": 7}', 120, 1, true, NULL, '2026-12-20 18:57:25.434281+08', '2026-12-19 18:57:25.434281+08', '2026-12-19 18:57:44.679829+08', NULL, 0, 0);
 INSERT INTO public.sys_scheduled_job VALUES (2, '清理历史审计日志', 'cleanup.audit_logs', '30 3 * * 0', '{"retentionDays": 180}', 300, 1, true, NULL, '2026-12-20 18:57:25.434281+08', '2026-12-19 18:57:25.434281+08', '2026-12-19 18:57:44.679829+08', NULL, 0, 0);
 INSERT INTO public.sys_scheduled_job VALUES (3, '清理上传失败记录', 'cleanup.failed_uploads', '45 3 * * *', '{"retentionDays": 7}', 120, 1, true, NULL, '2026-12-20 18:57:25.434281+08', '2026-12-19 18:57:25.434281+08', '2026-12-19 18:57:44.679829+08', NULL, 0, 0);
@@ -2313,14 +2206,6 @@ SELECT pg_catalog.setval('public.sys_mail_template_id_seq', 5, true);
 
 SELECT pg_catalog.setval('public.sys_menu_id_seq', 67, true);
 
--- Name: sys_notice_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
-
-SELECT pg_catalog.setval('public.sys_notice_id_seq', 1, false);
-
--- Name: sys_notification_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
-
-SELECT pg_catalog.setval('public.sys_notification_id_seq', 1, false);
-
 -- Name: sys_operation_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 
 SELECT pg_catalog.setval('public.sys_operation_log_id_seq', 1, false);
@@ -2423,11 +2308,6 @@ ALTER TABLE public.sys_file
 ALTER TABLE public.sys_mail_log
     ADD CONSTRAINT ck_sys_mail_log_status CHECK (((status)::text = ANY (ARRAY[('sent'::character varying)::text, ('failed'::character varying)::text, ('skipped'::character varying)::text]))) NOT VALID;
 
--- Name: sys_notice ck_sys_notice_status; Type: CHECK CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE public.sys_notice
-    ADD CONSTRAINT ck_sys_notice_status CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('published'::character varying)::text, ('revoked'::character varying)::text]))) NOT VALID;
-
 -- Name: sys_tenant_invite ck_sys_tenant_invite_status; Type: CHECK CONSTRAINT; Schema: public; Owner: -
 
 ALTER TABLE public.sys_tenant_invite
@@ -2517,21 +2397,6 @@ ALTER TABLE ONLY public.sys_mail_template
 
 ALTER TABLE ONLY public.sys_menu
     ADD CONSTRAINT sys_menu_pkey PRIMARY KEY (id);
-
--- Name: sys_notice sys_notice_pkey; Type: CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notice
-    ADD CONSTRAINT sys_notice_pkey PRIMARY KEY (id);
-
--- Name: sys_notice_read sys_notice_read_pkey; Type: CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notice_read
-    ADD CONSTRAINT sys_notice_read_pkey PRIMARY KEY (notice_id, user_id);
-
--- Name: sys_notification sys_notification_pkey; Type: CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notification
-    ADD CONSTRAINT sys_notification_pkey PRIMARY KEY (id);
 
 -- Name: sys_operation_log sys_operation_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 
@@ -2713,11 +2578,6 @@ ALTER TABLE ONLY public.sys_file_reference
 ALTER TABLE ONLY public.sys_file
     ADD CONSTRAINT uk_file_tenant_id UNIQUE (tenant_id, id);
 
--- Name: sys_notice uk_notice_tenant_id; Type: CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notice
-    ADD CONSTRAINT uk_notice_tenant_id UNIQUE (tenant_id, id);
-
 -- Name: sys_position uk_position_tenant_id; Type: CONSTRAINT; Schema: public; Owner: -
 
 ALTER TABLE ONLY public.sys_position
@@ -2828,26 +2688,6 @@ CREATE INDEX idx_mail_log_tenant_created ON public.sys_mail_log USING btree (ten
 -- Name: idx_menu_parent; Type: INDEX; Schema: public; Owner: -
 
 CREATE INDEX idx_menu_parent ON public.sys_menu USING btree (parent_id);
-
--- Name: idx_notice_due_notify; Type: INDEX; Schema: public; Owner: -
-
-CREATE INDEX idx_notice_due_notify ON public.sys_notice USING btree (publish_at) WHERE ((deleted_at IS NULL) AND ((status)::text = 'published'::text) AND (notified_at IS NULL));
-
--- Name: idx_notice_read_user; Type: INDEX; Schema: public; Owner: -
-
-CREATE INDEX idx_notice_read_user ON public.sys_notice_read USING btree (user_id, read_at);
-
--- Name: idx_notice_status_publish; Type: INDEX; Schema: public; Owner: -
-
-CREATE INDEX idx_notice_status_publish ON public.sys_notice USING btree (status, publish_at);
-
--- Name: idx_notice_tenant_status; Type: INDEX; Schema: public; Owner: -
-
-CREATE INDEX idx_notice_tenant_status ON public.sys_notice USING btree (tenant_id, status, publish_at);
-
--- Name: idx_notification_tenant_user; Type: INDEX; Schema: public; Owner: -
-
-CREATE INDEX idx_notification_tenant_user ON public.sys_notification USING btree (tenant_id, user_id, created_at DESC);
 
 -- Name: idx_operation_log_module; Type: INDEX; Schema: public; Owner: -
 
@@ -3119,18 +2959,6 @@ CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_file FOR EACH ROW 
 
 CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_file_reference FOR EACH ROW EXECUTE FUNCTION public.app_fill_tenant_id();
 
--- Name: sys_notice trg_fill_tenant_id; Type: TRIGGER; Schema: public; Owner: -
-
-CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_notice FOR EACH ROW EXECUTE FUNCTION public.app_fill_tenant_id();
-
--- Name: sys_notice_read trg_fill_tenant_id; Type: TRIGGER; Schema: public; Owner: -
-
-CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_notice_read FOR EACH ROW EXECUTE FUNCTION public.app_fill_tenant_id();
-
--- Name: sys_notification trg_fill_tenant_id; Type: TRIGGER; Schema: public; Owner: -
-
-CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_notification FOR EACH ROW EXECUTE FUNCTION public.app_fill_tenant_id();
-
 -- Name: sys_operation_log trg_fill_tenant_id; Type: TRIGGER; Schema: public; Owner: -
 
 CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON public.sys_operation_log FOR EACH ROW EXECUTE FUNCTION public.app_fill_tenant_id();
@@ -3219,10 +3047,6 @@ CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.sys_file FOR EACH RO
 
 CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.sys_menu FOR EACH ROW EXECUTE FUNCTION public.app_touch_updated_at();
 
--- Name: sys_notice trg_touch_updated_at; Type: TRIGGER; Schema: public; Owner: -
-
-CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.sys_notice FOR EACH ROW EXECUTE FUNCTION public.app_touch_updated_at();
-
 -- Name: sys_plan trg_touch_updated_at; Type: TRIGGER; Schema: public; Owner: -
 
 CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.sys_plan FOR EACH ROW EXECUTE FUNCTION public.app_touch_updated_at();
@@ -3293,11 +3117,6 @@ ALTER TABLE ONLY public.sys_file_reference
 
 ALTER TABLE ONLY public.sys_scheduled_job_log
     ADD CONSTRAINT fk_job_log_job FOREIGN KEY (job_id) REFERENCES public.sys_scheduled_job(id) ON DELETE CASCADE;
-
--- Name: sys_notice_read fk_notice_read_notice_tenant; Type: FK CONSTRAINT; Schema: public; Owner: -
-
-ALTER TABLE ONLY public.sys_notice_read
-    ADD CONSTRAINT fk_notice_read_notice_tenant FOREIGN KEY (tenant_id, notice_id) REFERENCES public.sys_notice(tenant_id, id) ON DELETE CASCADE;
 
 -- Name: sys_plan_menu fk_plan_menu_menu; Type: FK CONSTRAINT; Schema: public; Owner: -
 
@@ -3372,18 +3191,6 @@ ALTER TABLE public.sys_login_log ENABLE ROW LEVEL SECURITY;
 -- Name: sys_mail_log; Type: ROW SECURITY; Schema: public; Owner: -
 
 ALTER TABLE public.sys_mail_log ENABLE ROW LEVEL SECURITY;
-
--- Name: sys_notice; Type: ROW SECURITY; Schema: public; Owner: -
-
-ALTER TABLE public.sys_notice ENABLE ROW LEVEL SECURITY;
-
--- Name: sys_notice_read; Type: ROW SECURITY; Schema: public; Owner: -
-
-ALTER TABLE public.sys_notice_read ENABLE ROW LEVEL SECURITY;
-
--- Name: sys_notification; Type: ROW SECURITY; Schema: public; Owner: -
-
-ALTER TABLE public.sys_notification ENABLE ROW LEVEL SECURITY;
 
 -- Name: sys_operation_log; Type: ROW SECURITY; Schema: public; Owner: -
 
@@ -3472,18 +3279,6 @@ CREATE POLICY tenant_isolation ON public.sys_login_log USING ((public.app_rls_by
 -- Name: sys_mail_log tenant_isolation; Type: POLICY; Schema: public; Owner: -
 
 CREATE POLICY tenant_isolation ON public.sys_mail_log USING ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id()))) WITH CHECK ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id())));
-
--- Name: sys_notice tenant_isolation; Type: POLICY; Schema: public; Owner: -
-
-CREATE POLICY tenant_isolation ON public.sys_notice USING ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id()))) WITH CHECK ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id())));
-
--- Name: sys_notice_read tenant_isolation; Type: POLICY; Schema: public; Owner: -
-
-CREATE POLICY tenant_isolation ON public.sys_notice_read USING ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id()))) WITH CHECK ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id())));
-
--- Name: sys_notification tenant_isolation; Type: POLICY; Schema: public; Owner: -
-
-CREATE POLICY tenant_isolation ON public.sys_notification USING ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id()))) WITH CHECK ((public.app_rls_bypass() OR (tenant_id = public.app_current_tenant_id())));
 
 -- Name: sys_operation_log tenant_isolation; Type: POLICY; Schema: public; Owner: -
 

@@ -62,18 +62,18 @@ func TestTenantRLSIsolatesRealTables(t *testing.T) {
 		cleanupTenantFixtures(context.Background(), platformDB, tenantA, tenantB, userA, userB)
 	})
 
-	// Tenant A must see its own member and notice and nothing from tenant B.
+	// Tenant A must see its own member and department and nothing from tenant B.
 	seenA := readTenantRows(t, ctx, appDB, tenantA)
-	if seenA.members != 1 || seenA.notices != 1 {
-		t.Fatalf("tenant %d saw members=%d notices=%d, want 1 and 1", tenantA, seenA.members, seenA.notices)
+	if seenA.members != 1 || seenA.departments != 1 {
+		t.Fatalf("tenant %d saw members=%d departments=%d, want 1 and 1", tenantA, seenA.members, seenA.departments)
 	}
 	if seenA.sawUserB {
 		t.Fatalf("tenant %d could read tenant %d's membership row", tenantA, tenantB)
 	}
 
 	seenB := readTenantRows(t, ctx, appDB, tenantB)
-	if seenB.members != 1 || seenB.notices != 1 {
-		t.Fatalf("tenant %d saw members=%d notices=%d, want 1 and 1", tenantB, seenB.members, seenB.notices)
+	if seenB.members != 1 || seenB.departments != 1 {
+		t.Fatalf("tenant %d saw members=%d departments=%d, want 1 and 1", tenantB, seenB.members, seenB.departments)
 	}
 	if seenB.sawUserA {
 		t.Fatalf("tenant %d could read tenant %d's membership row", tenantB, tenantA)
@@ -82,16 +82,16 @@ func TestTenantRLSIsolatesRealTables(t *testing.T) {
 	// A session with no tenant must read nothing: this is the fail-closed case
 	// that a missing transaction would otherwise hide.
 	empty := readTenantRows(t, ctx, appDB, 0)
-	if empty.members != 0 || empty.notices != 0 {
-		t.Fatalf("session without a tenant saw members=%d notices=%d, want 0 and 0", empty.members, empty.notices)
+	if empty.members != 0 || empty.departments != 0 {
+		t.Fatalf("session without a tenant saw members=%d departments=%d, want 0 and 0", empty.members, empty.departments)
 	}
 }
 
 type tenantRowCounts struct {
-	members  int
-	notices  int
-	sawUserA bool
-	sawUserB bool
+	members     int
+	departments int
+	sawUserA    bool
+	sawUserB    bool
 }
 
 func readTenantRows(t *testing.T, ctx context.Context, db *DB, tenantID uint64) tenantRowCounts {
@@ -108,8 +108,8 @@ func readTenantRows(t *testing.T, ctx context.Context, db *DB, tenantID uint64) 
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sys_tenant_member`).Scan(&counts.members); err != nil {
 		t.Fatalf("count members for tenant %d: %v", tenantID, err)
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sys_notice WHERE deleted_at IS NULL`).Scan(&counts.notices); err != nil {
-		t.Fatalf("count notices for tenant %d: %v", tenantID, err)
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM sys_department WHERE deleted_at IS NULL`).Scan(&counts.departments); err != nil {
+		t.Fatalf("count departments for tenant %d: %v", tenantID, err)
 	}
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sys_tenant_member WHERE user_id = $1)`, uint64(990901001)).Scan(&counts.sawUserA); err != nil {
 		t.Fatalf("probe user A for tenant %d: %v", tenantID, err)
@@ -145,10 +145,10 @@ func seedTenantFixtures(t *testing.T, ctx context.Context, db *DB, tenantA, tena
 		  ON CONFLICT (tenant_id, user_id) DO NOTHING`, []any{tenantA, userA}},
 		{`INSERT INTO sys_tenant_member (tenant_id, user_id, enabled) VALUES ($1, $2, TRUE)
 		  ON CONFLICT (tenant_id, user_id) DO NOTHING`, []any{tenantB, userB}},
-		{`INSERT INTO sys_notice (tenant_id, title, content, notice_type, status, created_by)
-		  VALUES ($1, 'probe a', 'body', 'notice', 'draft', $2)`, []any{tenantA, userA}},
-		{`INSERT INTO sys_notice (tenant_id, title, content, notice_type, status, created_by)
-		  VALUES ($1, 'probe b', 'body', 'notice', 'draft', $2)`, []any{tenantB, userB}},
+		{`INSERT INTO sys_department (tenant_id, code, name, enabled)
+		  VALUES ($1, 'rls-probe-dept-a', 'RLS probe dept A', TRUE)`, []any{tenantA}},
+		{`INSERT INTO sys_department (tenant_id, code, name, enabled)
+		  VALUES ($1, 'rls-probe-dept-b', 'RLS probe dept B', TRUE)`, []any{tenantB}},
 	}
 	for _, statement := range statements {
 		if _, err := tx.ExecContext(ctx, statement.sql, statement.args...); err != nil {
@@ -223,7 +223,7 @@ func cleanupTenantFixtures(ctx context.Context, db *DB, tenantA, tenantB, userA,
 		sql  string
 		args []any
 	}{
-		{`DELETE FROM sys_notice WHERE tenant_id = ANY($1)`, []any{[]uint64{tenantA, tenantB}}},
+		{`DELETE FROM sys_department WHERE tenant_id = ANY($1)`, []any{[]uint64{tenantA, tenantB}}},
 		{`DELETE FROM sys_tenant_member WHERE tenant_id = ANY($1)`, []any{[]uint64{tenantA, tenantB}}},
 		{`DELETE FROM sys_user WHERE id = ANY($1)`, []any{[]uint64{userA, userB}}},
 		{`DELETE FROM sys_tenant WHERE id = ANY($1)`, []any{[]uint64{tenantA, tenantB}}},

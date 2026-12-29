@@ -33,7 +33,7 @@ import (
 
 // legacyPluginMenus maps core-seeded menu codes to the plugin that owns them.
 // The owner literal must match plugins/notice/plugin.go adoptLegacyMenuSQL
-// and the system_notice statements/seeds in internal/store/sql/plugin.sql.
+// and the system_notice seed in the notice plugin's migrations/001_init.sql.
 var legacyPluginMenus = map[string]string{
 	"system_notice": "notice",
 }

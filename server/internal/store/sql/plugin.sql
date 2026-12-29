@@ -57,6 +57,7 @@ BEGIN
       ('sys_tenant_invite', 'is_tenant_admin')
     ) AS t(table_name, column_name)
   LOOP
+    IF to_regclass(target.table_name) IS NULL THEN CONTINUE; END IF;
     SELECT data_type INTO current_type
     FROM information_schema.columns
     WHERE table_schema = current_schema()
@@ -652,12 +653,22 @@ WHERE NOT EXISTS (
 )
 
 -- name: NewPluginRepositoryAlterSysNotice
-ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ NULL
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ NULL;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryCreateIdxNoticeDueNotify
-CREATE INDEX IF NOT EXISTS idx_notice_due_notify
-  ON sys_notice (publish_at)
-  WHERE deleted_at IS NULL AND status = 'published' AND notified_at IS NULL
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_notice_due_notify
+      ON sys_notice (publish_at)
+      WHERE deleted_at IS NULL AND status = 'published' AND notified_at IS NULL;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryExecColumns8
 DO $$
@@ -946,13 +957,28 @@ ALTER TABLE sys_file ADD COLUMN IF NOT EXISTS quota_consumed BOOLEAN NOT NULL DE
 ALTER TABLE sys_file_reference ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL
 
 -- name: NewPluginRepositoryAlterSysNotice2
-ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryAlterSysNoticeRead
-ALTER TABLE sys_notice_read ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice_read') IS NOT NULL THEN
+    ALTER TABLE sys_notice_read ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryAlterSysNotification
-ALTER TABLE sys_notification ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notification') IS NOT NULL THEN
+    ALTER TABLE sys_notification ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryAlterSysOperationLog
 ALTER TABLE sys_operation_log ADD COLUMN IF NOT EXISTS tenant_id BIGINT NOT NULL
@@ -970,6 +996,7 @@ BEGIN
     'sys_operation_log'
   ]
   LOOP
+    IF to_regclass(target) IS NULL THEN CONTINUE; END IF;
     EXECUTE format('UPDATE %I SET tenant_id = 1 WHERE tenant_id = 0', target);
   END LOOP;
 END
@@ -1576,6 +1603,7 @@ BEGIN
     'sys_tenant_invite', 'sys_tenant_config'
   ]
   LOOP
+    IF to_regclass(target) IS NULL THEN CONTINUE; END IF;
     EXECUTE format('DROP TRIGGER IF EXISTS trg_fill_tenant_id ON %I', target);
     EXECUTE format(
       'CREATE TRIGGER trg_fill_tenant_id BEFORE INSERT ON %I FOR EACH ROW EXECUTE FUNCTION app_fill_tenant_id()',
@@ -1831,7 +1859,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_role_tenant_id ON sys_role (tenant_id, id)
 CREATE UNIQUE INDEX IF NOT EXISTS uk_file_tenant_id ON sys_file (tenant_id, id)
 
 -- name: NewPluginRepositoryCreateUkNoticeTenantId
-CREATE UNIQUE INDEX IF NOT EXISTS uk_notice_tenant_id ON sys_notice (tenant_id, id)
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS uk_notice_tenant_id ON sys_notice (tenant_id, id);
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryDeleteSysUserRole
 DELETE FROM sys_user_role ur
@@ -1850,8 +1883,13 @@ DELETE FROM sys_file_reference fr
 WHERE NOT EXISTS (SELECT 1 FROM sys_file f WHERE f.id = fr.file_id AND f.tenant_id = fr.tenant_id)
 
 -- name: NewPluginRepositoryDeleteSysNoticeRead
-DELETE FROM sys_notice_read nr
-WHERE NOT EXISTS (SELECT 1 FROM sys_notice n WHERE n.id = nr.notice_id AND n.tenant_id = nr.tenant_id)
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice_read') IS NOT NULL THEN
+    DELETE FROM sys_notice_read nr
+    WHERE NOT EXISTS (SELECT 1 FROM sys_notice n WHERE n.id = nr.notice_id AND n.tenant_id = nr.tenant_id);
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryDeleteSysScheduledJobLog
 DELETE FROM sys_scheduled_job_log jl
@@ -1895,8 +1933,10 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$
 -- name: NewPluginRepositoryExecSysNoticeRead
 DO $$
 BEGIN
-  ALTER TABLE sys_notice_read ADD CONSTRAINT fk_notice_read_notice_tenant
-    FOREIGN KEY (tenant_id, notice_id) REFERENCES sys_notice (tenant_id, id) ON DELETE CASCADE;
+  IF to_regclass('public.sys_notice_read') IS NOT NULL THEN
+    ALTER TABLE sys_notice_read ADD CONSTRAINT fk_notice_read_notice_tenant
+      FOREIGN KEY (tenant_id, notice_id) REFERENCES sys_notice (tenant_id, id) ON DELETE CASCADE;
+  END IF;
 EXCEPTION WHEN duplicate_object THEN NULL; END $$
 
 -- name: NewPluginRepositoryExecSysScheduledJobLog
@@ -1962,7 +2002,12 @@ DROP INDEX IF EXISTS idx_notice_deleted
 DROP INDEX IF EXISTS idx_scheduled_job_deleted
 
 -- name: NewPluginRepositoryCreateIdxNotificationTenantUser
-CREATE INDEX IF NOT EXISTS idx_notification_tenant_user ON sys_notification (tenant_id, user_id, created_at DESC)
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notification') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_notification_tenant_user ON sys_notification (tenant_id, user_id, created_at DESC);
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryCreateIdxOperationLogTenantCreated
 CREATE INDEX IF NOT EXISTS idx_operation_log_tenant_created ON sys_operation_log (tenant_id, created_at DESC)
@@ -1971,7 +2016,12 @@ CREATE INDEX IF NOT EXISTS idx_operation_log_tenant_created ON sys_operation_log
 CREATE INDEX IF NOT EXISTS idx_login_log_tenant_created ON sys_login_log (tenant_id, created_at DESC, id DESC)
 
 -- name: NewPluginRepositoryCreateIdxNoticeTenantStatus
-CREATE INDEX IF NOT EXISTS idx_notice_tenant_status ON sys_notice (tenant_id, status, publish_at)
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_notice_tenant_status ON sys_notice (tenant_id, status, publish_at);
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryCreateIdxFileTenantCreated
 CREATE INDEX IF NOT EXISTS idx_file_tenant_created ON sys_file (tenant_id, created_at DESC)
@@ -2110,13 +2160,28 @@ ALTER TABLE sys_menu ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT
 ALTER TABLE sys_tenant_quota ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT 0
 
 -- name: NewPluginRepositoryAlterSysNotice3
-ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT 0
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT 0;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryAlterSysNotice4
-ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS revoked_by BIGINT NOT NULL DEFAULT 0
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    ALTER TABLE sys_notice ADD COLUMN IF NOT EXISTS revoked_by BIGINT NOT NULL DEFAULT 0;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryUpdateSysNotice
-UPDATE sys_notice SET updated_by = created_by WHERE updated_by = 0 AND created_by > 0
+DO $$
+BEGIN
+  IF to_regclass('public.sys_notice') IS NOT NULL THEN
+    UPDATE sys_notice SET updated_by = created_by WHERE updated_by = 0 AND created_by > 0;
+  END IF;
+END $$
 
 -- name: NewPluginRepositoryAlterSysTenant9
 ALTER TABLE sys_tenant ADD COLUMN IF NOT EXISTS created_by BIGINT NOT NULL DEFAULT 0

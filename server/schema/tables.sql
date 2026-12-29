@@ -467,58 +467,6 @@ CREATE TABLE sys_file_reference (
   CONSTRAINT uk_file_reference UNIQUE (file_id, business_type, business_id, field_name)
 );
 
-CREATE TABLE sys_notice (
-  id BIGSERIAL,
-  tenant_id BIGINT NOT NULL,
-  title VARCHAR(255) NOT NULL,
-  notice_type VARCHAR(32) NOT NULL DEFAULT 'notice',
-  priority VARCHAR(16) NOT NULL DEFAULT 'normal',
-  content TEXT NOT NULL,
-  target_type VARCHAR(32) NOT NULL DEFAULT 'all',
-  target_ids JSONB NULL,
-  status VARCHAR(32) NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft', 'published', 'revoked')),
-  is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
-
-  publish_at TIMESTAMPTZ NULL,
-  notified_at TIMESTAMPTZ NULL,
-  published_by BIGINT NULL,
-  revoked_at TIMESTAMPTZ NULL,
-  revoked_by BIGINT NOT NULL DEFAULT 0,
-  created_by BIGINT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_by BIGINT NOT NULL DEFAULT 0,
-  deleted_at TIMESTAMPTZ NULL,
-  PRIMARY KEY (id),
-  CONSTRAINT ck_sys_notice_target
-    CHECK (notice_type <> 'notification' OR target_type <> 'all')
-);
-
-CREATE TABLE sys_notice_read (
-  tenant_id BIGINT NOT NULL,
-  notice_id BIGINT NOT NULL,
-  user_id BIGINT NOT NULL,
-  read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (notice_id, user_id)
-);
-
-CREATE TABLE sys_notification (
-  id BIGSERIAL,
-  tenant_id BIGINT NOT NULL,
-  user_id BIGINT NOT NULL,
-  channel VARCHAR(32) NOT NULL,
-  title VARCHAR(255) NOT NULL,
-  content TEXT NOT NULL DEFAULT '',
-  biz_type VARCHAR(64) NOT NULL DEFAULT '',
-  biz_id VARCHAR(64) NOT NULL DEFAULT '',
-  read_at TIMESTAMPTZ NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  created_by BIGINT NOT NULL DEFAULT 0,
-  PRIMARY KEY (id)
-);
-CREATE INDEX idx_notification_user_created ON sys_notification (user_id, created_at DESC);
-
 CREATE TABLE sys_refresh_token (
   id BIGSERIAL,
   user_id BIGINT NOT NULL,
@@ -770,7 +718,6 @@ CREATE UNIQUE INDEX uk_dict_item_value ON sys_dict_item (dict_type_id, value) WH
 -- tripped in normal operation; it stands as the concurrency guard.
 CREATE UNIQUE INDEX uk_dict_item_default ON sys_dict_item (dict_type_id) WHERE is_default = TRUE AND deleted_at IS NULL;
 
-
 CREATE INDEX idx_department_parent ON sys_department (parent_id);
 
 CREATE INDEX idx_tenant_member_department ON sys_tenant_member (department_id);
@@ -832,14 +779,6 @@ CREATE INDEX idx_file_tenant_created ON sys_file (tenant_id, created_at DESC);
 CREATE INDEX idx_file_reference_tenant_business
   ON sys_file_reference (tenant_id, business_type, business_id);
 
-CREATE INDEX idx_notice_tenant_status ON sys_notice (tenant_id, status, publish_at);
-
-CREATE INDEX idx_notice_status_publish ON sys_notice (status, publish_at);
-CREATE INDEX idx_notice_due_notify ON sys_notice (publish_at)
-  WHERE deleted_at IS NULL AND status = 'published' AND notified_at IS NULL;
-
-CREATE INDEX idx_notice_read_user ON sys_notice_read (user_id, read_at);
-
 CREATE INDEX idx_refresh_token_user ON sys_refresh_token (user_id, revoked_at, expires_at);
 
 CREATE INDEX idx_refresh_token_family ON sys_refresh_token (family_id);
@@ -870,10 +809,6 @@ CREATE INDEX idx_config_log_key ON sys_config_log (config_type, config_key, crea
 CREATE INDEX idx_job_log_job ON sys_scheduled_job_log (job_id, started_at);
 
 CREATE INDEX idx_job_log_success ON sys_scheduled_job_log (success, started_at);
-
-
--- Notification history is read per tenant+user in reverse time order.
-CREATE INDEX idx_notification_tenant_user ON sys_notification (tenant_id, user_id, created_at DESC);
 
 -- Runtime state of every compiled-in plugin. Rows are upserted from the
 -- plugin registry on startup; a plugin that is compiled in but has no row is
@@ -1164,7 +1099,6 @@ CREATE UNIQUE INDEX uk_department_tenant_id ON sys_department (tenant_id, id);
 CREATE UNIQUE INDEX uk_position_tenant_id ON sys_position (tenant_id, id);
 CREATE UNIQUE INDEX uk_role_tenant_id ON sys_role (tenant_id, id);
 CREATE UNIQUE INDEX uk_file_tenant_id ON sys_file (tenant_id, id);
-CREATE UNIQUE INDEX uk_notice_tenant_id ON sys_notice (tenant_id, id);
 
 ALTER TABLE sys_user_role ADD CONSTRAINT fk_user_role_role_tenant
   FOREIGN KEY (tenant_id, role_id) REFERENCES sys_role (tenant_id, id) ON DELETE CASCADE;
@@ -1180,9 +1114,6 @@ ALTER TABLE sys_dict_item ADD CONSTRAINT fk_dict_item_type
 
 ALTER TABLE sys_file_reference ADD CONSTRAINT fk_file_reference_file_tenant
   FOREIGN KEY (tenant_id, file_id) REFERENCES sys_file (tenant_id, id) ON DELETE CASCADE;
-
-ALTER TABLE sys_notice_read ADD CONSTRAINT fk_notice_read_notice_tenant
-  FOREIGN KEY (tenant_id, notice_id) REFERENCES sys_notice (tenant_id, id) ON DELETE CASCADE;
 
 ALTER TABLE sys_scheduled_job_log ADD CONSTRAINT fk_job_log_job
   FOREIGN KEY (job_id) REFERENCES sys_scheduled_job (id) ON DELETE CASCADE;

@@ -247,50 +247,6 @@ type SysMenu struct {
 	DeletedAt sql.NullTime `json:"deleted_at"`
 }
 
-type SysNotice struct {
-	ID          int64                 `json:"id"`
-	TenantID    uint64                `json:"tenant_id"`
-	Title       string                `json:"title"`
-	NoticeType  string                `json:"notice_type"`
-	Priority    string                `json:"priority"`
-	Content     string                `json:"content"`
-	TargetType  string                `json:"target_type"`
-	TargetIds   pqtype.NullRawMessage `json:"target_ids"`
-	Status      string                `json:"status"`
-	IsPinned    bool                  `json:"is_pinned"`
-	PublishAt   sql.NullTime          `json:"publish_at"`
-	NotifiedAt  sql.NullTime          `json:"notified_at"`
-	PublishedBy sql.NullInt64         `json:"published_by"`
-	RevokedAt   sql.NullTime          `json:"revoked_at"`
-	RevokedBy   uint64                `json:"revoked_by"`
-	CreatedBy   uint64                `json:"created_by"`
-	CreatedAt   time.Time             `json:"created_at"`
-	UpdatedAt   time.Time             `json:"updated_at"`
-	UpdatedBy   uint64                `json:"updated_by"`
-	DeletedAt   sql.NullTime          `json:"deleted_at"`
-}
-
-type SysNoticeRead struct {
-	TenantID uint64    `json:"tenant_id"`
-	NoticeID uint64    `json:"notice_id"`
-	UserID   uint64    `json:"user_id"`
-	ReadAt   time.Time `json:"read_at"`
-}
-
-type SysNotification struct {
-	ID        int64        `json:"id"`
-	TenantID  uint64       `json:"tenant_id"`
-	UserID    uint64       `json:"user_id"`
-	Channel   string       `json:"channel"`
-	Title     string       `json:"title"`
-	Content   string       `json:"content"`
-	BizType   string       `json:"biz_type"`
-	BizID     string       `json:"biz_id"`
-	ReadAt    sql.NullTime `json:"read_at"`
-	CreatedAt time.Time    `json:"created_at"`
-	CreatedBy uint64       `json:"created_by"`
-}
-
 type SysOperationLog struct {
 	ID           int64                 `json:"id"`
 	TenantID     uint64                `json:"tenant_id"`

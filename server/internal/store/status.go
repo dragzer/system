@@ -11,7 +11,7 @@ const (
 )
 
 // Notice lifecycle values. Keep in sync with the ck_sys_notice_status CHECK in
-// migrations/001_system_init.sql. A published notice whose
+// the notice plugin's migrations/001_init.sql. A published notice whose
 // publish_at is still in the future is displayed as "scheduled" by the UI; the
 // stored state intentionally stays published.
 const (
