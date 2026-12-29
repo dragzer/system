@@ -16,9 +16,11 @@ This mechanism is implemented by the `internal/pluginpkg` package in the `dragze
 | Field | JSON type | Required | Verification rules (`Manifest.Validate()`) |
 | --- | --- | --- | --- |
 | `id` | string | **Yes** | Satisfies `^[a-z][a-z0-9]{2,15}$`; and `dzb pack` verifies that it is exactly the same as the command line `-id` |
-| `name` | string | **Yes** | Non-empty after removing spaces |
+| `name` | string | **Yes** | Chinese display name, non-empty after trimming (used by the Chinese plugin center and as the `Meta.Name` fallback) |
+| `nameEn` | string | **Yes** | English display name, non-empty after trimming; `dzb assemble` writes it to the host `plugin.<id>.name` |
 | `version` | string | **Yes** | Legal **semver** version (`validateSemver`), such as `"0.1.0"`, `"1.2.0"` |
-| `description` | string | No | Introduction |
+| `description` | string | **Yes** | Chinese description, non-empty after trimming |
+| `descriptionEn` | string | **Yes** | English description, non-empty after trimming; `dzb assemble` writes it to the host `plugin.<id>.desc` |
 | `dependsOn` | `[]string` | No | Relying on the plugin ID list, each element must be a legal plugin ID (regular as above) |
 | `dependsOnRepos` | `map[string]string` | No | The key is the dependent plugin ID, which must also appear in the `dependsOn` list; the value is a repository address on any Git host (GitHub `owner/repo` shorthand, `host/owner/repo`, or a full HTTPS/SSH URL, optionally with `@ref` and `#subdir`, such as `"https://gitlab.com/acme/plugins/notice#plugins/notice"`). Used by `-with-deps` to automatically pull dependencies |
 | `goRequires` | `[]string` | No | Third-party Go dependency, each format is `"module@version"` (such as `"github.com/google/uuid@v1.6.0"`): the module path matches `^[A-Za-z0-9][A-Za-z0-9._~/-]*$`, the version must be legal semver; modules in the list cannot be declared repeatedly |
@@ -26,6 +28,10 @@ This mechanism is implemented by the `internal/pluginpkg` package in the `dragze
 | `engineRange` | string | Yes (can leave empty string) | Space-separated version constraint expressions, such as `">=1.0.0 <2.0.0"`; empty strings are treated as default ranges. **The current host `EngineVersion` must meet this range, otherwise `Validate` will directly reject it** |
 | `components` | `[]string` | **Yes (at least 1)** | Admin backend page component path list: Each element must start with `/` and **cannot contain `..`** (for example, `["/demo/index"]`) |
 | `builtin` | bool | No (default false) | **`true` direct error** (`builtin plugins are not delivered as packages`) - built-in core plugins are not allowed to be distributed as independent packages |
+
+:::tip Bilingual plugin name and description
+`name` / `description` are Chinese and `nameEn` / `descriptionEn` are English; all four are required. `dzb validate` rejects a manifest missing any of them. `dzb assemble` writes them into the host `server/internal/pkg/i18n/locale/{zh,en}.json` as `plugin.<id>.name` and `plugin.<id>.desc`, so the plugin center list and install dialog render in the request language. `dzb new-plugin` accepts `-name` / `-name-en` / `-description` / `-description-en` and derives the English fields from the id when omitted.
+:::
 
 ### 1.3 Delivery package directory structure
 

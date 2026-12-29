@@ -70,6 +70,7 @@ demo/
 - `server/plugins/all/all.go`：在 `import` 块加入 `"dragz-admin/server/plugins/demo"`，在切片里 `// scaffold:insert` 前插入 `demo.Plugin{},`。
 - `admin/src/router/page-map.tsx` 及 `page-map.test.tsx`：加入 `'/demo/index'` 的懒加载映射与测试清单项（由 `PatchPageMap` 写入）。
 - `admin/src/locales/zh.json` 与 `en.json`：合并 `pages.demo` 词条。
+- `server/internal/pkg/i18n/locale/zh.json` 与 `en.json`：写入 `plugin.demo.name` / `plugin.demo.desc`（来自 manifest 的 `name`/`nameEn` 与 `description`/`descriptionEn`）。
 
 `all.go` 中的 **`// scaffold:insert`（两个制表符缩进 `\t\t// scaffold:insert`）** 是自动注册锚点，**不要删**。手改 `all.go` 后跑 `gofmt -w plugins/all/all.go` 保证格式规整（`PatchAllGo` 依赖 `import (\n ... \n)` 块结构匹配）。
 

@@ -16,9 +16,11 @@
 | 字段 | JSON 类型 | 必填 | 校验规则（`Manifest.Validate()`） |
 | --- | --- | --- | --- |
 | `id` | string | **是** | 满足 `^[a-z][a-z0-9]{2,15}$`；且 `dzb pack` 校验它与命令行 `-id` 完全一致 |
-| `name` | string | **是** | 去空格后非空 |
+| `name` | string | **是** | 中文显示名称，去空格后非空（插件中心中文界面与 `Meta.Name` 兜底） |
+| `nameEn` | string | **是** | 英文显示名称，去空格后非空；`dzb assemble` 写入宿主 `plugin.<id>.name` |
 | `version` | string | **是** | 合法 **semver** 版本（`validateSemver`），如 `"0.1.0"`、`"1.2.0"` |
-| `description` | string | 否 | 简介 |
+| `description` | string | **是** | 中文说明，去空格后非空 |
+| `descriptionEn` | string | **是** | 英文说明，去空格后非空；`dzb assemble` 写入宿主 `plugin.<id>.desc` |
 | `dependsOn` | `[]string` | 否 | 依赖插件 ID 列表，每个元素都必须是合法插件 ID（正则同上） |
 | `dependsOnRepos` | `map[string]string` | 否 | 键是依赖插件 ID，**必须同时出现在 `dependsOn` 列表中**；值是任意 Git 站点的仓库地址（GitHub `owner/repo` 简写、`host/owner/repo` 或完整 HTTPS/SSH URL，可带 `@ref` 与 `#subdir` 指定引用与子目录，如 `"https://gitlab.com/acme/plugins/notice#plugins/notice"`）。供 `-with-deps` 自动拉依赖用 |
 | `goRequires` | `[]string` | 否 | 第三方 Go 依赖，每条格式 `"module@version"`（如 `"github.com/google/uuid@v1.6.0"`）：模块路径匹配 `^[A-Za-z0-9][A-Za-z0-9._~/-]*$`，版本必须合法 semver；列表内模块不可重复声明 |
@@ -26,6 +28,10 @@
 | `engineRange` | string | 是（可留空字符串） | 空格分隔的版本约束表达式，如 `">=1.0.0 <2.0.0"`；空字符串按默认范围处理。**当前宿主 `EngineVersion` 必须满足该范围，否则 `Validate` 直接拒绝** |
 | `components` | `[]string` | **是（至少 1 个）** | 管理后台页面组件路径列表：每个元素必须以 `/` 开头且**不能包含 `..`**（例如 `["/demo/index"]`） |
 | `builtin` | bool | 否（默认 false） | **`true` 直接报错**（`builtin plugins are not delivered as packages`）——内置核心插件不允许作为独立包分发 |
+
+:::tip 插件名称与说明的中英文
+`name` / `description` 为中文，`nameEn` / `descriptionEn` 为英文，四项均为必填。`dzb validate` 会拒绝缺失任一字段的 manifest；`dzb assemble` 装配时会把它们写入宿主 `server/internal/pkg/i18n/locale/{zh,en}.json` 的 `plugin.<id>.name` 与 `plugin.<id>.desc`，插件中心列表与安装弹窗按请求语言显示。`dzb new-plugin` 支持 `-name` / `-name-en` / `-description` / `-description-en`，未传英文时按 id 自动生成。
+:::
 
 ### 1.3 交付包目录结构
 

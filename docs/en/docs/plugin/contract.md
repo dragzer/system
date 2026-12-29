@@ -7,9 +7,9 @@ This article is a complete reference manual for all structure fields and life cy
 | Field | Type | Defaults/Constraints | Detailed description |
 | --- | --- | --- | --- |
 | `ID` | `string` | **Required**, regular `^[a-z][a-z0-9]{2,15}$` | The unique identifier of the plugin is also used as the directory name, tenant setting key prefix, audit ownership and value of `sys_menu.plugin_id`. Kernel `Build` rejects duplicate IDs |
-| `Name` | `string` | It is recommended to fill in | Plugin display name (displayed in the plugin center list) |
+| `Name` | `string` | It is recommended to fill in | Chinese display name (fallback for the plugin center list); the English name comes from `manifest.json` `nameEn`, which `dzb assemble` writes to `plugin.<id>.name` and is selected per request language |
 | `Version` | `string` | It is recommended to follow semver | The plugin declaration version number is displayed in the plugin center; the runtime compatibility check uses `manifest.json` and `engineRange` (when the independent package is assembled) |
-| `Description` | `string` | Optional | Plugin introduction |
+| `Description` | `string` | Optional | Chinese description (fallback); the English description comes from `manifest.json` `descriptionEn`, which `dzb assemble` writes to `plugin.<id>.desc` |
 | `DependsOn` | `[]string` | Default `nil` | List of dependent plugin IDs. **The kernel will verify that the dependency ID actually exists (rejecting unknown dep), there are no cyclic dependencies (Kahn topological sorting detection loop), and the dependency topology is initialized before this plugin**; when enabled, the dependent plugin is required to be enabled; when a plugin that depends on an unenabled plugin is enabled, non-`Builtin` plugins will be automatically disabled and `last_error` will be recorded |
 | `Order` | `int` | Default `0` | **Second-level tie-breaking weight** for topological sibling sorting (first by `DependsOn` topological level, then by `Order` ascending order at the same level, and then by `ID` lexicographic order to ensure certainty). `Order` only determines the initialization sequence and does not express business dependencies. |
 | `Menus` | `[]Menu` | Optional | The sidebar menu/directory node declared by the plugin, the platform is responsible for writing `sys_menu` and assigning the auto-increment `id` |

@@ -70,6 +70,7 @@ demo/
 - `server/plugins/all/all.go`: Add `"dragz-admin/server/plugins/demo"` to the `import` block, and insert `demo.Plugin{},` before `// scaffold:insert` in the slice.
 - `admin/src/router/page-map.tsx` and `page-map.test.tsx`: Add `'/demo/index'`'s lazy loading mapping and test manifest items (written by `PatchPageMap`).
 - `admin/src/locales/zh.json` and `en.json`: merge `pages.demo` entries.
+- `server/internal/pkg/i18n/locale/zh.json` and `en.json`: write `plugin.demo.name` / `plugin.demo.desc` from the manifest's `name`/`nameEn` and `description`/`descriptionEn`.
 
 **`// scaffold:insert` (two tabs indented `\t\t// scaffold:insert`)** in `all.go` is an automatically registered anchor point, **do not delete**. Manually modify `all.go` and then run `gofmt -w plugins/all/all.go` to ensure the format is regular (`PatchAllGo` relies on `import (\n ... \n)` block structure matching).
 

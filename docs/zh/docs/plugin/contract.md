@@ -7,9 +7,9 @@
 | 字段 | 类型 | 默认值 / 约束 | 详细说明 |
 | --- | --- | --- | --- |
 | `ID` | `string` | **必填**，正则 `^[a-z][a-z0-9]{2,15}$` | 插件唯一标识，同时作为目录名、租户设置键前缀、审计归属与 `sys_menu.plugin_id` 的值。内核 `Build` 拒绝重复 ID |
-| `Name` | `string` | 建议填写 | 插件显示名称（展示在插件中心列表） |
+| `Name` | `string` | 建议填写 | 插件中文显示名称（插件中心列表的兜底文案）；英文名称由 `manifest.json` 的 `nameEn` 经 `dzb assemble` 写入 `plugin.<id>.name` 后按请求语言切换 |
 | `Version` | `string` | 建议遵循 semver | 插件声明版本号，展示于插件中心；运行期兼容性校验用的是 `manifest.json` 的 `engineRange`（独立包组装时） |
-| `Description` | `string` | 可选 | 插件简介 |
+| `Description` | `string` | 可选 | 插件中文简介（兜底文案）；英文说明由 `manifest.json` 的 `descriptionEn` 经 `dzb assemble` 写入 `plugin.<id>.desc` |
 | `DependsOn` | `[]string` | 默认 `nil` | 依赖的插件 ID 列表。**内核会校验依赖 ID 真实存在（拒绝 unknown dep）、无循环依赖（Kahn 拓扑排序检测环）、依赖拓扑先于本插件初始化**；启用时要求依赖插件处于已启用状态；启用某个依赖未开启的插件时，非 `Builtin` 插件会被自动禁用并记录 `last_error` |
 | `Order` | `int` | 默认 `0` | 拓扑同级排序的**次级平局裁决权重**（先按 `DependsOn` 拓扑层级，同级再按 `Order` 升序，再按 `ID` 字典序保证确定性）。`Order` 只决定初始化先后顺序，不表达业务依赖 |
 | `Menus` | `[]Menu` | 可选 | 插件声明的侧边栏菜单/目录节点，平台负责写入 `sys_menu` 并分配自增 `id` |
