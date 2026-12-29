@@ -3089,7 +3089,7 @@ CROSS JOIN (VALUES
   ('存储配置', 'system_config_storage', '/platform/config?tab=storage', 'lucide:database-zap', 4),
   ('短信配置', 'system_config_sms', '/platform/config?tab=sms', 'lucide:message-square', 5),
   ('短信模板', 'system_config_sms_template', '/platform/config?tab=sms-template', 'lucide:message-square-text', 6),
-  ('社交配置', 'system_config_oauth', '/platform/config?tab=oauth', 'lucide:key-round', 7)
+  ('社交配置', 'system_config_oauth', '/platform/config?tab=social', 'lucide:key-round', 7)
 ) AS v(name, code, route_path, icon, sort)
 WHERE p.code = 'system_config' AND p.deleted_at IS NULL
   AND NOT EXISTS (
@@ -3101,6 +3101,12 @@ WHERE p.code = 'system_config' AND p.deleted_at IS NULL
 UPDATE sys_menu
 SET name = '社交配置', updated_at = NOW()
 WHERE code = 'system_config_oauth' AND deleted_at IS NULL AND name <> '社交配置'
+
+-- name: UpdateSysConfigOAuthMenuRoutePath
+-- 种子是 insert-if-missing,改种子路由不会触及已存在的行;此处幂等修正老库上的页签路由。
+UPDATE sys_menu
+SET route_path = '/platform/config?tab=social', updated_at = NOW()
+WHERE code = 'system_config_oauth' AND deleted_at IS NULL AND route_path <> '/platform/config?tab=social'
 
 -- name: UpdateSysConfigOAuthButtonNames
 -- 权限按钮名称由 menuperm 生成,首次插入后不再随代码变化;此处幂等同步为社交配置相关文案。

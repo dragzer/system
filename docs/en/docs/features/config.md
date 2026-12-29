@@ -19,7 +19,7 @@ The "Configuration Management" menu (`system_config`) is located under **Platfor
 | Storage configuration | `storage` | `system_config_storage` | `system:config:storage:*` |
 | SMS configuration | `sms` | `system_config_sms` | `system:config:sms:*` |
 | SMS template | `sms-template` | `system_config_sms_template` | `system:sms-template:*` |
-| social configuration | `oauth` | `system_config_oauth` | `system:config:auth-provider*` |
+| social configuration | `social` | `system_config_oauth` | `system:config:auth-provider*` |
 
 :::tip Why does the menu path contain `/platform/config?tab=website` but there is no conflict?
 When the browser path contains query, the front-end `findMenu` and `componentFor` will first use the `split('?')[0]` normalized path to find the component, and then press the menu tree to select the state display; the interface permissions are determined by `Platform: true` and the permission code on the back-end routing, and the two are decoupled. See [Menu management](/features/menu) for details.

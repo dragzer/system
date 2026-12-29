@@ -96,7 +96,7 @@
 | 存储配置 | `system_config_storage` | `/platform/config?tab=storage` |
 | 短信配置 | `system_config_sms` | `/platform/config?tab=sms` |
 | 短信模板 | `system_config_sms_template` | `/platform/config?tab=sms-template` |
-| 社交配置 | `system_config_oauth` | `/platform/config?tab=oauth` |
+| 社交配置 | `system_config_oauth` | `/platform/config?tab=social` |
 
 :::note 为什么子菜单路由带 `/platform/config` 却能访问
 菜单的 `route_path` 与接口权限是两套机制：菜单路径决定前端浏览器地址与选中态；访问数据时前端调用 `/api/system/configs` 等接口，接口自身带有 `Platform: true` 与权限码守卫。详见 [菜单管理](/features/menu)。

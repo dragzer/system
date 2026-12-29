@@ -19,7 +19,7 @@
 | 存储配置 | `storage` | `system_config_storage` | `system:config:storage:*` |
 | 短信配置 | `sms` | `system_config_sms` | `system:config:sms:*` |
 | 短信模板 | `sms-template` | `system_config_sms_template` | `system:sms-template:*` |
-| 社交配置 | `oauth` | `system_config_oauth` | `system:config:auth-provider*` |
+| 社交配置 | `social` | `system_config_oauth` | `system:config:auth-provider*` |
 
 :::tip 为什么菜单路径带 `/platform/config?tab=website` 却不会冲突？
 浏览器路径带 query 时，前端 `findMenu` 和 `componentFor` 会先 `split('?')[0]` 归一化路径查找组件，再按菜单树选中态展示；接口权限则由后端路由上的 `Platform: true` 与权限码决定，二者解耦。详见 [菜单管理](/features/menu)。

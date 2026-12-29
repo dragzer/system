@@ -96,7 +96,7 @@ The "Configuration Management" page (`/system/config/index`) supports locating s
 | Storage configuration | `system_config_storage` | `/platform/config?tab=storage` |
 | SMS configuration | `system_config_sms` | `/platform/config?tab=sms` |
 | SMS template | `system_config_sms_template` | `/platform/config?tab=sms-template` |
-| social configuration | `system_config_oauth` | `/platform/config?tab=oauth` |
+| social configuration | `system_config_oauth` | `/platform/config?tab=social` |
 
 :::note Why can the submenu route with `/platform/config` be accessed?
 The menu's `route_path` and interface permissions are two sets of mechanisms: the menu path determines the front-end browser address and selected state; when accessing data, the front-end calls `/api/system/configs` and other interfaces, and the interface itself has `Platform: true` and permission code guards. See [Menu management](/features/menu) for details.

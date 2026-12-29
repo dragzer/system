@@ -915,6 +915,7 @@ var seedStatements = []string{
 	sqlQuery("NewPluginRepositoryUpdateSysMenuConfigTabButtons"),
 
 	sqlQuery("UpdateSysConfigOAuthMenuName"),
+	sqlQuery("UpdateSysConfigOAuthMenuRoutePath"),
 	sqlQuery("UpdateSysConfigOAuthButtonNames"),
 
 	// Unified account naming + 会员中心 nested under 租户中心 (2026-12-25).
