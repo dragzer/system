@@ -163,6 +163,27 @@ describe('PluginPage', () => {
     expect(loadAccess).not.toHaveBeenCalled();
   });
 
+  it('offers provider choices at install time for plugins with a selection key', async () => {
+    const socialRow = {
+      ...availableRow,
+      id: 'social',
+      name: '社交登录',
+      providerSelectionKey: 'social.enabledProviders',
+      providerTypes: ['github', 'wecom'],
+    };
+    apiMocks.listPluginsApi.mockResolvedValue([socialRow]);
+    apiMocks.installPluginApi.mockResolvedValue(undefined);
+
+    render(<PluginPage />);
+    fireEvent.click(await screen.findByRole('button', { name: '安装' }));
+    expect(await screen.findByText(/选择要开放的登录厂商/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('GitHub'));
+    fireEvent.click(screen.getByRole('button', { name: '确认安装' }));
+    await waitFor(() => {
+      expect(apiMocks.installPluginApi).toHaveBeenCalledWith('social', ['wecom']);
+    });
+  });
+
   it('enables an installed plugin and refreshes the sidebar', async () => {
     apiMocks.listPluginsApi.mockResolvedValue([systemRow, demoRow]);
     apiMocks.updatePluginStatusApi.mockResolvedValue(undefined);

@@ -25,6 +25,8 @@ vi.mock('antd', async (importOriginal) => {
 
 vi.mock('@/api/system', () => ({
   testAuthProviderApi: vi.fn(),
+  authProviderCatalogApi: vi.fn(() => Promise.resolve([])),
+  listResourceApi: vi.fn(() => Promise.resolve({ items: [], page: 1, pageSize: 1000, total: 0 })),
 }));
 
 // Render a bare trigger that fires the row's "test connection" action so the
@@ -62,7 +64,7 @@ describe('AuthProviderPage 测试连接弹窗', () => {
     mockChecks();
 
     render(<AuthProviderPage />);
-    fireEvent.click(screen.getByText('trigger-test'));
+    fireEvent.click(await screen.findByText('trigger-test'));
 
     expect(info).toHaveBeenCalledTimes(1);
     expect(info).toHaveBeenCalledWith(expect.objectContaining({
@@ -100,7 +102,7 @@ describe('AuthProviderPage 测试连接弹窗', () => {
     mockChecks({ endpoints: false });
 
     render(<AuthProviderPage />);
-    fireEvent.click(screen.getByText('trigger-test'));
+    fireEvent.click(await screen.findByText('trigger-test'));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(7));
     const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
@@ -120,7 +122,7 @@ describe('AuthProviderPage 测试连接弹窗', () => {
     vi.mocked(testAuthProviderApi).mockRejectedValue(new Error('network'));
 
     render(<AuthProviderPage />);
-    fireEvent.click(screen.getByText('trigger-test'));
+    fireEvent.click(await screen.findByText('trigger-test'));
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
     expect(info).toHaveBeenCalledTimes(1);

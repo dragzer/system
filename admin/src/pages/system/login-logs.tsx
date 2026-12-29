@@ -8,9 +8,10 @@ import {
   type DataTableQuery,
 } from "@/components/DataTablePage";
 import {
-  PROVIDER_TYPES,
-  PROVIDER_TYPE_LABEL_KEYS,
-} from "@/utils/provider-label";
+  providerLabelKey,
+  useAuthProviderCatalog,
+} from "@/hooks/useAuthProviderCatalog";
+import { PROVIDER_TYPES, PROVIDER_TYPE_LABEL_KEYS } from "@/utils/provider-label";
 import { sessionDevice, sessionBrowser } from './online-users';
 
 // OAuth sign-in failures are stored as message IDs in sys_login_log; map them
@@ -29,6 +30,7 @@ const OAUTH_METHOD_PREFIX = "oauth:";
 
 export function LoginLogPage() {
   const { t } = useTranslation();
+  const catalog = useAuthProviderCatalog();
   const loginSourceLabel = useCallback(
     (raw: unknown) => {
       const method = String(raw ?? "").trim();
@@ -38,19 +40,25 @@ export function LoginLogPage() {
       }
       if (method.startsWith(OAUTH_METHOD_PREFIX)) {
         const type = method.slice(OAUTH_METHOD_PREFIX.length);
-        const key = PROVIDER_TYPE_LABEL_KEYS[type];
-        return key ? t(key) : type || method;
+        return providerLabelKey(catalog, type, t) || method;
       }
       return method;
     },
-    [t],
+    [catalog, t],
   );
   const loginSourceOptions = [
     { label: t("system.security.loginMethodPassword"), value: PASSWORD_METHOD },
-    ...PROVIDER_TYPES.map((type) => ({
-      label: t(PROVIDER_TYPE_LABEL_KEYS[type]),
-      value: `${OAUTH_METHOD_PREFIX}${type}`,
-    })),
+    ...(catalog.length > 0
+      ? catalog.map((item) => ({
+          label: item.labelKey
+            ? t(item.labelKey)
+            : PROVIDER_TYPE_LABEL_KEYS[item.providerType] ?? item.providerType,
+          value: `${OAUTH_METHOD_PREFIX}${item.providerType}`,
+        }))
+      : PROVIDER_TYPES.map((type) => ({
+          label: t(PROVIDER_TYPE_LABEL_KEYS[type]),
+          value: `${OAUTH_METHOD_PREFIX}${type}`,
+        }))),
   ];
   const load = useCallback((q: DataTableQuery) => {
     const filters = q.filters ?? {};

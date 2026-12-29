@@ -57,6 +57,27 @@ export const listPositionOptionsApi = (params?: ListQuery) =>
 export const listRoleOptionsApi = (params?: ListQuery) =>
   apiGet<ResourceRecord[]>("/system/options/roles", { params });
 
+export interface AuthProviderCatalogItem {
+  providerType: string;
+  userType: "admin" | "member";
+  labelKey: string;
+  iconKey: string;
+  singleInstance: boolean;
+  defaults: {
+    authorizeUrl: string;
+    tokenUrl: string;
+    userInfoUrl: string;
+    scopes: string;
+  };
+  fields: string[];
+  configured: boolean;
+  enabled: boolean;
+  ownerPlugin: string;
+}
+/** Enabled social login providers from the compiled plugin registry. */
+export const authProviderCatalogApi = (silent = false) =>
+  apiGet<AuthProviderCatalogItem[]>("/system/auth-providers/catalog", { silent });
+
 export interface AuthProviderTestCheck {
   detail: string;
   key: string;
@@ -201,6 +222,10 @@ export interface PluginRecord {
   installed: boolean;
   lastError: string;
   pendingMigrations: number;
+  /** sys_config key storing install-time provider choices, when applicable. */
+  providerSelectionKey?: string;
+  /** All provider types the plugin can contribute, regardless of selection. */
+  providerTypes?: string[];
 }
 export const listPluginsApi = () => apiGet<PluginRecord[]>("/system/plugins");
 export const updatePluginEnabledApi = (id: string, enabled: boolean) =>
@@ -211,8 +236,11 @@ export const updatePluginStatusApi = updatePluginEnabledApi;
  * Install runs migrations and marks the plugin installed without enabling it.
  * The administrator must flip the switch separately.
  */
-export const installPluginApi = (id: string) =>
-  apiPost<void>(`/system/plugins/${encodeURIComponent(id)}/install`);
+export const installPluginApi = (id: string, providers?: string[]) =>
+  apiPost<void>(
+    `/system/plugins/${encodeURIComponent(id)}/install`,
+    providers === undefined ? undefined : { providers },
+  );
 /**
  * Uninstall drops the plugin's tables and menus. It is only allowed while the
  * plugin is disabled, and the body must repeat the plugin id verbatim — the

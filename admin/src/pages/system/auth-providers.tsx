@@ -1,82 +1,32 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Modal, Typography } from "antd";
 import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
 import { PlugZap } from "lucide-react";
-import { type AuthProviderTestCheck, testAuthProviderApi } from "@/api/system";
-import { ResourceCrudPage } from "@/components/ResourceCrudPage";
+import {
+  type AuthProviderCatalogItem,
+  type AuthProviderTestCheck,
+  authProviderCatalogApi,
+  listResourceApi,
+  testAuthProviderApi,
+} from "@/api/system";
+import { ResourceCrudPage, type FieldConfig } from "@/components/ResourceCrudPage";
 import { TableEllipsisTip } from "@/components/TableEllipsisTip";
+import type { PagedResult } from "@/types";
 
 /**
  * Social config providers (系统设置 → 社交配置).
  *
- * 微信 / 企业微信 / 钉钉 / 飞书 / GitHub / Google / GitLab / Apple ship vendor
- * default endpoints: picking the type prefills them and the backend falls back
- * to the same defaults. PKCE + state are always applied; client_secret is
- * stored encrypted and echoed back on edit; the callback URL is derived from the
- * request origin by the backend and shown in the list for copying.
+ * Available types, their account surface (admin/member), endpoint defaults and
+ * extra fields come from the backend catalog, which is filtered by the enabled
+ * login plugins. When only one provider is available the type and userType
+ * selectors disappear and the form is locked to that single capability.
+ * client_secret is stored encrypted and echoed back on edit.
  */
 
 type FieldChangeHelpers = {
   setFieldValue: (name: string, value: unknown) => void;
-};
-
-type ProviderPreset = {
-  authorizeUrl: string;
-  tokenUrl: string;
-  userInfoUrl: string;
-  scopes: string;
-};
-
-const VENDOR_DEFAULTS: Record<string, ProviderPreset> = {
-  apple: {
-    authorizeUrl: "https://appleid.apple.com/auth/authorize",
-    tokenUrl: "https://appleid.apple.com/auth/token",
-    userInfoUrl: "",
-    scopes: "name email",
-  },
-  dingtalk: {
-    authorizeUrl: "https://login.dingtalk.com/oauth2/auth",
-    tokenUrl: "https://api.dingtalk.com/v1.0/oauth2/userAccessToken",
-    userInfoUrl: "https://api.dingtalk.com/v1.0/contact/users/me",
-    scopes: "openid",
-  },
-  feishu: {
-    authorizeUrl: "https://open.feishu.cn/open-apis/authen/v1/authorize",
-    tokenUrl: "https://open.feishu.cn/open-apis/authen/v2/oauth/token",
-    userInfoUrl: "https://open.feishu.cn/open-apis/authen/v1/user_info",
-    scopes: "",
-  },
-  github: {
-    authorizeUrl: "https://github.com/login/oauth/authorize",
-    tokenUrl: "https://github.com/login/oauth/access_token",
-    userInfoUrl: "https://api.github.com/user",
-    scopes: "read:user user:email",
-  },
-  gitlab: {
-    authorizeUrl: "https://gitlab.com/oauth/authorize",
-    tokenUrl: "https://gitlab.com/oauth/token",
-    userInfoUrl: "https://gitlab.com/api/v4/user",
-    scopes: "read_user",
-  },
-  google: {
-    authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-    tokenUrl: "https://oauth2.googleapis.com/token",
-    userInfoUrl: "https://openidconnect.googleapis.com/v1/userinfo",
-    scopes: "openid email profile",
-  },
-  wechat: {
-    authorizeUrl: "https://open.weixin.qq.com/connect/qrconnect",
-    tokenUrl: "https://api.weixin.qq.com/sns/oauth2/access_token",
-    userInfoUrl: "https://api.weixin.qq.com/sns/userinfo",
-    scopes: "snsapi_login",
-  },
-  wecom: {
-    authorizeUrl: "https://login.work.weixin.qq.com/wwlogin/sso/login",
-    tokenUrl: "https://qyapi.weixin.qq.com/cgi-bin/gettoken",
-    userInfoUrl: "https://qyapi.weixin.qq.com/cgi-bin/auth/getuserinfo",
-    scopes: "",
-  },
 };
 
 const PROVIDER_CHECK_KEYS = ["credentials", "endpoints", "reachability"] as const;
@@ -84,6 +34,60 @@ const PROVIDER_CHECK_KEYS = ["credentials", "endpoints", "reachability"] as cons
 export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}) => {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
+  const [catalog, setCatalog] = useState<AuthProviderCatalogItem[]>([]);
+  const [configuredTypes, setConfiguredTypes] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const [items, rows] = await Promise.all([
+      authProviderCatalogApi(),
+      listResourceApi<PagedResult<Record<string, unknown> & { id: number }>>(
+        "/system/auth-providers",
+        { pageSize: 1000 },
+      ),
+    ]);
+    setCatalog(items);
+    setConfiguredTypes(
+      (rows.items ?? [])
+        .map((row) => String(row.providerType ?? ""))
+        .filter(Boolean),
+    );
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    refresh()
+      .catch(() => {
+        // Request layer toasts transport/permission failures; keep the page empty.
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refresh]);
+
+  const catalogByType = useMemo(
+    () => new Map(catalog.map((item) => [item.providerType, item])),
+    [catalog],
+  );
+  const only = catalog.length === 1 ? catalog[0] : undefined;
+  const allConfigured =
+    catalog.length === 0 ||
+    (catalog.length > 0 && catalog.every((item) => configuredTypes.includes(item.providerType)));
+  const defaultValues = useMemo(() => {
+    const base: Record<string, unknown> = { sort: 0, enabled: true };
+    if (only) {
+      base.userType = only.userType;
+      base.providerType = only.providerType;
+      base.authorizationUrl = only.defaults?.authorizeUrl ?? "";
+      base.tokenUrl = only.defaults?.tokenUrl ?? "";
+      base.userInfoUrl = only.defaults?.userInfoUrl ?? "";
+      base.scopes = only.defaults?.scopes ?? "";
+    }
+    return base;
+  }, [only]);
 
   const runConnectionTest = async (id: number) => {
     // Paint every check up front. The active one spins while its probe runs,
@@ -201,6 +205,110 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
     }
   };
 
+  const hasAgentId = (type: unknown) => {
+    const resolved = typeof type === "string" ? type : only?.providerType;
+    return !!resolved && (catalogByType.get(resolved)?.fields ?? []).includes("agentId");
+  };
+
+  const fields: FieldConfig[] = useMemo(() => {
+    const result: FieldConfig[] = [
+      { key: "name", label: t("common.name"), required: true },
+    ];
+    if (catalog.length > 1) {
+      result.push({
+        key: "providerType",
+        label: t("system.settings.authProvider.typeLabel"),
+        required: true,
+        selectAsDropdown: true,
+        type: "select",
+        options: catalog.map((item) => ({
+          label: t(item.labelKey, { defaultValue: item.providerType }),
+          value: item.providerType,
+        })),
+        onChange: (value, helpers: FieldChangeHelpers) => {
+          const defaults = typeof value === "string" ? catalogByType.get(value)?.defaults : undefined;
+          helpers.setFieldValue("authorizationUrl", defaults?.authorizeUrl ?? "");
+          helpers.setFieldValue("tokenUrl", defaults?.tokenUrl ?? "");
+          helpers.setFieldValue("userInfoUrl", defaults?.userInfoUrl ?? "");
+          helpers.setFieldValue("scopes", defaults?.scopes ?? "");
+          helpers.setFieldValue("agentId", "");
+        },
+      });
+    }
+    result.push(
+      {
+        key: "clientId",
+        label: t("system.settings.authProvider.clientId"),
+        required: true,
+      },
+      {
+        key: "clientSecret",
+        label: t("system.settings.authProvider.clientSecret"),
+        type: "password",
+        required: true,
+        rules: [
+          {
+            validator: (_rule, value) =>
+              String(value ?? "").trim()
+                ? Promise.resolve()
+                : Promise.reject(
+                    new Error(t("system.settings.authProvider.clientSecretRequired")),
+                  ),
+          },
+        ],
+      },
+      {
+        key: "agentId",
+        label: t("system.settings.authProvider.agentId"),
+        extra: t("system.settings.authProvider.agentIdHint"),
+        dependencies: ["providerType"],
+        visibleWhen: (getFieldValue) => hasAgentId(getFieldValue("providerType")),
+        requiredWhen: (context) => hasAgentId(context.getFieldValue("providerType")),
+        rules: ({ getFieldValue }) => [
+          {
+            validator: (_rule, value) => {
+              if (hasAgentId(getFieldValue("providerType")) && !String(value ?? "").trim()) {
+                return Promise.reject(new Error(t("system.settings.authProvider.agentIdRequired")));
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
+      },
+      {
+        key: "authorizationUrl",
+        label: t("system.settings.authProvider.authorizeUrl"),
+      },
+      {
+        key: "tokenUrl",
+        label: t("system.settings.authProvider.tokenUrl"),
+      },
+      {
+        key: "userInfoUrl",
+        label: t("system.settings.authProvider.userInfoUrl"),
+      },
+      { key: "scopes", label: t("system.security.scopesLabel") },
+      {
+        key: "sort",
+        label: t("system.settings.authProvider.sort"),
+        type: "number",
+      },
+      {
+        key: "remark",
+        label: t("system.settings.authProvider.remark"),
+        type: "textarea",
+      },
+      {
+        key: "enabled",
+        label: t("common.enabled"),
+        type: "switch",
+      },
+    );
+    return result;
+  }, [catalog, catalogByType, only, t]);
+
+  if (!loaded) return null;
+
   return (
     <>
     {contextHolder}
@@ -209,7 +317,11 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       endpoint="/system/auth-providers"
       headerTabs={headerTabs}
       searchMode="none"
-      defaultValues={{ sort: 0, enabled: true, userType: "admin" }}
+      defaultValues={defaultValues}
+      hideCreate={allConfigured}
+      onChanged={() => {
+        void refresh().catch(() => {});
+      }}
       createCode="system:config:auth-provider:create"
       updateCode="system:config:auth-provider:update"
       deleteCode="system:config:auth-provider:delete"
@@ -228,6 +340,10 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
           title: t("system.settings.authProvider.typeLabel"),
           dataIndex: "providerType",
           width: 140,
+          render: (value) => {
+            const key = typeof value === "string" ? catalogByType.get(value)?.labelKey : undefined;
+            return key ? t(key, { defaultValue: String(value ?? "") }) : String(value ?? "—");
+          },
         },
         {
           title: t("system.settings.authProvider.clientId"),
@@ -290,122 +406,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
           },
         },
       ]}
-      fields={[
-        { key: "name", label: t("common.name"), required: true },
-        {
-          key: "userType",
-          label: t("system.settings.authProvider.userType"),
-          type: "select",
-          required: true,
-          options: [
-            { label: t("system.settings.authProvider.userTypeAdmin"), value: "admin" },
-            { label: t("system.settings.authProvider.userTypeMember"), value: "member" },
-          ],
-          onChange: (value, helpers: FieldChangeHelpers) => {
-            helpers.setFieldValue("providerType", undefined);
-            helpers.setFieldValue("authorizationUrl", "");
-            helpers.setFieldValue("tokenUrl", "");
-            helpers.setFieldValue("userInfoUrl", "");
-            helpers.setFieldValue("scopes", "");
-            helpers.setFieldValue("agentId", "");
-          },
-        },
-        {
-          key: "providerType",
-          label: t("system.settings.authProvider.typeLabel"),
-          required: true,
-          selectAsDropdown: true,
-          type: "select",
-          options: [
-            { label: t("system.settings.authProvider.typeApple"), value: "apple" },
-            { label: t("system.settings.authProvider.typeDingtalk"), value: "dingtalk" },
-            { label: t("system.settings.authProvider.typeFeishu"), value: "feishu" },
-            { label: t("system.settings.authProvider.typeGithub"), value: "github" },
-            { label: t("system.settings.authProvider.typeGitlab"), value: "gitlab" },
-            { label: t("system.settings.authProvider.typeGoogle"), value: "google" },
-            { label: t("system.settings.authProvider.typeWechat"), value: "wechat" },
-            { label: t("system.settings.authProvider.typeWecom"), value: "wecom" },
-            { label: t("system.settings.authProvider.typeWechatMini"), value: "wechat_mini" },
-            { label: t("system.settings.authProvider.typeWechatMp"), value: "wechat_mp" },
-            { label: t("system.settings.authProvider.typeDouyin"), value: "douyin" },
-          ],
-          onChange: (value, helpers: FieldChangeHelpers) => {
-            const defaults = typeof value === "string" ? VENDOR_DEFAULTS[value] : undefined;
-            helpers.setFieldValue("authorizationUrl", defaults?.authorizeUrl ?? "");
-            helpers.setFieldValue("tokenUrl", defaults?.tokenUrl ?? "");
-            helpers.setFieldValue("userInfoUrl", defaults?.userInfoUrl ?? "");
-            helpers.setFieldValue("scopes", defaults?.scopes ?? "");
-            helpers.setFieldValue("agentId", "");
-          },
-        },
-        {
-          key: "clientId",
-          label: t("system.settings.authProvider.clientId"),
-          required: true,
-        },
-        {
-          key: "clientSecret",
-          label: t("system.settings.authProvider.clientSecret"),
-          type: "password",
-          required: true,
-          rules: [
-            {
-              validator: (_rule, value) =>
-                String(value ?? "").trim()
-                  ? Promise.resolve()
-                  : Promise.reject(
-                      new Error(t("system.settings.authProvider.clientSecretRequired")),
-                    ),
-            },
-          ],
-        },
-        {
-          key: "agentId",
-          label: t("system.settings.authProvider.agentId"),
-          extra: t("system.settings.authProvider.agentIdHint"),
-          dependencies: ["providerType"],
-          visibleWhen: (getFieldValue) => getFieldValue("providerType") === "wecom",
-          requiredWhen: (context) => context.getFieldValue("providerType") === "wecom",
-          rules: ({ getFieldValue }) => [
-            {
-              validator: (_rule, value) => {
-                if (getFieldValue("providerType") === "wecom" && !String(value ?? "").trim()) {
-                  return Promise.reject(new Error(t("system.settings.authProvider.agentIdRequired")));
-                }
-                return Promise.resolve();
-              },
-            },
-          ],
-        },
-        {
-          key: "authorizationUrl",
-          label: t("system.settings.authProvider.authorizeUrl"),
-        },
-        {
-          key: "tokenUrl",
-          label: t("system.settings.authProvider.tokenUrl"),
-        },
-        {
-          key: "userInfoUrl",
-          label: t("system.settings.authProvider.userInfoUrl"),
-        },
-        { key: "scopes", label: t("system.security.scopesLabel") },
-        {
-          key: "sort",
-          label: t("system.settings.authProvider.sort"),
-          type: "number",
-        },
-        {
-          key: "remark",
-          label: t("system.settings.authProvider.remark"),
-          type: "textarea",
-        },
-        {
-          key: "enabled",
-          label: t("common.enabled"),
-          type: "switch",
-        },
-      ]}
+      fields={fields}
     />
     </>
   );

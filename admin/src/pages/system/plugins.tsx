@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Input, Modal, Switch, Tag, Tooltip, Typography, message } from "antd";
+import { Button, Card, Checkbox, Input, Modal, Switch, Tag, Tooltip, Typography, message } from "antd";
 import { Download, PackageMinus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ListPagePanel } from "@/components/ListPagePanel";
@@ -8,6 +8,7 @@ import { actionColumnWidth } from "@/components/TableActionGroup";
 import { TablePanel } from "@/components/TablePanel";
 import { TableEllipsisTip } from "@/components/TableEllipsisTip";
 import { normalizeListColumns } from "@/utils/table-columns";
+import { PROVIDER_TYPE_LABEL_KEYS } from "@/utils/provider-label";
 import {
   installPluginApi,
   listPluginsApi,
@@ -38,6 +39,10 @@ export function PluginPage() {
   // the modal demands the plugin id be typed verbatim before arming the call.
   const [uninstallTarget, setUninstallTarget] = useState<PluginRecord>();
   const [uninstallConfirm, setUninstallConfirm] = useState("");
+  // Plugins with ProviderSelectionKey ask which providers to open at install
+  // time; the choice is stored in sys_config and drives the provider catalog.
+  const [installTarget, setInstallTarget] = useState<PluginRecord>();
+  const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,17 +101,29 @@ export function PluginPage() {
 
   // Install materialises schema and stamps installed; the switch stays off
   // until the administrator enables explicitly.
-  const install = async (row: PluginRecord) => {
+  const runInstall = async (row: PluginRecord, providers?: string[]) => {
     setPending(row.id);
     try {
-      await installPluginApi(row.id);
+      await (providers === undefined
+        ? installPluginApi(row.id)
+        : installPluginApi(row.id, providers));
       void message.success(t("system.plugins.installed"));
+      setInstallTarget(undefined);
       await load();
     } catch {
       await load();
     } finally {
       setPending(undefined);
     }
+  };
+
+  const install = (row: PluginRecord) => {
+    if (!row.providerSelectionKey) {
+      void runInstall(row);
+      return;
+    }
+    setSelectedProviders(row.providerTypes ?? []);
+    setInstallTarget(row);
   };
 
   // Returns whether the call succeeded so the caller can decide whether to
@@ -332,6 +349,28 @@ export function PluginPage() {
           onChange={(event) => setUninstallConfirm(event.target.value)}
           placeholder={uninstallTarget?.id}
           aria-label={t("system.plugins.uninstallConfirmPrompt", { id: uninstallTarget?.id ?? "" })}
+        />
+      </Modal>
+      <Modal
+        title={t("system.plugins.selectProvidersTitle", { name: installTarget?.name ?? "" })}
+        open={!!installTarget}
+        onCancel={() => setInstallTarget(undefined)}
+        okText={t("system.plugins.confirmInstall")}
+        cancelText={t("common.cancel")}
+        confirmLoading={!!installTarget && pending === installTarget.id}
+        onOk={() => {
+          if (installTarget) void runInstall(installTarget, selectedProviders);
+        }}
+      >
+        <Typography.Paragraph>{t("system.plugins.selectProvidersHint")}</Typography.Paragraph>
+        <Checkbox.Group
+          style={{ display: "flex", flexDirection: "column", gap: 8 }}
+          value={selectedProviders}
+          onChange={(values) => setSelectedProviders(values.map(String))}
+          options={(installTarget?.providerTypes ?? []).map((type) => ({
+            label: PROVIDER_TYPE_LABEL_KEYS[type] ? t(PROVIDER_TYPE_LABEL_KEYS[type]) : type,
+            value: type,
+          }))}
         />
       </Modal>
     </Page>

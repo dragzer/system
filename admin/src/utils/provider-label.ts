@@ -1,6 +1,27 @@
 /**
- * Social provider types in alphabetical order, with the i18n key of their
- * display label (shared by 社交配置 and the 平台用户 social bindings section).
+ * Fallback display labels for social provider types. The backend catalog
+ * supplies `labelKey` for every enabled provider; this map keeps historical
+ * bindings, audit rows and login logs readable even after a login plugin is
+ * disabled.
+ */
+export const PROVIDER_TYPE_LABEL_KEYS: Record<string, string> = {
+  apple: "system.settings.authProvider.typeApple",
+  dingtalk: "system.settings.authProvider.typeDingtalk",
+  douyin: "system.settings.authProvider.typeDouyin",
+  feishu: "system.settings.authProvider.typeFeishu",
+  github: "system.settings.authProvider.typeGithub",
+  gitlab: "system.settings.authProvider.typeGitlab",
+  google: "system.settings.authProvider.typeGoogle",
+  wechat: "system.settings.authProvider.typeWechat",
+  wechat_mini: "system.settings.authProvider.typeWechatMini",
+  wechat_mp: "system.settings.authProvider.typeWechatMp",
+  wecom: "system.settings.authProvider.typeWecom",
+};
+
+/**
+ * Historical provider filter list (admin surface). Kept intact so audit and
+ * log filters never regress when a plugin is disabled; the enabled catalog
+ * supersedes it whenever available.
  */
 export const PROVIDER_TYPES = [
   "apple",
@@ -12,14 +33,3 @@ export const PROVIDER_TYPES = [
   "wechat",
   "wecom",
 ] as const;
-
-export const PROVIDER_TYPE_LABEL_KEYS: Record<string, string> = {
-  apple: "system.settings.authProvider.typeApple",
-  dingtalk: "system.settings.authProvider.typeDingtalk",
-  feishu: "system.settings.authProvider.typeFeishu",
-  github: "system.settings.authProvider.typeGithub",
-  gitlab: "system.settings.authProvider.typeGitlab",
-  google: "system.settings.authProvider.typeGoogle",
-  wechat: "system.settings.authProvider.typeWechat",
-  wecom: "system.settings.authProvider.typeWecom",
-};

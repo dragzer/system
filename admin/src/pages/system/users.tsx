@@ -15,6 +15,7 @@ import {
   GENDER_CODE_TO_NUMBER,
   useDictionaryValues,
 } from "@/hooks/useDictionary";
+import { useAuthProviderCatalog } from "@/hooks/useAuthProviderCatalog";
 import { FilePreviewOverlay } from "@/components/FilePreviewOverlay";
 import { ValidatedFormItem } from "@/components/FormItemLabel";
 import { SwitchSettingRow } from "@/components/SwitchSettingRow";
@@ -374,13 +375,18 @@ export function UserPage() {
   // this only on the Platform-gated user routes.
   const extraQuery = useMemo(() => ({ allTenants: true }), []);
   const canUnbindSocial = hasAccessByCodes(["system:user:social-unbind"]);
+  const authProviderCatalog = useAuthProviderCatalog();
   const extraSearchFilters = useMemo(
     () =>
-      accountSearchFilters(t, {
-        label: t("common.createdAt"),
-        rangeKeys: ["createdFrom", "createdTo"],
-      }),
-    [t],
+      accountSearchFilters(
+        t,
+        {
+          label: t("common.createdAt"),
+          rangeKeys: ["createdFrom", "createdTo"],
+        },
+        authProviderCatalog,
+      ),
+    [authProviderCatalog, t],
   );
 
   const openReset = (row: ResourceRecord) => {

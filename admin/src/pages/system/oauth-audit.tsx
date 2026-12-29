@@ -10,9 +10,10 @@ import {
   type DataTableSelectOption,
 } from "@/components/DataTablePage";
 import {
-  PROVIDER_TYPES,
-  PROVIDER_TYPE_LABEL_KEYS,
-} from "@/utils/provider-label";
+  providerLabelKey,
+  useAuthProviderCatalog,
+} from "@/hooks/useAuthProviderCatalog";
+import { PROVIDER_TYPES } from "@/utils/provider-label";
 import { sessionDevice } from "./online-users";
 
 // Binding events written by the backend (store.SocialBindLogBind/Unbind) to
@@ -46,15 +47,13 @@ export function OAuthAuditPage() {
   const { t } = useTranslation();
   const tr = (suffix: string) => t(`system.security.oauthAudit.${suffix}`);
   const { token } = theme.useToken();
+  const catalog = useAuthProviderCatalog();
 
   // Rows name the vendor (GitHub / 企业微信 …); the admin-chosen custom name
-  // only appears in the hover tip.
+  // only appears in the hover tip. Catalog labelKey wins for enabled plugins.
   const providerTypeLabel = useCallback(
-    (type: string) => {
-      const key = PROVIDER_TYPE_LABEL_KEYS[type];
-      return key ? t(key) : type;
-    },
-    [t],
+    (type: string) => providerLabelKey(catalog, type, t),
+    [catalog, t],
   );
 
   // Provider types with at least one enabled social config (admin or member).
