@@ -1,4 +1,4 @@
--- name: MenusSelectSysMenu
+-- name: GetWorkbenchMenu :one
 SELECT id, parent_id, type, name, code, route_path, component, redirect, icon, sort
 FROM sys_menu
 WHERE code = 'dashboard'
@@ -6,5 +6,4 @@ WHERE code = 'dashboard'
   AND enabled = TRUE
   AND visible = TRUE
   AND type <> 'button'
-LIMIT 1
-
+LIMIT 1;

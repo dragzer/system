@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"dragz-admin/server/internal/pkg/ctxkey"
+	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
 // ScheduledJobSeed is one job declaration projected onto the neutral shape the
@@ -38,15 +39,22 @@ func (r *PluginRepository) SyncScheduledJobSeeds(ctx context.Context, seeds []Sc
 		return fmt.Errorf("seed scheduled jobs: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	q := sqlcstore.New(tx.Tx)
 	for _, seed := range seeds {
 		payload := seed.Payload
 		if len(payload) == 0 {
 			payload = json.RawMessage(`{}`)
 		}
-		if _, err := tx.ExecContext(ctx, sqlQuery("SyncScheduledJobSeedInsert"),
-			seed.Name, seed.Handler, seed.PluginID, seed.CronExpression, string(payload),
-			seed.TimeoutSeconds, seed.MaxRetries, seed.EnabledByDefault,
-		); err != nil {
+		if err := q.SyncScheduledJobSeed(ctx, sqlcstore.SyncScheduledJobSeedParams{
+			Name:           seed.Name,
+			Handler:        seed.Handler,
+			PluginID:       seed.PluginID,
+			CronExpression: seed.CronExpression,
+			Payload:        payload,
+			TimeoutSeconds: int32(seed.TimeoutSeconds),
+			MaxRetries:     int32(seed.MaxRetries),
+			Enabled:        seed.EnabledByDefault,
+		}); err != nil {
 			return fmt.Errorf("seed scheduled job %q: %w", seed.Handler, err)
 		}
 	}

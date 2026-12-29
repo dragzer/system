@@ -173,12 +173,13 @@ func (r *AuthRepository) UpdateDepartment(ctx context.Context, departmentID uint
 	if err != nil {
 		return err
 	}
-	var oldLeader sql.NullInt64
 	// Read the current leader through the request transaction, not a bare pooled
 	// connection: sys_department is FORCE RLS, so a pool connection without the
 	// app.tenant_id session fails closed and this query returns no rows — which
 	// used to surface as a bogus "department not found" on every edit.
-	if err := DBTX(ctx, r.db).QueryRowContext(ctx, sqlQuery("UpdateDepartmentSelectSysDepartment"), int64(departmentID)).Scan(&oldLeader); err != nil {
+	q := sqlcstore.New(DBTX(ctx, r.db))
+	oldLeader, err := q.GetDepartmentLeaderUserID(ctx, int64(departmentID))
+	if err != nil {
 		return err
 	}
 	preserveLeader := oldLeader.Valid && input.LeaderUserID != nil &&
@@ -192,7 +193,7 @@ func (r *AuthRepository) UpdateDepartment(ctx context.Context, departmentID uint
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	q := r.qtx(tx)
+	q = r.qtx(tx)
 	if err := r.validateDepartmentLeader(ctx, q, input.LeaderUserID, preserveLeader); err != nil {
 		return err
 	}
@@ -326,8 +327,7 @@ func (r *AuthRepository) validateDepartmentLeader(ctx context.Context, q *sqlcst
 	if preserveStatus {
 		return nil
 	}
-	var userEnabled bool
-	err = r.db.QueryRowContext(ctx, sqlQuery("validateDepartmentLeaderSelectSysUser"), *leaderUserID).Scan(&userEnabled)
+	userEnabled, err := sqlcstore.New(r.db.DB).IsDepartmentLeaderEnabled(ctx, int64(*leaderUserID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrDepartmentLeaderInvalid
 	}
@@ -350,8 +350,8 @@ func assertDepartmentChainEnabled(ctx context.Context, tx *Tx, parentID uint64) 
 	}
 	chain := strings.Split(parent.Ancestors, ",")
 	chain = append(chain, strconv.FormatUint(parentID, 10))
-	var disabled int64
-	if err := tx.QueryRowContext(ctx, sqlQuery("assertDepartmentChainEnabledSelectSysDepartment"), strings.Join(chain, ",")).Scan(&disabled); err != nil {
+	disabled, err := sqlcstore.New(tx).CountDisabledDepartmentsInChain(ctx, strings.Join(chain, ","))
+	if err != nil {
 		return err
 	}
 	if disabled > 0 || !parent.Enabled {

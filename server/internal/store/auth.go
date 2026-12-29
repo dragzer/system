@@ -639,8 +639,6 @@ func (r *AuthRepository) Menus(ctx context.Context, userID uint64, superAdmin bo
 	return ensureWorkbenchMenu(ctx, r, menus)
 }
 
-var workbenchMenuSQL = sqlQuery("MenusSelectSysMenu")
-
 // ensureWorkbenchMenu prepends the workbench page when role grants or the plan
 // bound omitted it. No-op when the row is already present or the menu is off.
 func ensureWorkbenchMenu(ctx context.Context, r *AuthRepository, menus []Menu) ([]Menu, error) {
@@ -649,18 +647,25 @@ func ensureWorkbenchMenu(ctx context.Context, r *AuthRepository, menus []Menu) (
 			return menus, nil
 		}
 	}
-	var item Menu
-	var sort int32
-	err := DBTX(ctx, r.db).QueryRowContext(ctx, workbenchMenuSQL).Scan(
-		&item.ID, &item.ParentID, &item.Type, &item.Name, &item.Code,
-		&item.RoutePath, &item.Component, &item.Redirect, &item.Icon, &sort,
-	)
+	q := sqlcstore.New(DBTX(ctx, r.db))
+	row, err := q.GetWorkbenchMenu(ctx)
 	if err == sql.ErrNoRows {
 		return menus, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	item.Sort = int(sort)
+	item := Menu{
+		ID:        uint64(row.ID),
+		ParentID:  row.ParentID,
+		Type:      row.Type,
+		Name:      row.Name,
+		Code:      row.Code,
+		RoutePath: row.RoutePath,
+		Component: row.Component,
+		Redirect:  row.Redirect,
+		Icon:      row.Icon,
+		Sort:      int(row.Sort),
+	}
 	return append([]Menu{item}, menus...), nil
 }

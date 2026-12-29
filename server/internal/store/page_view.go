@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
 // PageViewInput is one authenticated SPA navigation beacon.
@@ -29,13 +31,14 @@ func (r *AuthRepository) RecordPageView(ctx context.Context, in PageViewInput) e
 	if strings.HasPrefix(path, "/auth/") || path == "/auth" {
 		return nil
 	}
-	_, err := DBTX(ctx, r.db).ExecContext(ctx, sqlQuery("RecordPageViewInsertSysPageView"),
-		in.TenantID,
-		in.UserID,
-		path,
-		truncate(strings.TrimSpace(in.IP), 64),
-		truncate(strings.TrimSpace(in.UserAgent), 1000),
-	)
+	q := sqlcstore.New(DBTX(ctx, r.db))
+	err := q.RecordPageView(ctx, sqlcstore.RecordPageViewParams{
+		TenantID:  in.TenantID,
+		UserID:    in.UserID,
+		Path:      path,
+		Ip:        truncate(strings.TrimSpace(in.IP), 64),
+		UserAgent: truncate(strings.TrimSpace(in.UserAgent), 1000),
+	})
 	if err != nil {
 		return fmt.Errorf("record page view: %w", err)
 	}
