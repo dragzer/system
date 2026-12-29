@@ -11,6 +11,7 @@ import (
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/jobs"
+	"dragz-admin/server/platform/oauth"
 )
 
 var idPattern = regexp.MustCompile(`^[a-z][a-z0-9]{2,15}$`)
@@ -130,6 +131,11 @@ type Meta struct {
 	// NoUninstall plugins can be disabled (keeping their data) but never
 	// uninstalled, so their tables are never dropped.
 	NoUninstall bool
+	// ProviderSelectionKey names a sys_config key holding a JSON array of
+	// AuthProviderSpec.Type values this plugin contributes. When set, the
+	// install dialog offers the plugin's AuthProviders() as choices and only
+	// the selected types become visible in the catalog and login flows.
+	ProviderSelectionKey string
 }
 
 // Route is a declarative route contribution. Method/Path/Handler map 1:1 to
@@ -229,6 +235,14 @@ type Runner interface {
 // and admin-api share the same registry built from this interface.
 type Jobber interface {
 	Jobs() []jobs.JobDefinition
+}
+
+// AuthProviderContributor is the optional capability for plugins that supply
+// third-party login providers. The kernel validates each spec, fills
+// OwnerPlugin from Meta.ID and rejects duplicate provider types at startup;
+// the runtime filters by the owning plugin's enabled state.
+type AuthProviderContributor interface {
+	AuthProviders() []oauth.AuthProviderSpec
 }
 
 // Hooks carries the middleware implementations the kernel wires into the two

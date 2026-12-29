@@ -38,6 +38,12 @@ type Info struct {
 	LastError string `json:"lastError"`
 	// PendingMigrations is how many SQL files would run on the next install or enable.
 	PendingMigrations int `json:"pendingMigrations"`
+	// ProviderSelectionKey is the sys_config key storing the selected provider
+	// types for this plugin (empty when the plugin has no install choices).
+	ProviderSelectionKey string `json:"providerSelectionKey"`
+	// ProviderTypes lists every provider type the plugin can contribute,
+	// independent of the current selection, for the install dialog.
+	ProviderTypes []string `json:"providerTypes"`
 }
 
 // Runtime is the read/write surface consumed by app.Context and the HTTP

@@ -12,6 +12,7 @@ import (
 
 	"dragz-admin/server/internal/auditlog"
 	"dragz-admin/server/internal/plugin"
+	"dragz-admin/server/platform/oauth"
 )
 
 // Bound pairs an aggregated route with the plugin that declared it.
@@ -22,9 +23,13 @@ type Bound struct {
 
 // Registry is the assembled, validated view of all plugins.
 type Registry struct {
-	ordered []plugin.Plugin
-	bounds  []Bound
+	ordered       []plugin.Plugin
+	bounds        []Bound
+	authProviders *oauth.Registry
 }
+
+// AuthProviders returns the validated provider registry across all plugins.
+func (r *Registry) AuthProviders() *oauth.Registry { return r.authProviders }
 
 // Plugins returns the plugins in dependency order.
 func (r *Registry) Plugins() []plugin.Plugin { return r.ordered }
@@ -143,6 +148,19 @@ func Build(plugins []plugin.Plugin) (*Registry, error) {
 	if err := validatePermissionOwnership(registry.bounds); err != nil {
 		return nil, err
 	}
+	// Auth provider types are a closed, globally unique set: one provider type
+	// belongs to exactly one account surface and one owning plugin.
+	specs, err := collectAuthProviders(ordered)
+	if err != nil {
+		return nil, err
+	}
+	selectionKeys := make(map[string]string)
+	for _, p := range ordered {
+		if key := p.Meta().ProviderSelectionKey; key != "" {
+			selectionKeys[p.Meta().ID] = key
+		}
+	}
+	registry.authProviders = oauth.NewRegistry(specs, selectionKeys)
 	// Plugins may contribute their own audit modules/actions via Meta; the
 	// merged catalogue is validated once here and installed process-wide only
 	// after every route passes the contract check.
@@ -233,6 +251,33 @@ func validatePermissionOwnership(bounds []Bound) error {
 		}
 	}
 	return nil
+}
+
+// collectAuthProviders gathers every plugin's AuthProviderSpec, enforces
+// global type uniqueness and stamps OwnerPlugin from Meta.ID.
+func collectAuthProviders(ordered []plugin.Plugin) ([]oauth.AuthProviderSpec, error) {
+	specs := make([]oauth.AuthProviderSpec, 0)
+	seen := make(map[string]string)
+	for _, p := range ordered {
+		contributor, ok := p.(plugin.AuthProviderContributor)
+		if !ok {
+			continue
+		}
+		pluginID := p.Meta().ID
+		for _, spec := range contributor.AuthProviders() {
+			if err := oauth.ValidateSpec(spec, pluginID); err != nil {
+				return nil, err
+			}
+			if owner, dup := seen[spec.Type]; dup {
+				return nil, fmt.Errorf("plugin %q: duplicate auth provider type %q (already declared by %q)",
+					pluginID, spec.Type, owner)
+			}
+			seen[spec.Type] = pluginID
+			spec.OwnerPlugin = pluginID
+			specs = append(specs, spec)
+		}
+	}
+	return specs, nil
 }
 
 func sortedKeys(m map[string]bool) []string {

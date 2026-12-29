@@ -408,15 +408,16 @@ func (s *Service) List(ctx context.Context) ([]pluginstate.Info, error) {
 			dependsOn = []string{}
 		}
 		info := pluginstate.Info{
-			ID:          meta.ID,
-			Name:        meta.Name,
-			Version:     meta.Version,
-			Description: meta.Description,
-			DependsOn:   dependsOn,
-			Builtin:     meta.Builtin,
-			NoUninstall: meta.NoUninstall,
-			Enabled:     s.Enabled(meta.ID),
-			LastError:   record.LastError,
+			ID:                   meta.ID,
+			Name:                 meta.Name,
+			Version:              meta.Version,
+			Description:          meta.Description,
+			DependsOn:            dependsOn,
+			Builtin:              meta.Builtin,
+			NoUninstall:          meta.NoUninstall,
+			Enabled:              s.Enabled(meta.ID),
+			LastError:            record.LastError,
+			ProviderSelectionKey: meta.ProviderSelectionKey,
 		}
 		if _, hasMigrations := s.sources[meta.ID]; hasMigrations {
 			info.PendingMigrations = pendingAll[meta.ID]

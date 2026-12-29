@@ -13,6 +13,7 @@
     "dragz-admin/server/internal/pkg/errors",
     "dragz-admin/server/migrations",
     "dragz-admin/server/platform/eventbus",
-    "dragz-admin/server/platform/httpx"
+    "dragz-admin/server/platform/httpx",
+    "dragz-admin/server/platform/oauth"
   ]
 }
