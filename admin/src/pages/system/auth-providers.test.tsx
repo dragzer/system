@@ -39,8 +39,18 @@ vi.mock('@/api/system', () => ({
 // test reaches runConnectionTest without booting the whole CRUD grid. The
 // captured props let field-configuration tests inspect the form without a
 // full antd drawer mount.
+interface MockCrudProps {
+  rowActions: Array<{ onClick: (row: { id: number }) => void }>;
+  fields?: MockField[];
+  columns?: Array<{ dataIndex?: string }>;
+  mapSubmitValues?: (
+    values: Record<string, unknown>,
+    editing: unknown,
+  ) => Record<string, unknown>;
+}
+
 vi.mock('@/components/ResourceCrudPage', () => ({
-  ResourceCrudPage: (props: { rowActions: Array<{ onClick: (row: { id: number }) => void }> }) => {
+  ResourceCrudPage: (props: MockCrudProps) => {
     captureCrud(props);
     return <button onClick={() => props.rowActions[0].onClick({ id: 7 })}>trigger-test</button>;
   },
@@ -170,7 +180,12 @@ interface MockField {
   onChange?: (value: unknown, helpers: { setFieldValue: (name: string, value: unknown) => void }) => void;
 }
 
-function lastCrudFields(): { fields: MockField[]; defaultValues: Record<string, unknown> } {
+function lastCrudFields(): {
+  fields: MockField[];
+  defaultValues: Record<string, unknown>;
+  columns: Array<{ dataIndex?: string }>;
+  mapSubmitValues?: (values: Record<string, unknown>, editing: unknown) => Record<string, unknown>;
+} {
   return captureCrud.mock.calls[captureCrud.mock.calls.length - 1][0];
 }
 
@@ -231,5 +246,44 @@ describe('AuthProviderPage 适用账号选择项', () => {
     const { fields, defaultValues } = lastCrudFields();
     expect(fields.find((field) => field.key === 'userType')).toBeUndefined();
     expect(defaultValues.userType).toBe('both');
+  });
+});
+
+describe('AuthProviderPage 自定义名称字段移除', () => {
+  beforeEach(() => {
+    captureCrud.mockClear();
+    vi.mocked(authProviderCatalogApi).mockReset();
+    vi.mocked(listResourceApi).mockReset();
+    vi.mocked(authProviderCatalogApi).mockResolvedValue([
+      { ...catalogItem('github', 'both'), labelKey: 'system.settings.authProvider.typeGithub' },
+      { ...catalogItem('wecom', 'admin'), labelKey: 'system.settings.authProvider.typeWecom' },
+    ]);
+    vi.mocked(listResourceApi).mockResolvedValue({ items: [], page: 1, pageSize: 1000, total: 0 });
+  });
+
+  afterEach(() => cleanup());
+
+  it('表单与列表均不含自定义名称，提交时由目录标签生成 name', async () => {
+    render(<AuthProviderPage />);
+    await waitFor(() => expect(captureCrud).toHaveBeenCalled());
+    const { fields, columns, mapSubmitValues } = lastCrudFields();
+    expect(fields.find((field) => field.key === 'name')).toBeUndefined();
+    expect(columns.some((column) => column.dataIndex === 'name')).toBe(false);
+    expect(mapSubmitValues).toBeDefined();
+
+    expect(mapSubmitValues!({ providerType: 'github', clientId: 'cid' }, null)).toEqual({
+      providerType: 'github',
+      clientId: 'cid',
+      name: 'GitHub',
+    });
+    expect(mapSubmitValues!({ providerType: 'wecom' }, null)).toEqual({
+      providerType: 'wecom',
+      name: '企业微信',
+    });
+    // Unknown vendor falls back to the stable provider type as the legacy name.
+    expect(mapSubmitValues!({ providerType: 'custom' }, null)).toEqual({
+      providerType: 'custom',
+      name: 'custom',
+    });
   });
 });

@@ -1049,8 +1049,10 @@ var memberProviderTypes = map[string]bool{
 // registry and returns it so the caller can stamp UserType and PluginID from
 // the spec instead of trusting the request body.
 func validateAuthProvider(w http.ResponseWriter, r *http.Request, ctx *app.Context, req saveAuthProviderRequest) (oauth.AuthProviderSpec, bool) {
+	// Name is optional: the catalog supplies the vendor label, so the legacy
+	// name column is derived server-side when a caller omits it.
 	spec, ok := authProviderSpec(ctx, r.Context(), strings.TrimSpace(req.ProviderType))
-	if !ok || strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.ClientID) == "" {
+	if !ok || strings.TrimSpace(req.ClientID) == "" {
 		fail(w, r, http.StatusBadRequest, 40001, "errors.oauth_provider_fields_invalid")
 		return oauth.AuthProviderSpec{}, false
 	}
@@ -1140,10 +1142,14 @@ func derivedCallbackURL(r *http.Request, providerID uint64, userType string) str
 }
 
 func authProviderInput(req saveAuthProviderRequest, encryptedSecret string, spec oauth.AuthProviderSpec) store.SaveAuthProviderInput {
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = spec.Type
+	}
 	return store.SaveAuthProviderInput{
 		UserType:     spec.UserType,
 		PluginID:     spec.OwnerPlugin,
-		ProviderType: strings.TrimSpace(req.ProviderType), Name: strings.TrimSpace(req.Name),
+		ProviderType: strings.TrimSpace(req.ProviderType), Name: name,
 		Remark:                strings.TrimSpace(req.Remark),
 		ClientID:              strings.TrimSpace(req.ClientID),
 		ClientSecretEncrypted: encryptedSecret, AuthorizationURL: strings.TrimSpace(req.AuthorizationURL),

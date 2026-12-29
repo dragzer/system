@@ -25,6 +25,9 @@ import type { PagedResult } from "@/types";
  * vendor (a dual-surface vendor serves both and stays one row). When only one
  * provider is available the type and userType selectors disappear and the form
  * is locked to that single capability.
+ * The vendor label also comes from the catalog: there is no custom name field,
+ * and on submit the localized catalog label is stored in the legacy `name`
+ * column so public APIs and audit snapshots keep a human-readable fallback.
  * client_secret is stored encrypted and echoed back on edit.
  */
 
@@ -239,10 +242,17 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
     return !!resolved && (catalogByType.get(resolved)?.fields ?? []).includes("agentId");
   };
 
+  // Used only as the legacy `name` column value; vendor labels shown to users
+  // always resolve from the catalog/i18n instead of admin-entered free text.
+  const vendorLabel = (type: unknown): string => {
+    const resolved = typeof type === "string" ? type : only?.providerType;
+    if (!resolved) return "";
+    const labelKey = catalogByType.get(resolved)?.labelKey;
+    return labelKey ? t(labelKey, { defaultValue: resolved }) : resolved;
+  };
+
   const fields: FieldConfig[] = useMemo(() => {
-    const result: FieldConfig[] = [
-      { key: "name", label: t("common.name"), required: true },
-    ];
+    const result: FieldConfig[] = [];
     if (catalog.length > 1 && offeredUserTypes.length > 1) {
       result.push({
         key: "userType",
@@ -388,8 +398,20 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
       createCode="system:config:auth-provider:create"
       updateCode="system:config:auth-provider:update"
       deleteCode="system:config:auth-provider:delete"
+      mapSubmitValues={(values) => {
+        const name = vendorLabel(values.providerType);
+        return name ? { ...values, name } : values;
+      }}
       columns={[
-        { title: t("common.name"), dataIndex: "name", width: 160 },
+        {
+          title: t("system.settings.authProvider.typeLabel"),
+          dataIndex: "providerType",
+          width: 160,
+          render: (value) => {
+            const key = typeof value === "string" ? catalogByType.get(value)?.labelKey : undefined;
+            return key ? t(key, { defaultValue: String(value ?? "") }) : String(value ?? "—");
+          },
+        },
         {
           title: t("system.settings.authProvider.userType"),
           dataIndex: "userType",
@@ -402,15 +424,6 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
                 : t("system.settings.authProvider.userTypeAdmin"),
         },
         {
-          title: t("system.settings.authProvider.typeLabel"),
-          dataIndex: "providerType",
-          width: 140,
-          render: (value) => {
-            const key = typeof value === "string" ? catalogByType.get(value)?.labelKey : undefined;
-            return key ? t(key, { defaultValue: String(value ?? "") }) : String(value ?? "—");
-          },
-        },
-        {
           title: t("system.settings.authProvider.clientId"),
           dataIndex: "clientId",
           width: 200,
@@ -418,7 +431,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
         {
           title: t("system.settings.authProvider.callbackUrl"),
           dataIndex: "callbackUrl",
-          // 1.5× the name column; a long URL truncates inside this cell and
+          // 1.5× the provider column; a long URL truncates inside this cell and
           // the copy icon stays pinned at the right edge.
           width: 240,
           render: (value) => {

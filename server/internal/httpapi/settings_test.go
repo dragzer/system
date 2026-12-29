@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"dragz-admin/server/internal/store"
+	"dragz-admin/server/platform/oauth"
 )
 
 func TestValidOAuthURL(t *testing.T) {
@@ -108,5 +109,30 @@ func TestPickBilingual(t *testing.T) {
 	}
 	if got := pickBilingual(store.BilingualText{ZH: "公告设置"}, "en"); got != "公告设置" {
 		t.Fatalf("en fallback = %q", got)
+	}
+}
+
+func TestAuthProviderInputDerivesName(t *testing.T) {
+	spec := oauth.AuthProviderSpec{Type: "github", UserType: oauth.UserTypeBoth, OwnerPlugin: "social"}
+	tests := []struct {
+		name string
+		req  string
+		want string
+	}{
+		{name: "catalog-driven submit omits name", req: "", want: "github"},
+		{name: "legacy explicit name still honoured", req: "  GitHub 生产 ", want: "GitHub 生产"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			input := authProviderInput(saveAuthProviderRequest{
+				ProviderType: "github", Name: test.req, ClientID: "cid",
+			}, "cipher", spec)
+			if input.Name != test.want {
+				t.Fatalf("name = %q, want %q", input.Name, test.want)
+			}
+			if input.UserType != oauth.UserTypeBoth || input.PluginID != "social" {
+				t.Fatalf("expected spec-stamped userType/pluginID, got %q/%q", input.UserType, input.PluginID)
+			}
+		})
 	}
 }
