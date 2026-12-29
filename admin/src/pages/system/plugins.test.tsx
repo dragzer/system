@@ -163,7 +163,7 @@ describe('PluginPage', () => {
     expect(loadAccess).not.toHaveBeenCalled();
   });
 
-  it('offers provider choices at install time for plugins with a selection key', async () => {
+  it('installs plugins with a selection key without opening a provider dialog', async () => {
     const socialRow = {
       ...availableRow,
       id: 'social',
@@ -176,6 +176,30 @@ describe('PluginPage', () => {
 
     render(<PluginPage />);
     fireEvent.click(await screen.findByRole('button', { name: '安装' }));
+
+    await waitFor(() => {
+      expect(apiMocks.installPluginApi).toHaveBeenCalledWith('social');
+    });
+    expect(document.querySelector('.plugin-provider-grid')).toBeNull();
+    expect(apiMocks.updatePluginStatusApi).not.toHaveBeenCalled();
+  });
+
+  it('offers provider choices at enable time, prefilled with the current selection', async () => {
+    const socialRow = {
+      ...demoRow,
+      id: 'social',
+      name: '社交登录',
+      providerSelectionKey: 'social.enabledProviders',
+      providerTypes: ['github', 'wecom'],
+      selectedProviders: ['wecom'],
+    };
+    apiMocks.listPluginsApi.mockResolvedValue([systemRow, socialRow]);
+    apiMocks.updatePluginStatusApi.mockResolvedValue(undefined);
+
+    render(<PluginPage />);
+    const switches = await screen.findAllByRole('switch');
+    fireEvent.click(switches[1]);
+
     const hint = await screen.findByText(/选择要开放的登录厂商/);
     expect(hint.textContent).not.toContain('安装后仍可开启插件开关');
     // Provider choices render as a two-column card grid with a brand icon.
@@ -183,14 +207,17 @@ describe('PluginPage', () => {
     const options = document.querySelectorAll('.plugin-provider-option');
     expect(options).toHaveLength(2);
     expect(options[0].querySelector('.plugin-provider-icon svg')).toBeTruthy();
-    // Nothing is selected by default; the administrator opts in explicitly.
+    // Existing selection is prefilled so re-enabling never wipes it.
     expect(screen.getByLabelText('GitHub')).not.toBeChecked();
-    expect(screen.getByLabelText('企业微信')).not.toBeChecked();
+    expect(screen.getByLabelText('企业微信')).toBeChecked();
+    expect(apiMocks.updatePluginStatusApi).not.toHaveBeenCalled();
+
     fireEvent.click(screen.getByLabelText('GitHub'));
-    fireEvent.click(screen.getByRole('button', { name: '确认安装' }));
+    fireEvent.click(screen.getByRole('button', { name: '确认启用' }));
     await waitFor(() => {
-      expect(apiMocks.installPluginApi).toHaveBeenCalledWith('social', ['github']);
+      expect(apiMocks.updatePluginStatusApi).toHaveBeenCalledWith('social', true, ['wecom', 'github']);
     });
+    expect(loadAccess).toHaveBeenCalled();
   });
 
   it('enables an installed plugin and refreshes the sidebar', async () => {

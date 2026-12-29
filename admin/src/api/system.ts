@@ -223,25 +223,31 @@ export interface PluginRecord {
   installed: boolean;
   lastError: string;
   pendingMigrations: number;
-  /** sys_config key storing install-time provider choices, when applicable. */
+  /** sys_config key storing enable-time provider choices, when applicable. */
   providerSelectionKey?: string;
   /** All provider types the plugin can contribute, regardless of selection. */
   providerTypes?: string[];
+  /** Provider types currently selected for this plugin, for the enable dialog. */
+  selectedProviders?: string[];
 }
 export const listPluginsApi = () => apiGet<PluginRecord[]>("/system/plugins");
-export const updatePluginEnabledApi = (id: string, enabled: boolean) =>
-  apiPut<void>(`/system/plugins/${encodeURIComponent(id)}/enabled`, { enabled });
+export const updatePluginEnabledApi = (
+  id: string,
+  enabled: boolean,
+  providers?: string[],
+) =>
+  apiPut<void>(`/system/plugins/${encodeURIComponent(id)}/enabled`, {
+    enabled,
+    ...(providers === undefined ? {} : { providers }),
+  });
 /** @deprecated Use `updatePluginEnabledApi`. */
 export const updatePluginStatusApi = updatePluginEnabledApi;
 /**
  * Install runs migrations and marks the plugin installed without enabling it.
- * The administrator must flip the switch separately.
+ * The administrator must flip the switch separately (and may choose providers).
  */
-export const installPluginApi = (id: string, providers?: string[]) =>
-  apiPost<void>(
-    `/system/plugins/${encodeURIComponent(id)}/install`,
-    providers === undefined ? undefined : { providers },
-  );
+export const installPluginApi = (id: string) =>
+  apiPost<void>(`/system/plugins/${encodeURIComponent(id)}/install`);
 /**
  * Uninstall drops the plugin's tables and menus. It is only allowed while the
  * plugin is disabled, and the body must repeat the plugin id verbatim — the

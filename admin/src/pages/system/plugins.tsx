@@ -40,9 +40,9 @@ export function PluginPage() {
   // the modal demands the plugin id be typed verbatim before arming the call.
   const [uninstallTarget, setUninstallTarget] = useState<PluginRecord>();
   const [uninstallConfirm, setUninstallConfirm] = useState("");
-  // Plugins with ProviderSelectionKey ask which providers to open at install
-  // time; the choice is stored in sys_config and drives the provider catalog.
-  const [installTarget, setInstallTarget] = useState<PluginRecord>();
+  // Plugins with ProviderSelectionKey ask which providers to open when enabled;
+  // the choice is stored in sys_config and drives the provider catalog.
+  const [enableTarget, setEnableTarget] = useState<PluginRecord>();
   const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
 
   const load = useCallback(async () => {
@@ -65,17 +65,28 @@ export function PluginPage() {
     postAuthMessage({ type: "access-changed" });
   };
 
-  const applyToggle = async (row: PluginRecord, next: boolean) => {
+  // Returns whether the call succeeded so the enable modal can decide whether
+  // to dismiss. The switch always reflects server state, never an optimistic
+  // guess: enabling can fail.
+  const applyToggle = async (
+    row: PluginRecord,
+    next: boolean,
+    providers?: string[],
+  ): Promise<boolean> => {
     setPending(row.id);
     try {
-      await updatePluginEnabledApi(row.id, next);
+      await (providers === undefined
+        ? updatePluginEnabledApi(row.id, next)
+        : updatePluginEnabledApi(row.id, next, providers));
       void message.success(
         next ? t("system.plugins.pluginEnabled") : t("system.plugins.pluginDisabled"),
       );
       await load();
       refreshAccess();
+      return true;
     } catch {
       await load();
+      return false;
     } finally {
       setPending(undefined);
     }
@@ -83,8 +94,9 @@ export function PluginPage() {
 
   const toggle = (row: PluginRecord, next: boolean) => {
     // Disabling takes the plugin's pages and permission codes away from every
-    // tenant at once, so the confirm names that blast radius. Enabling
-    // applies directly.
+    // tenant at once, so the confirm names that blast radius. Enabling a plugin
+    // with provider choices opens the selection dialog instead of applying
+    // directly; otherwise it applies immediately.
     if (!next) {
       Modal.confirm({
         title: t("crud.statusConfirmTitle"),
@@ -93,8 +105,13 @@ export function PluginPage() {
         }),
         okText: t("common.confirm"),
         cancelText: t("common.cancel"),
-        onOk: () => applyToggle(row, next),
+        onOk: () => void applyToggle(row, next),
       });
+      return;
+    }
+    if (row.providerSelectionKey) {
+      setSelectedProviders(row.selectedProviders ?? []);
+      setEnableTarget(row);
       return;
     }
     void applyToggle(row, next);
@@ -102,31 +119,17 @@ export function PluginPage() {
 
   // Install materialises schema and stamps installed; the switch stays off
   // until the administrator enables explicitly.
-  const runInstall = async (row: PluginRecord, providers?: string[]) => {
+  const runInstall = async (row: PluginRecord) => {
     setPending(row.id);
     try {
-      await (providers === undefined
-        ? installPluginApi(row.id)
-        : installPluginApi(row.id, providers));
+      await installPluginApi(row.id);
       void message.success(t("system.plugins.installed"));
-      setInstallTarget(undefined);
       await load();
     } catch {
       await load();
     } finally {
       setPending(undefined);
     }
-  };
-
-  const install = (row: PluginRecord) => {
-    if (!row.providerSelectionKey) {
-      void runInstall(row);
-      return;
-    }
-    // Providers start unchecked: the administrator opts in explicitly instead
-    // of opening every login provider by default.
-    setSelectedProviders([]);
-    setInstallTarget(row);
   };
 
   // Returns whether the call succeeded so the caller can decide whether to
@@ -274,7 +277,7 @@ export function PluginPage() {
                           icon={<Download size={16} />}
                           loading={pending === row.id}
                           disabled={pending === row.id}
-                          onClick={() => void install(row)}
+                          onClick={() => void runInstall(row)}
                         />
                       </Tooltip>
                     );
@@ -355,16 +358,18 @@ export function PluginPage() {
         />
       </Modal>
       <Modal
-        title={t("system.plugins.selectProvidersTitle", { name: installTarget?.name ?? "" })}
-        open={!!installTarget}
+        title={t("system.plugins.selectProvidersTitle", { name: enableTarget?.name ?? "" })}
+        open={!!enableTarget}
         width={620}
         className="plugin-install-modal"
-        onCancel={() => setInstallTarget(undefined)}
-        okText={t("system.plugins.confirmInstall")}
+        onCancel={() => setEnableTarget(undefined)}
+        okText={t("system.plugins.confirmEnable")}
         cancelText={t("common.cancel")}
-        confirmLoading={!!installTarget && pending === installTarget.id}
-        onOk={() => {
-          if (installTarget) void runInstall(installTarget, selectedProviders);
+        confirmLoading={!!enableTarget && pending === enableTarget.id}
+        onOk={async () => {
+          if (!enableTarget) return;
+          const succeeded = await applyToggle(enableTarget, true, selectedProviders);
+          if (succeeded) setEnableTarget(undefined);
         }}
       >
         <Typography.Paragraph className="plugin-install-hint">
@@ -375,7 +380,7 @@ export function PluginPage() {
           value={selectedProviders}
           onChange={(values) => setSelectedProviders(values.map(String))}
         >
-          {(installTarget?.providerTypes ?? []).map((type) => {
+          {(enableTarget?.providerTypes ?? []).map((type) => {
             const label = PROVIDER_TYPE_LABEL_KEYS[type] ? t(PROVIDER_TYPE_LABEL_KEYS[type]) : type;
             return (
               <Checkbox key={type} value={type} className="plugin-provider-option">
