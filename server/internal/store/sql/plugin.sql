@@ -2097,6 +2097,12 @@ ALTER TABLE sys_scheduled_job ADD COLUMN IF NOT EXISTS created_by BIGINT NOT NUL
 -- name: NewPluginRepositoryAlterSysScheduledJob2
 ALTER TABLE sys_scheduled_job ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT 0
 
+-- name: NewPluginRepositoryAlterSysScheduledJob3
+ALTER TABLE sys_scheduled_job ADD COLUMN IF NOT EXISTS plugin_id VARCHAR(16) NOT NULL DEFAULT ''
+
+-- name: NewPluginRepositoryCreateIdxScheduledJobPluginId
+CREATE INDEX IF NOT EXISTS idx_scheduled_job_plugin_id ON sys_scheduled_job (plugin_id)
+
 -- name: NewPluginRepositoryAlterSysMenu12
 ALTER TABLE sys_menu ADD COLUMN IF NOT EXISTS updated_by BIGINT NOT NULL DEFAULT 0
 

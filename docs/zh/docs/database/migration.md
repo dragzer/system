@@ -55,7 +55,7 @@
 
 ### 2.4 基线合并的历史教训：为什么不能再改 `001_system_init.sql`
 
-历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 与 `002_scheduled_job_plugin_id.sql` 两个核心迁移文件。
+历史上 `002..013` 等增量迁移以及 `002_social_provider_one_enabled` 已折叠合并进 `001_system_init.sql`，对应文件也已删除；当前仓库只保留 `001_system_init.sql` 一个核心迁移文件。与具体插件相关的数据认领迁移（例如 `notice.publish_due` 任务的 `plugin_id` 归属）放在对应插件仓库的 `migrations/` 中。
 
 - 在**全新空数据卷**上：PostgreSQL initdb 或全新 `applyCoreMigrations` 只跑当前文件，一切正常。
 - 在**已经记录过旧版 `001_system_init` 校验和的老库**上：一旦再次修改 `001`，新版本二进制一启动就会因 SHA-256 变化而拒绝启动。
@@ -70,9 +70,9 @@ bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_re
 
 ## 3. 如何正确新增一个核心迁移
 
-假设仓库当前最大编号是 `002`（`001_system_init.sql`、`002_scheduled_job_plugin_id.sql`）：
+假设仓库当前最大编号是 `001`（仅 `001_system_init.sql`）：
 
-1. 新建 `server/migrations/003_add_something.sql`（编号取当前最大前缀 + 1，不能复用已有前缀）。
+1. 新建 `server/migrations/002_add_something.sql`（编号取当前最大前缀 + 1，不能复用已有前缀）。
 2. SQL 写成幂等形式，例如：
    ```sql
    BEGIN;

@@ -661,6 +661,11 @@ var bootstrapStatements = []string{
 	sqlQuery("NewPluginRepositoryCreateIdxUserAvatarFile"),
 	sqlQuery("NewPluginRepositoryAlterSysScheduledJob"),
 	sqlQuery("NewPluginRepositoryAlterSysScheduledJob2"),
+	// Core job queries read plugin_id; the notice plugin migration that stamps
+	// its own job now lives in the notice repository, so keep the column and
+	// index repaired here for fresh and baselined databases.
+	sqlQuery("NewPluginRepositoryAlterSysScheduledJob3"),
+	sqlQuery("NewPluginRepositoryCreateIdxScheduledJobPluginId"),
 	// Editor only: menu rows are mostly written by the route sync, and quota
 	// counters by the request path, so there is no meaningful creator.
 	sqlQuery("NewPluginRepositoryAlterSysMenu12"),

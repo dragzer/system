@@ -22,8 +22,8 @@ func TestEmbeddedMigrationsAreOrderedAndUnique(t *testing.T) {
 
 func TestAssembleRejectsDuplicatePrefix(t *testing.T) {
 	_, err := Assemble([]File{
-		{Version: "002_scheduled_job_plugin_id", Prefix: "002"},
-		{Version: "002_another_job_change", Prefix: "002"},
+		{Version: "002_first_change", Prefix: "002"},
+		{Version: "002_second_change", Prefix: "002"},
 	})
 	if err == nil {
 		t.Fatal("expected a duplicate prefix to be rejected")

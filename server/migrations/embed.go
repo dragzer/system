@@ -21,8 +21,8 @@ var files embed.FS
 
 // File is one core migration.
 type File struct {
-	Version  string // "002_scheduled_job_plugin_id"
-	Prefix   string // "086"
+	Version  string // "001_system_init"
+	Prefix   string // "001"
 	SQL      string
 	Checksum string
 }
