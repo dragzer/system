@@ -6,7 +6,7 @@
 -- both surfaces; its bindings still carry the concrete surface in user_type.
 
 -- name: SocialProviderAuthByID
-SELECT id, provider_type, name, client_id, client_secret_encrypted, callback_url
+SELECT id, provider_type, client_id, client_secret_encrypted, callback_url
 FROM sys_social_provider
 WHERE id = $1 AND (user_type = $2 OR user_type = 'both') AND enabled = TRUE AND deleted_at IS NULL
 
@@ -26,7 +26,7 @@ SELECT id, user_id, provider_id, union_id, external_user_id, external_username, 
 FROM sys_social_user WHERE id = $1 AND user_type = $2
 
 -- name: SocialIdentitiesByUser
-SELECT i.id, i.user_id, i.provider_id, COALESCE(p.provider_type, ''), COALESCE(p.name, ''),
+SELECT i.id, i.user_id, i.provider_id, COALESCE(p.provider_type, ''), COALESCE(p.provider_type, ''),
   i.external_user_id, i.external_username, i.external_email, i.union_id, i.avatar_url,
   i.bound_at, i.last_login_at
 FROM sys_social_user i
@@ -35,7 +35,7 @@ WHERE i.user_id = $1 AND i.user_type = $2
 ORDER BY i.bound_at DESC, i.id DESC
 
 -- name: SocialIdentitiesByUsers
-SELECT i.id, i.user_id, i.provider_id, COALESCE(p.provider_type, ''), COALESCE(p.name, ''),
+SELECT i.id, i.user_id, i.provider_id, COALESCE(p.provider_type, ''), COALESCE(p.provider_type, ''),
   i.external_user_id, i.external_username, i.external_email, i.union_id, i.avatar_url,
   i.bound_at, i.last_login_at
 FROM sys_social_user i

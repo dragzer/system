@@ -509,7 +509,6 @@ type SysSocialBindLog struct {
 type SysSocialProvider struct {
 	ID                    int64        `json:"id"`
 	ProviderType          string       `json:"provider_type"`
-	Name                  string       `json:"name"`
 	Remark                string       `json:"remark"`
 	ClientID              string       `json:"client_id"`
 	ClientSecretEncrypted string       `json:"client_secret_encrypted"`

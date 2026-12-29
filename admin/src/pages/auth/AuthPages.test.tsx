@@ -631,8 +631,8 @@ describe('LoginPage 社交账号登录图标', () => {
   beforeEach(() => {
     window.localStorage.clear();
     mocks.publicAuthProvidersApi.mockResolvedValue([
-      { id: 1, name: 'GitHub', providerType: 'github' },
-      { id: 2, name: 'Google', providerType: 'google' },
+      { id: 1, providerType: 'github' },
+      { id: 2, providerType: 'google' },
     ]);
     mocks.getTenantContextApi.mockResolvedValue({ resolved: false, tenantId: 0, slug: '', name: '' });
     mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false });
@@ -655,11 +655,11 @@ describe('LoginPage 社交账号登录图标', () => {
     expect(google.querySelector('.auth-oauth-provider-icon')).not.toBeNull();
   });
 
-  it('只显示图标不显示厂商名称，无障碍名称用厂商名而非自定义配置名，并按类型去重', async () => {
+  it('只显示图标不显示厂商名称，无障碍名称由目录标签解析并按类型去重', async () => {
     mocks.publicAuthProvidersApi.mockResolvedValue([
-      { id: 1, name: '公司内网 GitHub', providerType: 'github' },
-      { id: 2, name: '备用 GitHub', providerType: 'github' },
-      { id: 3, name: '微信扫码登录', providerType: 'wechat' },
+      { id: 1, providerType: 'github' },
+      { id: 2, providerType: 'github' },
+      { id: 3, providerType: 'wechat' },
     ]);
     render(<LoginPage />);
     const buttons = await screen.findAllByRole('button', { name: /GitHub|微信扫码/ });

@@ -100,7 +100,7 @@ export const updateMobileApi = (data: { code: string; mobile: string }) =>
   apiPut<{ success: boolean }>('/auth/mobile', data);
 export const changePasswordApi = (data: { newPassword: string; oldPassword: string }) => apiPost<{ reloginRequired?: boolean; success: boolean }>('/auth/change-password', data);
 export const verifyPasswordApi = (data: { password: string }) => apiPost<{ success: boolean }>('/auth/verify-password', data);
-export const publicAuthProvidersApi = () => apiGet<Array<Record<string, unknown>>>('/auth/providers');
+export const publicAuthProvidersApi = () => apiGet<Array<{ id: number; providerType: string }>>('/auth/providers');
 interface TenantContext {
   name: string;
   resolved: boolean;

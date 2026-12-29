@@ -72,7 +72,6 @@ type AuthProvider struct {
 	ID               uint64    `json:"id"`
 	UserType         string    `json:"userType"`
 	ProviderType     string    `json:"providerType"`
-	Name             string    `json:"name"`
 	Remark           string    `json:"remark"`
 	ClientID         string    `json:"clientId"`
 	ClientSecret     string    `json:"clientSecret"`
@@ -92,7 +91,6 @@ type AuthProvider struct {
 type SaveAuthProviderInput struct {
 	UserType              string
 	ProviderType          string
-	Name                  string
 	Remark                string
 	ClientID              string
 	ClientSecretEncrypted string
@@ -609,9 +607,9 @@ func (r *AuthRepository) ResetTenantOverride(ctx context.Context, key string, op
 	return tx.Commit()
 }
 
-func mapAuthProviderRow(id int64, userType, providerType, name, remark, clientID, secret, authURL, tokenURL, userInfoURL, agentID, callbackURL, scopes string, enabled bool, sort int32, updatedAt time.Time, pluginID string) AuthProvider {
+func mapAuthProviderRow(id int64, userType, providerType, remark, clientID, secret, authURL, tokenURL, userInfoURL, agentID, callbackURL, scopes string, enabled bool, sort int32, updatedAt time.Time, pluginID string) AuthProvider {
 	item := AuthProvider{
-		ID: uint64(id), UserType: userType, ProviderType: providerType, Name: name, Remark: remark, ClientID: clientID,
+		ID: uint64(id), UserType: userType, ProviderType: providerType, Remark: remark, ClientID: clientID,
 		ClientSecret: secret, AuthorizationURL: authURL, TokenURL: tokenURL, UserInfoURL: userInfoURL,
 		AgentID: agentID, CallbackURL: callbackURL, Scopes: scopes,
 		Enabled: enabled, Sort: int(sort), UpdatedAt: updatedAt, PluginID: pluginID,
@@ -629,7 +627,7 @@ func (r *AuthRepository) ListAuthProviders(ctx context.Context) ([]AuthProvider,
 	}
 	items := make([]AuthProvider, 0, len(rows))
 	for _, row := range rows {
-		item := mapAuthProviderRow(row.ID, row.UserType, row.ProviderType, row.Name, row.Remark, row.ClientID, row.ClientSecretEncrypted,
+		item := mapAuthProviderRow(row.ID, row.UserType, row.ProviderType, row.Remark, row.ClientID, row.ClientSecretEncrypted,
 			row.AuthorizationUrl, row.TokenUrl, row.UserInfoUrl, row.AgentID, row.CallbackUrl, row.Scopes,
 			row.Enabled, row.Sort, row.UpdatedAt, row.PluginID)
 		items = append(items, item)
@@ -661,7 +659,7 @@ func wrapAuthProviderDuplicate(err error) error {
 // CreateAuthProvider inserts a third-party login provider.
 func (r *AuthRepository) CreateAuthProvider(ctx context.Context, input SaveAuthProviderInput, operatorID uint64) (uint64, error) {
 	id, err := r.queries.CreateAuthProvider(ctx, sqlcstore.CreateAuthProviderParams{
-		UserType: input.UserType, ProviderType: input.ProviderType, Name: input.Name, Remark: input.Remark, ClientID: input.ClientID,
+		UserType: input.UserType, ProviderType: input.ProviderType, Remark: input.Remark, ClientID: input.ClientID,
 		ClientSecretEncrypted: input.ClientSecretEncrypted, AuthorizationUrl: input.AuthorizationURL,
 		TokenUrl: input.TokenURL, UserInfoUrl: input.UserInfoURL, AgentID: input.AgentID,
 		CallbackUrl: input.CallbackURL, Scopes: input.Scopes,
@@ -675,14 +673,14 @@ func (r *AuthRepository) CreateAuthProvider(ctx context.Context, input SaveAuthP
 // secret.
 func (r *AuthRepository) UpdateAuthProvider(ctx context.Context, providerID uint64, input SaveAuthProviderInput, operatorID uint64) error {
 	base := sqlcstore.UpdateAuthProviderParams{
-		ProviderType: input.ProviderType, Name: input.Name, Remark: input.Remark, ClientID: input.ClientID,
+		ProviderType: input.ProviderType, Remark: input.Remark, ClientID: input.ClientID,
 		AuthorizationUrl: input.AuthorizationURL, TokenUrl: input.TokenURL, UserInfoUrl: input.UserInfoURL,
 		AgentID: input.AgentID, CallbackUrl: input.CallbackURL, Scopes: input.Scopes,
 		Enabled: input.Enabled, Sort: int32(input.Sort), ID: int64(providerID),
 		UpdatedBy: operatorID, PluginID: input.PluginID,
 	}
 	affected, err := r.queries.UpdateAuthProviderWithSecret(ctx, sqlcstore.UpdateAuthProviderWithSecretParams{
-		ProviderType: base.ProviderType, Name: base.Name, Remark: base.Remark, ClientID: base.ClientID,
+		ProviderType: base.ProviderType, Remark: base.Remark, ClientID: base.ClientID,
 		AuthorizationUrl: base.AuthorizationUrl, TokenUrl: base.TokenUrl, UserInfoUrl: base.UserInfoUrl,
 		AgentID: base.AgentID, CallbackUrl: base.CallbackUrl, Scopes: base.Scopes,
 		Enabled: base.Enabled, Sort: base.Sort, ClientSecretEncrypted: input.ClientSecretEncrypted, ID: base.ID,

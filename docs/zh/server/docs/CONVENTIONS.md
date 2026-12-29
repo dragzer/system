@@ -234,10 +234,12 @@
   会员中心（`member` 目录）并入租户中心下成为二级目录；`platform_tenants`（「租户管理」页面）仍指
   平台超管管理各个租户，故顶级目录改称「租户中心」以免重名。存量库的改名与归属由
   `bootstrapStatements` 的 `UpdateAccountNamingMenus` / `ReparentMemberDirectory` 幂等完成，
-  新库由插件 `Menus` 声明 + 种子语句直接落地；`001_init.sql` 已盖章，不修改。
+  新库由插件 `Menus` 声明 + 种子语句直接落地；`001_init.sql` 已盖章，原则上不修改
+  （本次物理移除 `sys_social_provider.name` 按需求直接改基线，仅适用于重建库）。
   社交配置（系统设置 → 社交配置）的「适用账号」同口径：`user_type='admin'` 显示为「平台用户」
   （对应 `sys_user`），`user_type='member'` 显示为「平台会员」（对应 `member_user`），
-  `user_type='both'` 显示为「平台用户/会员」（两端共用同一份配置）；存值不变。
+  `user_type='both'` 显示为「平台用户 / 平台会员」（两端共用同一份配置）；表单按供应商用多选 segment
+  默认勾选其支持的所有适用账号，存值不变。
 
 菜单 `enabled` 不是安全边界。需要真正阻断接口访问时，删除角色授权或删除用户/成员，而不是只关菜单。
 

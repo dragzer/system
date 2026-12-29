@@ -28,7 +28,6 @@ import (
 type SocialProviderAuth struct {
 	ID                    uint64
 	ProviderType          string
-	Name                  string
 	ClientID              string
 	ClientSecretEncrypted string
 	CallbackURL           string
@@ -92,7 +91,7 @@ func SocialProviderByID(ctx context.Context, db *DB, providerID uint64, userType
 		return out, sql.ErrConnDone
 	}
 	err := DBTX(ctx, db).QueryRowContext(ctx, sqlQuery("SocialProviderAuthByID"), providerID, userType).Scan(
-		&out.ID, &out.ProviderType, &out.Name, &out.ClientID, &out.ClientSecretEncrypted, &out.CallbackURL,
+		&out.ID, &out.ProviderType, &out.ClientID, &out.ClientSecretEncrypted, &out.CallbackURL,
 	)
 	return out, err
 }

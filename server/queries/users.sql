@@ -129,7 +129,7 @@ WHERE u.id = sqlc.arg(id) AND u.deleted_at IS NULL
 -- name: ListUserSocialBindings :many
 -- Bindings of one account for the user detail drawer. LEFT JOIN keeps a
 -- binding of a soft-deleted provider visible so an operator can still remove it.
-SELECT i.id, COALESCE(p.provider_type, '') AS provider_type, COALESCE(p.name, '') AS provider_name,
+SELECT i.id, COALESCE(p.provider_type, '') AS provider_type, COALESCE(p.provider_type, '') AS provider_name,
        i.external_user_id, i.external_username, i.external_email, i.bound_at, i.last_login_at
 FROM sys_social_user i
 LEFT JOIN sys_social_provider p ON p.id = i.provider_id
@@ -321,7 +321,7 @@ SELECT u.id, m.department_id, COALESCE(d.name, '') AS department_name,
   COALESCE((SELECT json_agg(json_build_object(
       'id', i.id,
       'providerType', COALESCE(p.provider_type, ''),
-      'providerName', COALESCE(p.name, ''),
+      'providerName', COALESCE(p.provider_type, ''),
       'externalUserId', i.external_user_id,
       'externalUsername', i.external_username,
       'externalEmail', i.external_email,

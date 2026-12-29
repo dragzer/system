@@ -36,5 +36,7 @@ func recordSocialBindLog(ctx *app.Context, r *http.Request, in store.SocialBindL
 // socialBindLogProvider turns a provider row into the snapshot fields shared by
 // every binding event tied to that provider.
 func socialBindLogProvider(provider store.AuthProvider) (uint64, string, string) {
-	return provider.ID, provider.ProviderType, provider.Name
+	// The legacy provider_name snapshot column is kept for historical audit
+	// rows; new rows mirror provider_type as a stable fallback label.
+	return provider.ID, provider.ProviderType, provider.ProviderType
 }

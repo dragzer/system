@@ -6,7 +6,7 @@
 -- admin login/binding flows and collide on polymorphic user_id.
 
 -- name: ListPublicAuthProviders :many
-SELECT id, provider_type, name, sort
+SELECT id, provider_type, sort
 FROM sys_social_provider
 WHERE enabled = TRUE
   AND deleted_at IS NULL
@@ -24,14 +24,14 @@ ORDER BY sort, id;
 -- login page's ListPublicAuthProviders it also returns disabled configs, so
 -- the page can keep them listed with binding turned off instead of hiding them.
 -- name: ListSocialProviders :many
-SELECT id, provider_type, name, remark, sort, enabled
+SELECT id, provider_type, remark, sort, enabled
 FROM sys_social_provider
 WHERE deleted_at IS NULL
   AND user_type IN ('admin', 'both')
 ORDER BY sort, id;
 
 -- name: GetActiveAuthProvider :one
-SELECT id, provider_type, name, client_id,
+SELECT id, provider_type, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
   callback_url, scopes, enabled, sort, updated_at
 FROM sys_social_provider
@@ -52,10 +52,11 @@ UPDATE sys_social_user SET external_username = $1,
 WHERE provider_id = $4 AND external_user_id = $5 AND user_type = 'admin';
 
 -- ListUserIdentitiesByUser renders the personal center's "社交绑定" block.
--- The provider join supplies the display name/type; a soft-deleted provider
--- keeps its bindings unusable, so those rows are hidden rather than shown.
+-- The provider join supplies the vendor type (also mirrored as provider_name
+-- for legacy snapshots); a soft-deleted provider keeps its bindings unusable,
+-- so those rows are hidden rather than shown.
 -- name: ListUserIdentitiesByUser :many
-SELECT i.id, i.provider_id, p.provider_type, p.name AS provider_name,
+SELECT i.id, i.provider_id, p.provider_type, p.provider_type AS provider_name,
   i.external_username, i.external_email, i.bound_at, i.last_login_at
 FROM sys_social_user i
 JOIN sys_social_provider p ON p.id = i.provider_id

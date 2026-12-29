@@ -250,7 +250,6 @@ CREATE TABLE sys_tenant_config (
 CREATE TABLE sys_social_provider (
   id BIGSERIAL,
   provider_type VARCHAR(32) NOT NULL,
-  name VARCHAR(128) NOT NULL,
   remark VARCHAR(500) NOT NULL DEFAULT '',
   client_id VARCHAR(255) NOT NULL,
   client_secret_encrypted TEXT NOT NULL,

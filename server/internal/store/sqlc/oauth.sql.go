@@ -44,7 +44,7 @@ func (q *Queries) DeleteUserIdentity(ctx context.Context, arg DeleteUserIdentity
 }
 
 const getActiveAuthProvider = `-- name: GetActiveAuthProvider :one
-SELECT id, provider_type, name, client_id,
+SELECT id, provider_type, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
   callback_url, scopes, enabled, sort, updated_at
 FROM sys_social_provider
@@ -54,7 +54,6 @@ WHERE id = $1 AND enabled = TRUE AND deleted_at IS NULL AND user_type IN ('admin
 type GetActiveAuthProviderRow struct {
 	ID                    int64     `json:"id"`
 	ProviderType          string    `json:"provider_type"`
-	Name                  string    `json:"name"`
 	ClientID              string    `json:"client_id"`
 	ClientSecretEncrypted string    `json:"client_secret_encrypted"`
 	AuthorizationUrl      string    `json:"authorization_url"`
@@ -74,7 +73,6 @@ func (q *Queries) GetActiveAuthProvider(ctx context.Context, id int64) (GetActiv
 	err := row.Scan(
 		&i.ID,
 		&i.ProviderType,
-		&i.Name,
 		&i.ClientID,
 		&i.ClientSecretEncrypted,
 		&i.AuthorizationUrl,
@@ -166,7 +164,7 @@ func (q *Queries) InsertUserIdentityBind(ctx context.Context, arg InsertUserIden
 
 const listPublicAuthProviders = `-- name: ListPublicAuthProviders :many
 
-SELECT id, provider_type, name, sort
+SELECT id, provider_type, sort
 FROM sys_social_provider
 WHERE enabled = TRUE
   AND deleted_at IS NULL
@@ -184,7 +182,6 @@ ORDER BY sort, id
 type ListPublicAuthProvidersRow struct {
 	ID           int64  `json:"id"`
 	ProviderType string `json:"provider_type"`
-	Name         string `json:"name"`
 	Sort         int32  `json:"sort"`
 }
 
@@ -203,12 +200,7 @@ func (q *Queries) ListPublicAuthProviders(ctx context.Context) ([]ListPublicAuth
 	items := []ListPublicAuthProvidersRow{}
 	for rows.Next() {
 		var i ListPublicAuthProvidersRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ProviderType,
-			&i.Name,
-			&i.Sort,
-		); err != nil {
+		if err := rows.Scan(&i.ID, &i.ProviderType, &i.Sort); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -223,7 +215,7 @@ func (q *Queries) ListPublicAuthProviders(ctx context.Context) ([]ListPublicAuth
 }
 
 const listSocialProviders = `-- name: ListSocialProviders :many
-SELECT id, provider_type, name, remark, sort, enabled
+SELECT id, provider_type, remark, sort, enabled
 FROM sys_social_provider
 WHERE deleted_at IS NULL
   AND user_type IN ('admin', 'both')
@@ -233,7 +225,6 @@ ORDER BY sort, id
 type ListSocialProvidersRow struct {
 	ID           int64  `json:"id"`
 	ProviderType string `json:"provider_type"`
-	Name         string `json:"name"`
 	Remark       string `json:"remark"`
 	Sort         int32  `json:"sort"`
 	Enabled      bool   `json:"enabled"`
@@ -254,7 +245,6 @@ func (q *Queries) ListSocialProviders(ctx context.Context) ([]ListSocialProvider
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProviderType,
-			&i.Name,
 			&i.Remark,
 			&i.Sort,
 			&i.Enabled,
@@ -273,7 +263,7 @@ func (q *Queries) ListSocialProviders(ctx context.Context) ([]ListSocialProvider
 }
 
 const listUserIdentitiesByUser = `-- name: ListUserIdentitiesByUser :many
-SELECT i.id, i.provider_id, p.provider_type, p.name AS provider_name,
+SELECT i.id, i.provider_id, p.provider_type, p.provider_type AS provider_name,
   i.external_username, i.external_email, i.bound_at, i.last_login_at
 FROM sys_social_user i
 JOIN sys_social_provider p ON p.id = i.provider_id
@@ -293,8 +283,9 @@ type ListUserIdentitiesByUserRow struct {
 }
 
 // ListUserIdentitiesByUser renders the personal center's "社交绑定" block.
-// The provider join supplies the display name/type; a soft-deleted provider
-// keeps its bindings unusable, so those rows are hidden rather than shown.
+// The provider join supplies the vendor type (also mirrored as provider_name
+// for legacy snapshots); a soft-deleted provider keeps its bindings unusable,
+// so those rows are hidden rather than shown.
 func (q *Queries) ListUserIdentitiesByUser(ctx context.Context, userID uint64) ([]ListUserIdentitiesByUserRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUserIdentitiesByUser, userID)
 	if err != nil {

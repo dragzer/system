@@ -81,17 +81,16 @@ func (q *Queries) CountUserIdentitiesByProvider(ctx context.Context, providerID 
 
 const createAuthProvider = `-- name: CreateAuthProvider :one
 INSERT INTO sys_social_provider
-  (user_type, provider_type, name, remark, client_id, client_secret_encrypted, authorization_url,
+  (user_type, provider_type, remark, client_id, client_secret_encrypted, authorization_url,
    token_url, user_info_url, agent_id, callback_url, scopes,
    enabled, sort, created_by, updated_by, plugin_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15)
 RETURNING id
 `
 
 type CreateAuthProviderParams struct {
 	UserType              string `json:"user_type"`
 	ProviderType          string `json:"provider_type"`
-	Name                  string `json:"name"`
 	Remark                string `json:"remark"`
 	ClientID              string `json:"client_id"`
 	ClientSecretEncrypted string `json:"client_secret_encrypted"`
@@ -111,7 +110,6 @@ func (q *Queries) CreateAuthProvider(ctx context.Context, arg CreateAuthProvider
 	row := q.db.QueryRowContext(ctx, createAuthProvider,
 		arg.UserType,
 		arg.ProviderType,
-		arg.Name,
 		arg.Remark,
 		arg.ClientID,
 		arg.ClientSecretEncrypted,
@@ -892,7 +890,7 @@ func (q *Queries) ListAllConfigs(ctx context.Context) ([]ListAllConfigsRow, erro
 }
 
 const listAuthProviders = `-- name: ListAuthProviders :many
-SELECT id, user_type, provider_type, name, remark, client_id,
+SELECT id, user_type, provider_type, remark, client_id,
   client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id,
   callback_url, scopes, enabled, sort, updated_at, plugin_id
 FROM sys_social_provider
@@ -904,7 +902,6 @@ type ListAuthProvidersRow struct {
 	ID                    int64     `json:"id"`
 	UserType              string    `json:"user_type"`
 	ProviderType          string    `json:"provider_type"`
-	Name                  string    `json:"name"`
 	Remark                string    `json:"remark"`
 	ClientID              string    `json:"client_id"`
 	ClientSecretEncrypted string    `json:"client_secret_encrypted"`
@@ -933,7 +930,6 @@ func (q *Queries) ListAuthProviders(ctx context.Context) ([]ListAuthProvidersRow
 			&i.ID,
 			&i.UserType,
 			&i.ProviderType,
-			&i.Name,
 			&i.Remark,
 			&i.ClientID,
 			&i.ClientSecretEncrypted,
@@ -1546,16 +1542,15 @@ func (q *Queries) UnsetSmsConfigDefault(ctx context.Context, arg UnsetSmsConfigD
 }
 
 const updateAuthProvider = `-- name: UpdateAuthProvider :execrows
-UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
-  authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
-  callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, plugin_id = $13, updated_by = $14
-WHERE id = $15 AND deleted_at IS NULL
+UPDATE sys_social_provider SET provider_type = $1, remark = $2, client_id = $3,
+  authorization_url = $4, token_url = $5, user_info_url = $6, agent_id = $7,
+  callback_url = $8, scopes = $9,
+  enabled = $10, sort = $11, plugin_id = $12, updated_by = $13
+WHERE id = $14 AND deleted_at IS NULL
 `
 
 type UpdateAuthProviderParams struct {
 	ProviderType     string `json:"provider_type"`
-	Name             string `json:"name"`
 	Remark           string `json:"remark"`
 	ClientID         string `json:"client_id"`
 	AuthorizationUrl string `json:"authorization_url"`
@@ -1574,7 +1569,6 @@ type UpdateAuthProviderParams struct {
 func (q *Queries) UpdateAuthProvider(ctx context.Context, arg UpdateAuthProviderParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateAuthProvider,
 		arg.ProviderType,
-		arg.Name,
 		arg.Remark,
 		arg.ClientID,
 		arg.AuthorizationUrl,
@@ -1636,16 +1630,15 @@ func (q *Queries) UpdateAuthProviderStatus(ctx context.Context, arg UpdateAuthPr
 }
 
 const updateAuthProviderWithSecret = `-- name: UpdateAuthProviderWithSecret :execrows
-UPDATE sys_social_provider SET provider_type = $1, name = $2, remark = $3, client_id = $4,
-  authorization_url = $5, token_url = $6, user_info_url = $7, agent_id = $8,
-  callback_url = $9, scopes = $10,
-  enabled = $11, sort = $12, client_secret_encrypted = $13, plugin_id = $14, updated_by = $15
-WHERE id = $16 AND deleted_at IS NULL
+UPDATE sys_social_provider SET provider_type = $1, remark = $2, client_id = $3,
+  authorization_url = $4, token_url = $5, user_info_url = $6, agent_id = $7,
+  callback_url = $8, scopes = $9,
+  enabled = $10, sort = $11, client_secret_encrypted = $12, plugin_id = $13, updated_by = $14
+WHERE id = $15 AND deleted_at IS NULL
 `
 
 type UpdateAuthProviderWithSecretParams struct {
 	ProviderType          string `json:"provider_type"`
-	Name                  string `json:"name"`
 	Remark                string `json:"remark"`
 	ClientID              string `json:"client_id"`
 	AuthorizationUrl      string `json:"authorization_url"`
@@ -1665,7 +1658,6 @@ type UpdateAuthProviderWithSecretParams struct {
 func (q *Queries) UpdateAuthProviderWithSecret(ctx context.Context, arg UpdateAuthProviderWithSecretParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateAuthProviderWithSecret,
 		arg.ProviderType,
-		arg.Name,
 		arg.Remark,
 		arg.ClientID,
 		arg.AuthorizationUrl,

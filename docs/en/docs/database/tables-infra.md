@@ -71,9 +71,9 @@ When no available email/SMS channels are configured, the relevant sending interf
 
 ## 4. Social login and binding
 
-### `sys_social_provider` (20 columns)
+### `sys_social_provider` (19 columns)
 
-`id, provider_type VARCHAR(32), name, remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + Audit soft deletion. `user_type` is `admin` (platform user), `member` (platform member) or `both` (shared by both surfaces; the constraint is widened by core migration `002_social_provider_dual_surface.sql`).
+`id, provider_type VARCHAR(32), remark, client_id, client_secret_encrypted, authorization_url, token_url, user_info_url, agent_id VARCHAR(64), callback_url, scopes VARCHAR(1000), enabled, sort, user_type VARCHAR(16)` + Audit soft deletion. `user_type` is `admin` (platform user), `member` (platform member) or `both` (shared by both surfaces; the constraint is widened by core migration `002_social_provider_dual_surface.sql`).
 
 :::tip Single-enabled constraint
 The constraint that allows at most one enabled configuration per `provider_type` (`uk_social_provider_one_enabled`) is defined directly in the core baseline `001_init.sql`. That baseline file must not be modified on databases that already recorded its checksum; any later schema change must be a new numbered migration file. See [Database migration mechanism](/database/migration) for details.

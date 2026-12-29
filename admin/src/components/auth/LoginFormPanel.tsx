@@ -50,7 +50,7 @@ import { PROVIDER_TYPE_LABEL_KEYS } from '@/utils/provider-label';
 import { safeRedirectPath } from '@/utils/redirect';
 import { asciiCredentialError, asciiCredentialFromInput, formValidator } from '@/utils/user-validation';
 
-type OAuthProvider = { id: number; name: string; providerType?: string };
+type OAuthProvider = { id: number; providerType: string };
 
 type CaptchaChallenge = {
   captchaId: string;
@@ -691,14 +691,15 @@ export function LoginFormPanel() {
         // login page never shows two identical vendor buttons.
         const seen = new Set<string>();
         return items
-          .filter((item): item is OAuthProvider => typeof item.id === 'number' && typeof item.name === 'string')
-          .map((item) => ({
-            id: item.id,
-            name: item.name,
-            providerType: typeof item.providerType === 'string' ? item.providerType : '',
-          }))
+          .filter(
+            (item): item is OAuthProvider =>
+              typeof item.id === 'number' &&
+              typeof item.providerType === 'string' &&
+              item.providerType !== '',
+          )
+          .map((item) => ({ id: item.id, providerType: item.providerType }))
           .filter((item) => {
-            const key = item.providerType || String(item.id);
+            const key = item.providerType;
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
@@ -757,12 +758,11 @@ export function LoginFormPanel() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  // Vendor name drives the accessible/hover label (GitHub / 微信扫码 …), matching
-  // the binding cards; the button itself shows only the provider icon, so the
-  // admin-chosen config name never appears next to the icon.
-  const providerLabel = (providerType: string, name: string) => {
+  // The catalog label key drives the accessible/hover label (GitHub / 微信扫码 …),
+  // matching the binding cards; the button itself shows only the provider icon.
+  const providerLabel = (providerType: string) => {
     const key = PROVIDER_TYPE_LABEL_KEYS[providerType];
-    return key ? t(key) : name;
+    return key ? t(key) : providerType;
   };
 
   const startOAuth = async (provider: OAuthProvider) => {
@@ -1046,7 +1046,7 @@ export function LoginFormPanel() {
           <Divider plain>{t('auth.oauthDivider')}</Divider>
           <div className="auth-oauth-list">
             {providers.map((provider) => {
-              const label = providerLabel(provider.providerType ?? '', provider.name);
+              const label = providerLabel(provider.providerType);
               return (
                 <Tooltip key={provider.id} title={label}>
                   <Button
@@ -1055,7 +1055,7 @@ export function LoginFormPanel() {
                     loading={startingId === provider.id}
                     onClick={() => void startOAuth(provider)}
                   >
-                    <SocialProviderIcon className="auth-oauth-provider-icon" providerType={provider.providerType ?? ''} />
+                    <SocialProviderIcon className="auth-oauth-provider-icon" providerType={provider.providerType} />
                   </Button>
                 </Tooltip>
               );

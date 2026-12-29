@@ -4,7 +4,7 @@
 -- for the log.
 
 -- name: AdminUnbindSocialUserSnapshot
-SELECT i.user_id, u.username, u.password_usable, p.id, p.provider_type, p.name, i.external_user_id
+SELECT i.user_id, u.username, u.password_usable, p.id, p.provider_type, COALESCE(p.provider_type, '') AS provider_name, i.external_user_id
 FROM sys_social_user i
 JOIN sys_user u ON u.id = i.user_id AND u.deleted_at IS NULL
 LEFT JOIN sys_social_provider p ON p.id = i.provider_id

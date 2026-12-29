@@ -1236,7 +1236,6 @@ ALTER SEQUENCE public.sys_social_bind_log_id_seq OWNED BY public.sys_social_bind
 CREATE TABLE public.sys_social_provider (
     id bigint NOT NULL,
     provider_type character varying(32) NOT NULL,
-    name character varying(128) NOT NULL,
     client_id character varying(255) NOT NULL,
     client_secret_encrypted text NOT NULL,
     authorization_url character varying(500) DEFAULT ''::character varying NOT NULL,

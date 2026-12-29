@@ -14,11 +14,10 @@ import (
 	sqlcstore "dragz-admin/server/internal/store/sqlc"
 )
 
-// PublicAuthProvider is the unauthenticated projection of a provider: the login page only needs the id, type, name and sort order, never the secret.
+// PublicAuthProvider is the unauthenticated projection of a provider: the login page only needs the id, type and sort order, never the secret.
 type PublicAuthProvider struct {
 	ID           uint64 `json:"id"`
 	ProviderType string `json:"providerType"`
-	Name         string `json:"name"`
 	Sort         int    `json:"sort"`
 }
 
@@ -44,7 +43,7 @@ func (r *AuthRepository) PublicAuthProviders(ctx context.Context) ([]PublicAuthP
 	items := make([]PublicAuthProvider, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, PublicAuthProvider{
-			ID: uint64(row.ID), ProviderType: row.ProviderType, Name: row.Name, Sort: int(row.Sort),
+			ID: uint64(row.ID), ProviderType: row.ProviderType, Sort: int(row.Sort),
 		})
 	}
 	return items, nil
@@ -56,7 +55,6 @@ func (r *AuthRepository) PublicAuthProviders(ctx context.Context) ([]PublicAuthP
 type SocialProvider struct {
 	ID           uint64 `json:"id"`
 	ProviderType string `json:"providerType"`
-	Name         string `json:"name"`
 	Remark       string `json:"remark"`
 	Sort         int    `json:"sort"`
 	Enabled      bool   `json:"enabled"`
@@ -71,7 +69,7 @@ func (r *AuthRepository) ListSocialProviders(ctx context.Context) ([]SocialProvi
 	items := make([]SocialProvider, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, SocialProvider{
-			ID: uint64(row.ID), ProviderType: row.ProviderType, Name: row.Name, Remark: row.Remark,
+			ID: uint64(row.ID), ProviderType: row.ProviderType, Remark: row.Remark,
 			Sort: int(row.Sort), Enabled: row.Enabled,
 		})
 	}
@@ -84,7 +82,7 @@ func (r *AuthRepository) ActiveAuthProvider(ctx context.Context, providerID uint
 	if err != nil {
 		return AuthProvider{}, err
 	}
-	return mapAuthProviderRow(row.ID, "admin", row.ProviderType, row.Name, "", row.ClientID, row.ClientSecretEncrypted,
+	return mapAuthProviderRow(row.ID, "admin", row.ProviderType, "", row.ClientID, row.ClientSecretEncrypted,
 		row.AuthorizationUrl, row.TokenUrl, row.UserInfoUrl, row.AgentID, row.CallbackUrl, row.Scopes,
 		row.Enabled, row.Sort, row.UpdatedAt, ""), nil
 }
