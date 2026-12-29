@@ -11,7 +11,7 @@ import (
 // TestSeedRepairsIdSequencesAgainstPostgres covers the boot-time repair that
 // keeps inserts from colliding with seeded rows.
 //
-// migrations/001_system_init.sql inserts its rows with explicit ids, so the
+// migrations/001_init.sql inserts its rows with explicit ids, so the
 // table's sequence never advances: the first row created through the UI asks
 // for id 1 again and fails with `duplicate key value violates unique constraint
 // "sys_x_pkey"`. The repair is a DO block in seedStatements; this test runs the

@@ -1,7 +1,7 @@
 package store
 
 // File lifecycle values. Keep in sync with the ck_sys_file_status CHECK in
-// migrations/001_system_init.sql.
+// migrations/001_init.sql.
 const (
 	FileStatusPending  = "pending"
 	FileStatusReady    = "ready"

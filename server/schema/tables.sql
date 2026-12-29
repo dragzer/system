@@ -864,7 +864,7 @@ RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
 $$;
 
 -- Shared-database tenants. Row level security for these tables, and the
--- BEFORE INSERT trigger that fills tenant_id, live in migrations/001_system_init.sql.
+-- BEFORE INSERT trigger that fills tenant_id, live in migrations/001_init.sql.
 -- Bootstrap must SET app.rls_bypass=on before it reads or writes them.
 CREATE TABLE sys_tenant (
   id BIGSERIAL,
@@ -1094,7 +1094,7 @@ CREATE TABLE schema_migration (
 -- Every tenant-scoped parent is therefore unique on (tenant_id, id) and every
 -- child references that pair. The same DDL runs from
 -- store.bootstrapStatements, which is what actually creates it on existing
--- databases (migrations/001_system_init.sql is the written record).
+-- databases (migrations/001_init.sql is the written record).
 CREATE UNIQUE INDEX uk_department_tenant_id ON sys_department (tenant_id, id);
 CREATE UNIQUE INDEX uk_position_tenant_id ON sys_position (tenant_id, id);
 CREATE UNIQUE INDEX uk_role_tenant_id ON sys_role (tenant_id, id);
@@ -1119,10 +1119,10 @@ ALTER TABLE sys_scheduled_job_log ADD CONSTRAINT fk_job_log_job
   FOREIGN KEY (job_id) REFERENCES sys_scheduled_job (id) ON DELETE CASCADE;
 
 -- 0/1 flag CHECK constraints (ck_<table>_<column>) are declared in
--- migrations/001_system_init.sql and store.bootstrapStatements. They are
+-- migrations/001_init.sql and store.bootstrapStatements. They are
 -- not repeated here: sqlc only needs tables, columns and keys.
 
--- Plugin table guards (migrations/001_system_init.sql) keep core paths
+-- Plugin table guards (migrations/001_init.sql) keep core paths
 -- working when a plugin drops its own inbox tables.
 CREATE OR REPLACE FUNCTION dragz_count_unread_notices(p_user_id BIGINT) RETURNS BIGINT
 LANGUAGE plpgsql STABLE AS $fn$
@@ -1179,7 +1179,7 @@ BEGIN
 END;
 $fn$;
 
--- Dynamic audit catalogue CHECK functions (migrations/001_system_init.sql).
+-- Dynamic audit catalogue CHECK functions (migrations/001_init.sql).
 CREATE OR REPLACE FUNCTION dragz_audit_module_valid(p_module TEXT) RETURNS BOOLEAN
 LANGUAGE sql STABLE AS $fn$
   SELECT EXISTS (SELECT 1 FROM sys_audit_catalog WHERE kind = 'module' AND code = p_module);

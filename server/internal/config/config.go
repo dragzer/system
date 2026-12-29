@@ -111,7 +111,7 @@ var (
 	defaultConfigMaster  = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 	defaultBootstrapPass = "Admin12345!"
 	// legacyDefaultBootstrapPass is the bcrypt-hashed seed in
-	// migrations/001_system_init.sql; it is public and rejected in production.
+	// migrations/001_init.sql; it is public and rejected in production.
 	legacyDefaultBootstrapPass = "Dragz123"
 )
 
@@ -161,7 +161,7 @@ func (c Config) Validate() error {
 // ValidateBootstrapAdmin checks the initial-administrator credentials for the
 // admin-api process. jobs-runner never bootstraps users and does not call it.
 // Production (AllowDevSecrets=false) requires a strong non-default password;
-// the public default seeded in migrations/001_system_init.sql is always
+// the public default seeded in migrations/001_init.sql is always
 // rejected there.
 func (c Config) ValidateBootstrapAdmin() error {
 	if c.AllowDevSecrets {

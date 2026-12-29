@@ -43,7 +43,7 @@ func TestSyncPluginMenusAgainstPostgres(t *testing.T) {
 	defer func() { _ = tx.Rollback() }()
 
 	setupMenuProbe(t, ctx, tx, "plugin_menu_sync_probe")
-	// A core menu, seeded with an explicit id exactly like 001_system_init.
+	// A core menu, seeded with an explicit id exactly like 001_init.
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO sys_menu (id, type, name, code) VALUES (10, 'directory', '设置', 'probe_core')`,
 	); err != nil {
@@ -238,7 +238,7 @@ func TestSyncPluginMenusTakesOverHardCodedRowAgainstPostgres(t *testing.T) {
 }
 
 // setupMenuProbe builds the slice of the real schema the menu sync touches.
-// The real DDL lives in migrations/001_system_init.sql, which these tests
+// The real DDL lives in migrations/001_init.sql, which these tests
 // deliberately do not require.
 func setupMenuProbe(t *testing.T, ctx context.Context, tx *Tx, schema string) {
 	t.Helper()

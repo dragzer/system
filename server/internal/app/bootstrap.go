@@ -15,7 +15,7 @@ import (
 )
 
 // LegacyDefaultBootstrapPassword is the bcrypt hash shipped for the seeded
-// administrator in migrations/001_system_init.sql. It is public knowledge and
+// administrator in migrations/001_init.sql. It is public knowledge and
 // must never remain usable after startup.
 const LegacyDefaultBootstrapPassword = "Dragz123"
 

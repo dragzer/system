@@ -239,7 +239,7 @@ func NewContext(c config.Config) (*Context, error) {
 	appCtx.Defer(hub.Close)
 	// Authorization is NOT loaded here. The policy query reads sys_plugin,
 	// which only exists after the plugin bootstrap DDL runs (it is not in
-	// migrations/001_system_init.sql). api.RegisterRoutes reloads the enforcer
+	// migrations/001_init.sql). api.RegisterRoutes reloads the enforcer
 	// after the plugin startup, before the server starts accepting requests.
 	return appCtx, nil
 }

@@ -39,7 +39,7 @@ Bootstrap:
   # Development default (AllowDevSecrets=true): admin / Dragz123 logs in
   # directly without a forced password change. In production
   # (AllowDevSecrets=false) startup rotates the public default seed from
-  # 001_system_init.sql to a strong configured password and forces a change;
+  # 001_init.sql to a strong configured password and forces a change;
   # a password the user already changed is never overwritten.
   AdminPassword: Dragz123
 

@@ -16,7 +16,7 @@ import (
 var update = flag.Bool("update", false, "rewrite testdata/buttons.golden")
 
 // seedMenuIDs mirrors the non-button menus a freshly initialised database
-// holds: migrations/001_system_init.sql plus the plugin center page. The test
+// holds: migrations/001_init.sql plus the plugin center page. The test
 // is deliberately independent of a live database, so the map is a fixture.
 var seedMenuIDs = map[string]uint64{
 	"dashboard": 1, "organization": 10,
@@ -29,7 +29,7 @@ var seedMenuIDs = map[string]uint64{
 	"system_login_log": 53, "system_operation_log": 54,
 	"system_job":    61,
 	"system_plugin": 87,
-	// Pages created by bootstrapStatements rather than by 001_system_init.sql.
+	// Pages created by bootstrapStatements rather than by 001_init.sql.
 	// Their real ids come from the serial, so any unique value works here.
 	"system_member":        88,
 	"platform_tenants":     89,

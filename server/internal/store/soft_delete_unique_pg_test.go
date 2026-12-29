@@ -12,7 +12,7 @@ import (
 // softDeleteKeyCase describes one business key that has to become reusable once
 // the row holding it is soft deleted.
 type softDeleteKeyCase struct {
-	// legacyDDL is the table as migrations/001_system_init.sql created it
+	// legacyDDL is the table as migrations/001_init.sql created it
 	// before the unique constraints moved into partial indexes.
 	legacyDDL string
 	// insert adds a row with the key values bound to $1 (and $2 when the key

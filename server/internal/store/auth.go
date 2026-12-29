@@ -121,7 +121,7 @@ func (r *AuthRepository) CountUsers() (int64, error) {
 // CreateBootstrapAdmin inserts the first administrator and grants it role 1 in one transaction, so a half-created admin cannot exist.
 func (r *AuthRepository) CreateBootstrapAdmin(username, passwordHash string) error {
 	// The bootstrap administrator belongs to the default tenant, which
-	// 001_system_init.sql creates with id 1. The tenant is set explicitly rather
+	// 001_init.sql creates with id 1. The tenant is set explicitly rather
 	// than left to a trigger default: app_fill_tenant_id refuses to guess.
 	ctx := ctxkey.WithTenantID(ctxkey.WithRLSBypass(context.Background(), true), 1)
 	tx, err := r.db.BeginTx(ctx, nil)

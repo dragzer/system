@@ -45,7 +45,7 @@ func TestSyncPermissionMenusRevivesRetiredButtonsAgainstPostgres(t *testing.T) {
 	defer func() { _ = tx.Rollback() }()
 
 	// Only the columns the sync touches; the real schema lives in
-	// migrations/001_system_init.sql, which this test deliberately does not
+	// migrations/001_init.sql, which this test deliberately does not
 	// require.
 	for _, statement := range []string{
 		`CREATE SCHEMA menu_sync_probe`,

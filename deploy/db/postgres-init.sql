@@ -3,7 +3,7 @@
 -- The stack used to connect as POSTGRES_USER, which the postgres image creates
 -- as a superuser. A superuser is exempt from row-level security even with FORCE
 -- ROW LEVEL SECURITY, so tenant isolation was configured but never enforced.
--- These roles are what make the multi-tenant RLS policies in 001_system_init.sql effective:
+-- These roles are what make the multi-tenant RLS policies in 001_init.sql effective:
 --
 --   dragz_app       application runtime. No DDL, no BYPASSRLS.
 --                   Every request runs here, so every tenant table is filtered.

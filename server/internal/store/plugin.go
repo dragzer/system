@@ -286,7 +286,7 @@ var bootstrapStatements = []string{
 	// 清理到期租户 (tenant.purge_due) is retired: no longer seeded, existing
 	// rows are removed on boot.
 	sqlQuery("DeleteRetiredTenantPurgeJob"),
-	// Multi-tenant schema (consolidated into 001_system_init.sql).
+	// Multi-tenant schema (consolidated into 001_init.sql).
 	// FORCE ROW LEVEL SECURITY applies to the table owner, so Bootstrap must
 	// SET app.rls_bypass=on before these statements run.
 	sqlQuery("NewPluginRepositoryCreateAppCurrentTenantId"),
@@ -837,7 +837,7 @@ var seedStatements = []string{
 	// retired earlier; do not reintroduce a competing UPDATE here — one menu,
 	// one owner.
 
-	// Seeded system dictionaries (migrations/001_system_init.sql seeds the same
+	// Seeded system dictionaries (migrations/001_init.sql seeds the same
 	// rows with explicit ids on a fresh data directory; databases initialised
 	// before the seed existed get them here instead). Explicit ids are avoided
 	// in this path on purpose: a database that predates the seed may already
@@ -922,7 +922,7 @@ var seedStatements = []string{
 	sqlQuery("UpdateAccountNamingMenus"),
 	sqlQuery("ReparentMemberDirectory"),
 
-	// migrations/001_system_init.sql seeds rows with EXPLICIT ids, which leaves
+	// migrations/001_init.sql seeds rows with EXPLICIT ids, which leaves
 	// the owning sequence at its initial value. The first row created through
 	// the UI then asks for id 1 again and dies with
 	// `duplicate key value violates unique constraint "sys_x_pkey"` — the

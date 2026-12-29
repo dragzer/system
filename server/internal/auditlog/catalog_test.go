@@ -12,7 +12,7 @@ import (
 
 // TestCheckCatalogueMatchesCode guards against drift between the Go catalogue
 // and the sys_audit_catalog seed rows in the consolidated core baseline
-// (001_system_init.sql), which backs the function-backed CHECK constraints.
+// (001_init.sql), which backs the function-backed CHECK constraints.
 func TestCheckCatalogueMatchesCode(t *testing.T) {
 	codes := func(entries []auditlog.Entry) []string {
 		out := make([]string, 0, len(entries))
@@ -22,7 +22,7 @@ func TestCheckCatalogueMatchesCode(t *testing.T) {
 		return out
 	}
 	moduleList, actionList := codes(auditlog.Modules()), codes(auditlog.Actions())
-	path001 := filepath.Join("..", "..", "migrations", "001_system_init.sql")
+	path001 := filepath.Join("..", "..", "migrations", "001_init.sql")
 	body001, err := os.ReadFile(path001)
 	if err != nil {
 		t.Fatal(err)
