@@ -784,7 +784,7 @@ html.invert-mode.grayscale-mode { filter: invert(1) grayscale(1); }
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .full-width { width: 100%; }
-.number-stepper { display: flex; align-items: center; gap: 8px; }
+.number-stepper { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .number-stepper > div {
   display: grid;
   box-sizing: border-box;
@@ -804,6 +804,10 @@ html.invert-mode.grayscale-mode { filter: invert(1) grayscale(1); }
 .number-stepper input { min-width: 0; border: 0; border-inline: 1px solid color-mix(in srgb, currentColor 10%, transparent); outline: 0; background: transparent; color: inherit; text-align: center; -moz-appearance: textfield; }
 .number-stepper input::-webkit-inner-spin-button { display: none; }
 .number-stepper > span { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.6875rem; }
+.number-input-with-note { display: flex; align-items: center; gap: 8px; }
+/* Keep the same 165px control width as the original NumberStepper box. */
+.number-input-with-note .ant-input-number { flex: 0 0 165px; width: 165px; }
+.number-input-note { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 12px; white-space: nowrap; }
 /* 参数配置「参数值」列：控件水平居中、宽度统一 */
 .config-value-cell {
   display: flex;

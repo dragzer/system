@@ -259,19 +259,10 @@ func oauthCallbackHandler(ctx *app.Context) http.HandlerFunc {
 		if failIssuedTenant(w, r, tenantErr) || failNoTenant(w, r, tenantID, user.IsSuperAdmin) {
 			return
 		}
-		pair, err := ctx.Tokens.Issue(user.ID, user.Username, user.TokenVersion, tenantID, 0)
-		if err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.token_issue_failed")
-			return
-		}
 		loginMethod := "oauth:" + provider.ProviderType
-		sessionID, err := ctx.Auth.SaveExternalRefreshToken(r.Context(), user.ID, tenantID, pair.RefreshHash,
-			pair.RefreshFamilyID, loginMethod, clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
+		pair, err := issueInternalSession(ctx, r, user.ID, user.Username, user.TokenVersion, tenantID,
+			loginMethod, "", "")
 		if err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.session_create_failed")
-			return
-		}
-		if err := bindAccessSession(ctx, &pair, user.ID, user.Username, user.TokenVersion, tenantID, sessionID); err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.token_issue_failed")
 			return
 		}

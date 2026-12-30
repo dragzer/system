@@ -22,9 +22,9 @@ const markRotatedSQL = `UPDATE sys_refresh_token SET revoked_at = NOW(),
 WHERE id = $1 AND revoked_at IS NULL`
 
 const insertRefreshSQL = `INSERT INTO sys_refresh_token
-  (user_id, tenant_id, token_hash, family_id, device_id, device_name, ip, user_agent, expires_at,
-   created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $1)
+  (user_id, tenant_id, token_hash, family_id, client_id, scopes, login_method,
+   device_id, device_name, ip, user_agent, expires_at, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $1)
 RETURNING id`
 
 // Switch-tenant must rotate the caller's current refresh session into the
@@ -67,10 +67,11 @@ func TestSwitchTenantHandlerRotatesCurrentRefreshSession(t *testing.T) {
 	mock.ExpectQuery(`FROM sys_refresh_token rt`).
 		WithArgs(refreshHash).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
 		}).AddRow(
 			int64(99), uint64(7), sql.NullInt64{Int64: 11, Valid: true}, "alice", refreshHash,
-			familyID, time.Now().Add(time.Hour), sql.NullTime{},
+			familyID, oauth2DefaultClientID, "user_info", "password", time.Now().Add(time.Hour), sql.NullTime{},
 		))
 
 	// Rotate: mark old + insert replacement in one tx.
@@ -86,6 +87,9 @@ func TestSwitchTenantHandlerRotatesCurrentRefreshSession(t *testing.T) {
 			sql.NullInt64{Int64: 22, Valid: true},
 			sqlmock.AnyArg(),
 			familyID,
+			oauth2DefaultClientID,
+			"user_info",
+			"password",
 			"",
 			"",
 			sqlmock.AnyArg(),

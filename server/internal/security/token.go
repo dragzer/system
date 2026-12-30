@@ -35,6 +35,12 @@ type AccessClaims struct {
 	TenantID        uint64 `json:"tid"`
 	SessionID       uint64 `json:"sid,omitempty"`
 	ImpersonationID uint64 `json:"imp,omitempty"`
+	// ClientID marks a token issued to an OAuth2 client. Non-empty on
+	// client_credentials machine tokens, where UserID is 0 and Authorities
+	// bounds the routes the bearer may call.
+	ClientID    string `json:"cid,omitempty"`
+	Scopes      string `json:"scp,omitempty"`
+	Authorities string `json:"aut,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -63,8 +69,21 @@ func NewTokenManager(secret, issuer string, accessExpireSeconds, refreshExpireSe
 // callers should re-mint access via IssueAccess after SaveRefreshToken).
 // The refresh token is returned in clear exactly once; only its hash is meant to be stored.
 func (m *TokenManager) Issue(userID uint64, username string, tokenVersion int64, tenantID, sessionID uint64) (Pair, error) {
+	return m.IssueWithTTL(userID, username, tokenVersion, tenantID, sessionID, 0, 0)
+}
+
+// IssueWithTTL mints a pair with explicit lifetimes, used by the OAuth2
+// authorization service so a client's configured validity takes effect without
+// rebuilding the token manager. Zero uses the configured default.
+func (m *TokenManager) IssueWithTTL(userID uint64, username string, tokenVersion int64, tenantID, sessionID uint64, accessTTL, refreshTTL time.Duration) (Pair, error) {
+	if accessTTL <= 0 {
+		accessTTL = m.accessExpire
+	}
+	if refreshTTL <= 0 {
+		refreshTTL = m.refreshExpire
+	}
 	now := time.Now()
-	accessExpiresAt := now.Add(m.accessExpire)
+	accessExpiresAt := now.Add(accessTTL)
 	accessToken, err := m.signAccess(userID, username, tokenVersion, tenantID, sessionID, 0, accessExpiresAt, now)
 	if err != nil {
 		return Pair{}, err
@@ -80,8 +99,32 @@ func (m *TokenManager) Issue(userID uint64, username string, tokenVersion int64,
 		RefreshHash:      HashOpaqueToken(refreshToken),
 		RefreshFamilyID:  uuid.NewString(),
 		AccessExpiresAt:  accessExpiresAt,
-		RefreshExpiresAt: now.Add(m.refreshExpire),
+		RefreshExpiresAt: now.Add(refreshTTL),
 	}, nil
+}
+
+// IssueMachineAccess mints a user-less access token for client_credentials.
+// Authorities is the comma-separated permission-code whitelist enforced by the
+// guard middleware.
+func (m *TokenManager) IssueMachineAccess(clientID, authorities string, ttl time.Duration) (string, time.Time, error) {
+	if ttl <= 0 {
+		ttl = m.accessExpire
+	}
+	now := time.Now()
+	expiresAt := now.Add(ttl)
+	claims := AccessClaims{
+		ClientID:    clientID,
+		Authorities: authorities,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    m.issuer,
+			Subject:   clientID,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			ID:        uuid.NewString(),
+		},
+	}
+	value, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(m.secret)
+	return value, expiresAt, err
 }
 
 // IssueAccess mints an access token that expires after ttl and has no refresh

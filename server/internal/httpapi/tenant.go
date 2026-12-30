@@ -7,6 +7,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strings"
+	"time"
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/pkg/ctxkey"
@@ -24,34 +26,39 @@ func tenantHook(ctx *app.Context) func(next http.HandlerFunc) http.HandlerFunc {
 
 func resolveTenant(appCtx *app.Context, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := currentUserID(r.Context())
-		if !ok {
-			fail(w, r, http.StatusUnauthorized, apierrors.CodeUnauthorized, "errors.invalid_session")
-			return
-		}
-		claimed, _ := ctxkey.TenantIDFrom(r.Context())
-		membership, found, err := lookupMembership(r.Context(), appCtx, userID, claimed)
-		if err != nil {
-			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.tenant_load_failed")
-			return
-		}
 		tenantID := uint64(0)
-		if found {
-			tenantID = membership.ID
-		} else if claimed != 0 {
-			// Super administrators may hold an impersonation token for a tenant
-			// they are not a member of.
-			impID, _ := ctxkey.ImpersonationIDFrom(r.Context())
-			enter, enterErr := platformMayEnterTenant(r.Context(), appCtx, userID, claimed, impID)
-			if enterErr != nil {
+		// Machine tokens (client_credentials) have no user or membership; they
+		// still go through the request transaction and audit chain below.
+		_, machine := ctxkey.OAuth2ClientFrom(r.Context())
+		if !machine {
+			userID, ok := currentUserID(r.Context())
+			if !ok {
+				fail(w, r, http.StatusUnauthorized, apierrors.CodeUnauthorized, "errors.invalid_session")
+				return
+			}
+			claimed, _ := ctxkey.TenantIDFrom(r.Context())
+			membership, found, err := lookupMembership(r.Context(), appCtx, userID, claimed)
+			if err != nil {
 				fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.tenant_load_failed")
 				return
 			}
-			if !enter {
-				fail(w, r, http.StatusForbidden, apierrors.CodeTenantForbidden, "errors.tenant_forbidden")
-				return
+			if found {
+				tenantID = membership.ID
+			} else if claimed != 0 {
+				// Super administrators may hold an impersonation token for a tenant
+				// they are not a member of.
+				impID, _ := ctxkey.ImpersonationIDFrom(r.Context())
+				enter, enterErr := platformMayEnterTenant(r.Context(), appCtx, userID, claimed, impID)
+				if enterErr != nil {
+					fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.tenant_load_failed")
+					return
+				}
+				if !enter {
+					fail(w, r, http.StatusForbidden, apierrors.CodeTenantForbidden, "errors.tenant_forbidden")
+					return
+				}
+				tenantID = claimed
 			}
-			tenantID = claimed
 		}
 		if hostTid, hostOK := ctxkey.HostTenantIDFrom(r.Context()); hostOK && hostTid != 0 && tenantID != 0 && hostTid != tenantID {
 			fail(w, r, http.StatusConflict, apierrors.CodeTenantHostMismatch, "errors.tenant_host_mismatch")
@@ -372,7 +379,30 @@ func switchTenantHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusUnauthorized, 40105, "errors.account_unavailable")
 			return
 		}
-		pair, err := ctx.Tokens.Issue(user.ID, user.Username, user.TokenVersion, req.TenantID, 0)
+		// Preserve the caller's OAuth2 client, scopes and login method across a
+		// tenant switch so the session stays in the same token ledger.
+		client := defaultOAuth2Client(ctx)
+		clientID, scopes, loginMethod := client.ClientID, client.Scopes, "password"
+		current, hasCurrent := currentRefreshSession(ctx, r)
+		if hasCurrent {
+			if strings.TrimSpace(current.ClientID) != "" {
+				clientID = current.ClientID
+			}
+			if strings.TrimSpace(current.Scopes) != "" {
+				scopes = current.Scopes
+			}
+			if strings.TrimSpace(current.LoginMethod) != "" {
+				loginMethod = current.LoginMethod
+			}
+			if clientID != oauth2DefaultClientID {
+				if row, err := ctx.Auth.GetOAuth2ClientByClientID(r.Context(), clientID); err == nil {
+					client = row
+				}
+			}
+		}
+		accessTTL := time.Duration(client.AccessTokenValiditySeconds) * time.Second
+		refreshTTL := time.Duration(client.RefreshTokenValiditySeconds) * time.Second
+		pair, err := ctx.Tokens.IssueWithTTL(user.ID, user.Username, user.TokenVersion, req.TenantID, 0, accessTTL, refreshTTL)
 		if err != nil {
 			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.token_issue_failed")
 			return
@@ -382,10 +412,10 @@ func switchTenantHandler(ctx *app.Context) http.HandlerFunc {
 		// lists grow with each hop. Same family as refreshHandler so reuse
 		// detection still covers the previous cookie.
 		var sessionID uint64
-		if current, ok := currentRefreshSession(ctx, r); ok {
+		if hasCurrent {
 			pair.RefreshFamilyID = current.FamilyID
-			sessionID, err = ctx.Auth.RotateRefreshToken(r.Context(), current.ID, user.ID, req.TenantID, pair.RefreshHash,
-				pair.RefreshFamilyID, "", "", clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
+			sessionID, err = ctx.Auth.RotateOAuth2RefreshToken(r.Context(), current.ID, user.ID, req.TenantID, pair.RefreshHash,
+				pair.RefreshFamilyID, clientID, scopes, loginMethod, "", "", clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
 			if err != nil {
 				if errors.Is(err, store.ErrTokenReused) {
 					_ = ctx.Auth.RevokeRefreshFamily(r.Context(), current.FamilyID, "switch tenant reuse detected")
@@ -398,8 +428,8 @@ func switchTenantHandler(ctx *app.Context) http.HandlerFunc {
 		} else {
 			// No live session (cookie/sid missing): fall back to a fresh row so
 			// the switch still succeeds for clients that only carry an access token.
-			sessionID, err = ctx.Auth.SaveRefreshToken(r.Context(), user.ID, req.TenantID, pair.RefreshHash, pair.RefreshFamilyID,
-				"", "", clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
+			sessionID, err = ctx.Auth.SaveOAuth2RefreshToken(r.Context(), user.ID, req.TenantID, pair.RefreshHash, pair.RefreshFamilyID,
+				clientID, scopes, loginMethod, "", "", clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
 			if err != nil {
 				fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.session_create_failed")
 				return

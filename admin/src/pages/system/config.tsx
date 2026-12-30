@@ -1,6 +1,6 @@
 import { ListPagePanel } from "@/components/ListPagePanel";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   Button,
   Card,
@@ -15,8 +15,6 @@ import {
 import { Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
-  getMailStatusApi,
-  getSmsStatusApi,
   listConfigsApi,
   updateConfigApi,
   type ResourceRecord,
@@ -34,8 +32,7 @@ import { MailTemplatePage } from "./mail-template";
 import { SmsConfigPage } from "./sms-config";
 import { SmsTemplatePage } from "./sms-template";
 import { AuthProviderPage } from "./auth-providers";
-import { MAIL_GUARD_STATE_KEY, takeMailGuardResume } from "@/hooks/useMailGuard";
-import { SMS_GUARD_STATE_KEY, takeSmsGuardResume } from "@/hooks/useSmsGuard";
+import { LoginConfigPage } from "./login-config";
 
 /** Config groups shown under each 配置管理 tab.
  * Basic site identity lives on 租户设置; security policy stays platform-only. */
@@ -50,6 +47,7 @@ const CONFIG_GROUP_LABELS: Record<string, string> = {
 
 /** Unit suffix after numeric inputs, matching the settings form mock. */
 const CONFIG_UNITS: Record<string, string> = {
+  "security.captcha.ttlMinutes": "system.settings.config.units.minutes",
   "security.login.maxAttempts": "system.settings.config.units.times",
   "security.login.lockMinutes": "system.settings.config.units.minutes",
   "security.password.minLength": "system.settings.config.units.chars",
@@ -95,6 +93,7 @@ const CONFIG_FIELD_EXTRAS: Record<string, string> = {
 const CONFIG_KEY_ORDER = [
   "password.reset.mode",
   "security.captcha.type",
+  "security.captcha.ttlMinutes",
   "security.password.minLength",
   "security.login.maxAttempts",
   "security.login.lockMinutes",
@@ -125,6 +124,9 @@ const HIDDEN_CONFIG_KEYS = new Set([
   "system.icp",
   "system.icpLink",
 ]);
+
+/** Config keys shown only when login captcha verification is enabled. */
+const CAPTCHA_ENABLED_ONLY_KEYS = new Set(["security.captcha.ttlMinutes"]);
 
 /** Optional fields that do not carry the required asterisk. */
 const CONFIG_NO_REQUIRED_KEYS = new Set<string>();
@@ -331,7 +333,7 @@ function ConfigField({
   );
 }
 
-function ConfigFormPanel({
+export function ConfigFormPanel({
   groups,
   headerTabs,
 }: {
@@ -361,9 +363,19 @@ function ConfigFormPanel({
   useEffect(() => {
     void load();
   }, [load]);
+  // Captcha validity is meaningless when verification is off (security.captcha.type = 0).
+  const hiddenKeys = new Set(HIDDEN_CONFIG_KEYS);
+  const captchaType = values["security.captcha.type"];
+  if (captchaType === "0" || captchaType === "") {
+    for (const key of CAPTCHA_ENABLED_ONLY_KEYS) hiddenKeys.add(key);
+  }
   const dirtyKeys = items
     .map((item) => String(item.key))
-    .filter((key) => (savedValuesRef.current[key] ?? "") !== (values[key] ?? ""));
+    .filter(
+      (key) =>
+        !hiddenKeys.has(key) &&
+        (savedValuesRef.current[key] ?? "") !== (values[key] ?? ""),
+    );
   const clearFieldError = (key: string) => {
     setFieldErrors((current) => {
       if (!current[key]) return current;
@@ -377,7 +389,7 @@ function ConfigFormPanel({
     const next: Record<string, string> = {};
     for (const row of items) {
       const key = String(row.key ?? row.configKey);
-      if (HIDDEN_CONFIG_KEYS.has(key)) continue;
+      if (hiddenKeys.has(key)) continue;
       if (!groupSet.current.has(String(row.group))) continue;
       const required = isConfigFieldRequired(key, {
         noRequiredKeys: CONFIG_NO_REQUIRED_KEYS,
@@ -441,7 +453,7 @@ function ConfigFormPanel({
             const rows = items.filter((item) => {
               const key = String(item.key ?? item.configKey);
               if (String(item.group) !== group) return false;
-              if (HIDDEN_CONFIG_KEYS.has(key)) return false;
+              if (hiddenKeys.has(key)) return false;
               return true;
             });
             if (rows.length === 0) return null;
@@ -487,7 +499,8 @@ type ConfigTab =
   | "storage"
   | "sms"
   | "sms-template"
-  | "social";
+  | "social"
+  | "login";
 
 function parseConfigTab(value: string | null): ConfigTab {
   return value === "mail" ||
@@ -495,14 +508,14 @@ function parseConfigTab(value: string | null): ConfigTab {
     value === "storage" ||
     value === "sms" ||
     value === "sms-template" ||
-    value === "social"
+    value === "social" ||
+    value === "login"
     ? value
     : "website";
 }
 
 export function ConfigPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTabState] = useState<ConfigTab>(() =>
     parseConfigTab(searchParams.get("tab")),
@@ -513,31 +526,6 @@ export function ConfigPage() {
   useEffect(() => {
     setActiveTabState(parseConfigTab(searchParams.get("tab")));
   }, [searchParams]);
-  // After any mail write (create / set default / unset default / enable), probe
-  // the real mail status. Resume only once mail is actually usable — clearing
-  // the default leaves it unusable, so the operator stays on this page.
-  const handleMailChanged = useCallback(() => {
-    const resume = takeMailGuardResume();
-    if (!resume) return;
-    void Promise.resolve(getMailStatusApi())
-      .then((status) => {
-        if (status?.configured !== true) return;
-        navigate(resume.from, { state: { [MAIL_GUARD_STATE_KEY]: resume.action } });
-      })
-      .catch(() => undefined);
-  }, [navigate]);
-  // Same handshake for SMS: after any gateway write, resume the guarded
-  // operation only once a usable default gateway actually exists.
-  const handleSmsChanged = useCallback(() => {
-    const resume = takeSmsGuardResume();
-    if (!resume) return;
-    void Promise.resolve(getSmsStatusApi())
-      .then((status) => {
-        if (status?.configured !== true) return;
-        navigate(resume.from, { state: { [SMS_GUARD_STATE_KEY]: resume.action } });
-      })
-      .catch(() => undefined);
-  }, [navigate]);
   const setActiveTab = useCallback(
     (key: ConfigTab) => {
       setActiveTabState(key);
@@ -556,6 +544,7 @@ export function ConfigPage() {
         { key: "website", label: t("system.settings.config.tabs.website") },
         { key: "storage", label: t("system.settings.config.tabs.storage") },
         { key: "social", label: t("system.settings.config.tabs.social") },
+        { key: "login", label: t("system.settings.config.tabs.login") },
         { key: "mail", label: t("system.settings.config.tabs.mail") },
         {
           key: "mail-template",
@@ -579,15 +568,12 @@ export function ConfigPage() {
       ) : null}
       {activeTab === "storage" ? <StorageConfigPage headerTabs={groupTabs} /> : null}
       {activeTab === "social" ? <AuthProviderPage headerTabs={groupTabs} /> : null}
-      {activeTab === "mail" ? (
-        <MailConfigPage headerTabs={groupTabs} onChanged={handleMailChanged} />
-      ) : null}
+      {activeTab === "login" ? <LoginConfigPage headerTabs={groupTabs} /> : null}
+      {activeTab === "mail" ? <MailConfigPage headerTabs={groupTabs} /> : null}
       {activeTab === "mail-template" ? (
         <MailTemplatePage headerTabs={groupTabs} />
       ) : null}
-      {activeTab === "sms" ? (
-        <SmsConfigPage headerTabs={groupTabs} onChanged={handleSmsChanged} />
-      ) : null}
+      {activeTab === "sms" ? <SmsConfigPage headerTabs={groupTabs} /> : null}
       {activeTab === "sms-template" ? (
         <SmsTemplatePage headerTabs={groupTabs} />
       ) : null}

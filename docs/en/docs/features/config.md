@@ -59,6 +59,7 @@ The core configuration keys for baseline seed writing are as follows:
 | `security.login.lockMinutes` | security | `30` | ❌ No | Lock duration (minutes) |
 | `security.password.minLength` | security | `8` | ❌ No | Minimum password length |
 | `security.captcha.type` | security | `0` | ❌ No | Verification code type: `0` close, `1` slider, `2` click, `3` rotate |
+| `security.captcha.ttlMinutes` | security | `5` | ❌ No | Login captcha validity in minutes (range 1-60; hidden when verification is off) |
 | `security.inviteTtlHours` | security | `72` | ❌ No (forced shutdown) | Invitation link validity period (hours) |
 
 The plugin also contributes overridable keys via `Meta.TenantSettings` when enabled, for example:

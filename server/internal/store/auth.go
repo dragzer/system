@@ -85,12 +85,15 @@ type RefreshSession struct {
 	// TenantID is the tenant the session was opened in. Zero means the token
 	// predates the tenant column on refresh tokens and the caller must
 	// re-derive the tenant.
-	TenantID  sql.NullInt64
-	Username  string
-	TokenHash string
-	FamilyID  string
-	ExpiresAt time.Time
-	RevokedAt sql.NullTime
+	TenantID    sql.NullInt64
+	Username    string
+	TokenHash   string
+	FamilyID    string
+	ClientID    string
+	Scopes      string
+	LoginMethod string
+	ExpiresAt   time.Time
+	RevokedAt   sql.NullTime
 }
 
 // Menu is a sidebar node. Permission buttons never reach it: both menu queries filter type <> 'button'.
@@ -367,7 +370,7 @@ func (r *AuthRepository) FindRefreshSession(ctx context.Context, tokenHash strin
 	if err != nil {
 		return RefreshSession{}, err
 	}
-	return refreshSessionFromRow(row.ID, row.UserID, row.TenantID, row.Username, row.TokenHash, row.FamilyID, row.ExpiresAt, row.RevokedAt), nil
+	return refreshSessionFromRow(row.ID, row.UserID, row.TenantID, row.Username, row.TokenHash, row.FamilyID, row.ClientID, row.Scopes, row.LoginMethod, row.ExpiresAt, row.RevokedAt), nil
 }
 
 // FindRefreshSessionByID resolves a refresh token by primary key (access JWT sid).
@@ -376,13 +379,14 @@ func (r *AuthRepository) FindRefreshSessionByID(ctx context.Context, sessionID u
 	if err != nil {
 		return RefreshSession{}, err
 	}
-	return refreshSessionFromRow(row.ID, row.UserID, row.TenantID, row.Username, row.TokenHash, row.FamilyID, row.ExpiresAt, row.RevokedAt), nil
+	return refreshSessionFromRow(row.ID, row.UserID, row.TenantID, row.Username, row.TokenHash, row.FamilyID, row.ClientID, row.Scopes, row.LoginMethod, row.ExpiresAt, row.RevokedAt), nil
 }
 
-func refreshSessionFromRow(id int64, userID uint64, tenantID sql.NullInt64, username, tokenHash, familyID string, expiresAt time.Time, revokedAt sql.NullTime) RefreshSession {
+func refreshSessionFromRow(id int64, userID uint64, tenantID sql.NullInt64, username, tokenHash, familyID, clientID, scopes, loginMethod string, expiresAt time.Time, revokedAt sql.NullTime) RefreshSession {
 	return RefreshSession{
 		ID: uint64(id), UserID: userID, TenantID: tenantID, Username: username,
-		TokenHash: tokenHash, FamilyID: familyID, ExpiresAt: expiresAt, RevokedAt: revokedAt,
+		TokenHash: tokenHash, FamilyID: familyID, ClientID: clientID, Scopes: scopes,
+		LoginMethod: loginMethod, ExpiresAt: expiresAt, RevokedAt: revokedAt,
 	}
 }
 

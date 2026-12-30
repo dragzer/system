@@ -15,7 +15,7 @@ import (
 
 const findRefreshSession = `-- name: FindRefreshSession :one
 SELECT rt.id, rt.user_id, rt.tenant_id, u.username, rt.token_hash, rt.family_id,
-  rt.expires_at, rt.revoked_at
+  rt.client_id, rt.scopes, rt.login_method, rt.expires_at, rt.revoked_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.token_hash = $1 AND u.deleted_at IS NULL
@@ -23,14 +23,17 @@ LIMIT 1
 `
 
 type FindRefreshSessionRow struct {
-	ID        int64         `json:"id"`
-	UserID    uint64        `json:"user_id"`
-	TenantID  sql.NullInt64 `json:"tenant_id"`
-	Username  string        `json:"username"`
-	TokenHash string        `json:"token_hash"`
-	FamilyID  string        `json:"family_id"`
-	ExpiresAt time.Time     `json:"expires_at"`
-	RevokedAt sql.NullTime  `json:"revoked_at"`
+	ID          int64         `json:"id"`
+	UserID      uint64        `json:"user_id"`
+	TenantID    sql.NullInt64 `json:"tenant_id"`
+	Username    string        `json:"username"`
+	TokenHash   string        `json:"token_hash"`
+	FamilyID    string        `json:"family_id"`
+	ClientID    string        `json:"client_id"`
+	Scopes      string        `json:"scopes"`
+	LoginMethod string        `json:"login_method"`
+	ExpiresAt   time.Time     `json:"expires_at"`
+	RevokedAt   sql.NullTime  `json:"revoked_at"`
 }
 
 func (q *Queries) FindRefreshSession(ctx context.Context, tokenHash string) (FindRefreshSessionRow, error) {
@@ -43,6 +46,9 @@ func (q *Queries) FindRefreshSession(ctx context.Context, tokenHash string) (Fin
 		&i.Username,
 		&i.TokenHash,
 		&i.FamilyID,
+		&i.ClientID,
+		&i.Scopes,
+		&i.LoginMethod,
 		&i.ExpiresAt,
 		&i.RevokedAt,
 	)
@@ -51,7 +57,7 @@ func (q *Queries) FindRefreshSession(ctx context.Context, tokenHash string) (Fin
 
 const findRefreshSessionByID = `-- name: FindRefreshSessionByID :one
 SELECT rt.id, rt.user_id, rt.tenant_id, u.username, rt.token_hash, rt.family_id,
-  rt.expires_at, rt.revoked_at
+  rt.client_id, rt.scopes, rt.login_method, rt.expires_at, rt.revoked_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.id = $1 AND u.deleted_at IS NULL
@@ -59,14 +65,17 @@ LIMIT 1
 `
 
 type FindRefreshSessionByIDRow struct {
-	ID        int64         `json:"id"`
-	UserID    uint64        `json:"user_id"`
-	TenantID  sql.NullInt64 `json:"tenant_id"`
-	Username  string        `json:"username"`
-	TokenHash string        `json:"token_hash"`
-	FamilyID  string        `json:"family_id"`
-	ExpiresAt time.Time     `json:"expires_at"`
-	RevokedAt sql.NullTime  `json:"revoked_at"`
+	ID          int64         `json:"id"`
+	UserID      uint64        `json:"user_id"`
+	TenantID    sql.NullInt64 `json:"tenant_id"`
+	Username    string        `json:"username"`
+	TokenHash   string        `json:"token_hash"`
+	FamilyID    string        `json:"family_id"`
+	ClientID    string        `json:"client_id"`
+	Scopes      string        `json:"scopes"`
+	LoginMethod string        `json:"login_method"`
+	ExpiresAt   time.Time     `json:"expires_at"`
+	RevokedAt   sql.NullTime  `json:"revoked_at"`
 }
 
 func (q *Queries) FindRefreshSessionByID(ctx context.Context, id int64) (FindRefreshSessionByIDRow, error) {
@@ -79,6 +88,9 @@ func (q *Queries) FindRefreshSessionByID(ctx context.Context, id int64) (FindRef
 		&i.Username,
 		&i.TokenHash,
 		&i.FamilyID,
+		&i.ClientID,
+		&i.Scopes,
+		&i.LoginMethod,
 		&i.ExpiresAt,
 		&i.RevokedAt,
 	)

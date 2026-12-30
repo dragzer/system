@@ -478,6 +478,8 @@ CREATE TABLE sys_refresh_token (
   device_id VARCHAR(128) NOT NULL DEFAULT '',
   device_name VARCHAR(255) NOT NULL DEFAULT '',
   login_method VARCHAR(32) NOT NULL DEFAULT 'password',
+  client_id VARCHAR(64) NOT NULL DEFAULT 'default',
+  scopes TEXT NOT NULL DEFAULT '',
   ip VARCHAR(64) NOT NULL DEFAULT '',
   user_agent VARCHAR(1000) NOT NULL DEFAULT '',
   expires_at TIMESTAMPTZ NOT NULL,
@@ -1188,3 +1190,43 @@ CREATE OR REPLACE FUNCTION dragz_audit_action_valid(p_action TEXT) RETURNS BOOLE
 LANGUAGE sql STABLE AS $fn$
   SELECT EXISTS (SELECT 1 FROM sys_audit_catalog WHERE kind = 'action' AND code = p_action);
 $fn$;
+
+-- OAuth2 authorization service (migrations/003_oauth2_client.sql).
+CREATE TABLE sys_oauth2_client (
+  id BIGSERIAL PRIMARY KEY,
+  client_id VARCHAR(64) NOT NULL UNIQUE,
+  secret TEXT NOT NULL DEFAULT '',
+  logo VARCHAR(512) NOT NULL DEFAULT '',
+  description VARCHAR(512) NOT NULL DEFAULT '',
+  status BOOLEAN NOT NULL DEFAULT TRUE,
+  user_type VARCHAR(16) NOT NULL DEFAULT 'both',
+  authorized_grant_types TEXT NOT NULL,
+  redirect_uris TEXT NOT NULL DEFAULT '',
+  scopes TEXT NOT NULL DEFAULT 'user_info',
+  auto_approve_scopes TEXT NOT NULL DEFAULT '',
+  authorities TEXT NOT NULL DEFAULT '',
+  access_token_validity_seconds INTEGER NOT NULL DEFAULT 900,
+  refresh_token_validity_seconds INTEGER NOT NULL DEFAULT 604800,
+  additional_information JSONB NOT NULL DEFAULT '{}'::jsonb,
+  builtin BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  CONSTRAINT sys_oauth2_client_user_type_check CHECK (user_type IN ('admin', 'member', 'both')),
+  CONSTRAINT sys_oauth2_client_validity_check CHECK (
+    access_token_validity_seconds BETWEEN 60 AND 86400
+    AND refresh_token_validity_seconds BETWEEN 300 AND 7776000)
+);
+
+CREATE TABLE sys_oauth2_code (
+  code VARCHAR(128) PRIMARY KEY,
+  client_id VARCHAR(64) NOT NULL REFERENCES sys_oauth2_client(client_id),
+  user_id BIGINT NOT NULL,
+  user_type VARCHAR(16) NOT NULL,
+  redirect_uri TEXT NOT NULL,
+  scopes TEXT NOT NULL,
+  state VARCHAR(256) NOT NULL DEFAULT '',
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

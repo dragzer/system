@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useState,
   useRef,
   cloneElement,
@@ -79,6 +80,7 @@ import { SwitchSettingRow } from "./SwitchSettingRow";
 import { TableEllipsisTip } from "./TableEllipsisTip";
 import { FormDrawer } from "./FormDrawer";
 import { IconPicker } from "./IconPicker";
+import { NumberInputWithNote } from "./NumberInputWithNote";
 import { NumberStepper } from "./NumberStepper";
 import { Page } from "./Page";
 import { RichTextEditor } from "./RichTextEditor";
@@ -376,6 +378,10 @@ export interface FieldConfig {
   extra?: string | ((ctx: { editing: boolean }) => string | undefined);
   /** Unit text rendered inside a number field's trailing slot, e.g. `MB` / `天`. */
   unit?: string;
+  /** Number fields only: render a config-style InputNumber instead of NumberStepper. */
+  numberInput?: boolean;
+  /** Number fields only: muted note rendered right of the control, e.g. a duration humanized. */
+  numberNote?: (value: number) => string;
   key: string;
   label: string;
   mode?: "multiple" | "tags";
@@ -398,8 +404,9 @@ export interface FieldConfig {
   optionLoader?: (context: FieldOptionLoaderContext) => Promise<SelectOption[]>;
   options?: SelectOption[];
   /**
-   * @deprecated Use `extra` for example copy; only `placeholderLoader` keeps
-   * dynamic select placeholders (e.g. inherited menu scope).
+   * Description rendered inside the control (its `placeholder`), rather than
+   * as an `extra` line below the control. Useful for compact configuration
+   * forms where the hint belongs to the input itself.
    */
   placeholder?: string;
   /**
@@ -486,11 +493,9 @@ function resolveFieldHelpText(
   field: FieldConfig,
   editing: boolean,
 ): string | undefined {
-  const extra =
-    typeof field.extra === "function"
-      ? field.extra({ editing })
-      : field.extra;
-  return extra ?? field.placeholder;
+  return typeof field.extra === "function"
+    ? field.extra({ editing })
+    : field.extra;
 }
 
 function isSwitchSettingField(
@@ -508,6 +513,7 @@ function resolveControlPlaceholder(
   loadedPlaceholder: string | undefined,
 ): string | undefined {
   if (loadedPlaceholder != null) return loadedPlaceholder;
+  if (field.placeholder != null) return field.placeholder;
   // Select / date controls otherwise inherit antd locale "请选择…" copy.
   if (
     field.type === "select" ||
@@ -1050,6 +1056,19 @@ export function ResourceCrudPage({
     searchPlaceholder ?? t("crud.searchPlaceholder");
   const defaults = useMemo(() => defaultValues, []);
   const [form] = Form.useForm<Record<string, unknown>>();
+  const [, forceDynamicRulesRefresh] = useReducer((count: number) => count + 1, 0);
+  // `requiredWhen` and function `rules` are evaluated in this component's render,
+  // so changing their dependency fields must re-render the drawer (antd's own
+  // Form.Item `dependencies` only refreshes the item with stale parent props).
+  const dynamicRuleKeys = useMemo(() => {
+    const keys = new Set<string>();
+    fields.forEach((field) => {
+      if (field.requiredWhen || typeof field.rules === "function") {
+        field.dependencies?.forEach((key) => keys.add(key));
+      }
+    });
+    return keys;
+  }, [fields]);
   /** Invalidates in-flight edit detail loads after create opens or another edit starts. */
   const editLoadGenRef = useRef(0);
   const [items, setItems] = useState<ResourceRecord[]>([]);
@@ -1387,9 +1406,23 @@ export function ResourceCrudPage({
           field.mode === "multiple"
         ) {
           const raw = values[field.key];
-          values[field.key] = Array.isArray(raw)
-            ? raw.map((item) => Number(item))
-            : [];
+          // This runs before mapRecordValues, so CSV strings from the API have
+          // to be split here: replacing a non-array with [] would wipe enum
+          // multi-selects (grant types, scopes) before mapRecordValues can
+          // parse them, silently failing required validation on edit.
+          const items = Array.isArray(raw)
+            ? raw
+            : typeof raw === "string" && raw.trim()
+              ? raw.split(",").map((item) => item.trim()).filter(Boolean)
+              : [];
+          // Numeric ids from the API arrive as strings and must become numbers
+          // for Select/TreeSelect, while enum values stay strings.
+          values[field.key] = items.map((item) =>
+            typeof item === "number" ||
+            (typeof item === "string" && /^\d+$/.test(item))
+              ? Number(item)
+              : item,
+          );
         }
         if (field.key === parentKey) {
           const parent = Number(values[field.key]);
@@ -1576,6 +1609,10 @@ export function ResourceCrudPage({
         setItems((previous) =>
           mapRecordInPlace(previous, identityOf(editing), savedValues, rowKey),
         );
+    } catch {
+      // The request layer surfaces the error; keep the drawer open so the
+      // operator can fix the payload instead of losing their edits.
+      return;
     } finally {
       setSaving(false);
     }
@@ -2303,6 +2340,11 @@ export function ResourceCrudPage({
           preserve={false}
           scrollToFirstError={SCROLL_TO_FIRST_ERROR}
           initialValues={formInitialValues}
+          onValuesChange={(changedValues) => {
+            if (Object.keys(changedValues).some((key) => dynamicRuleKeys.has(key))) {
+              forceDynamicRulesRefresh();
+            }
+          }}
         >
           {fields
             .filter(
@@ -2326,15 +2368,24 @@ export function ResourceCrudPage({
               );
               const control =
                 type === "number" ? (
-                  <NumberStepper
-                    disabled={isFieldLocked(field)}
-                    label={field.label}
-                    suffix={field.unit}
-                  />
+                  field.numberInput ? (
+                    <NumberInputWithNote
+                      disabled={isFieldLocked(field)}
+                      format={field.numberNote}
+                      label={field.label}
+                      suffix={field.unit}
+                    />
+                  ) : (
+                    <NumberStepper
+                      disabled={isFieldLocked(field)}
+                      label={field.label}
+                      suffix={field.unit}
+                    />
+                  )
                 ) : type === "icon" ? (
                   <IconPicker disabled={isFieldLocked(field)} />
                 ) : type === "image" ? (
-                  <StorageImageUpload />
+                  <StorageImageUpload active={open} />
                 ) : type === "switch" ? (
                   isSwitchSettingField(field, type) ? (
                     <SwitchSettingRow

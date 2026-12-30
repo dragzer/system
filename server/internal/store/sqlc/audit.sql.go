@@ -315,7 +315,8 @@ func (q *Queries) GetDashboardSummary(ctx context.Context, arg GetDashboardSumma
 
 const getSessionByID = `-- name: GetSessionByID :one
 SELECT rt.id, rt.user_id, u.username, u.nickname,
-  rt.device_id, rt.device_name, rt.login_method, rt.ip, rt.user_agent, rt.expires_at,
+  rt.client_id, rt.scopes, rt.device_id, rt.device_name, rt.login_method,
+  rt.ip, rt.user_agent, rt.expires_at,
   rt.last_used_at, rt.created_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
@@ -328,6 +329,8 @@ type GetSessionByIDRow struct {
 	UserID      uint64       `json:"user_id"`
 	Username    string       `json:"username"`
 	Nickname    string       `json:"nickname"`
+	ClientID    string       `json:"client_id"`
+	Scopes      string       `json:"scopes"`
 	DeviceID    string       `json:"device_id"`
 	DeviceName  string       `json:"device_name"`
 	LoginMethod string       `json:"login_method"`
@@ -346,6 +349,8 @@ func (q *Queries) GetSessionByID(ctx context.Context, id int64) (GetSessionByIDR
 		&i.UserID,
 		&i.Username,
 		&i.Nickname,
+		&i.ClientID,
+		&i.Scopes,
 		&i.DeviceID,
 		&i.DeviceName,
 		&i.LoginMethod,
@@ -846,8 +851,8 @@ func (q *Queries) ListOperationLogsFiltered(ctx context.Context, arg ListOperati
 
 const listSessionsByUser = `-- name: ListSessionsByUser :many
 SELECT rt.id, rt.user_id, u.username, u.nickname,
-  rt.device_id, rt.device_name, rt.login_method, rt.ip, rt.user_agent, rt.expires_at,
-  rt.last_used_at, rt.created_at
+  rt.client_id, rt.scopes, rt.device_id, rt.device_name, rt.login_method,
+  rt.ip, rt.user_agent, rt.expires_at, rt.last_used_at, rt.created_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.user_id = $1
@@ -874,6 +879,8 @@ type ListSessionsByUserRow struct {
 	UserID      uint64       `json:"user_id"`
 	Username    string       `json:"username"`
 	Nickname    string       `json:"nickname"`
+	ClientID    string       `json:"client_id"`
+	Scopes      string       `json:"scopes"`
 	DeviceID    string       `json:"device_id"`
 	DeviceName  string       `json:"device_name"`
 	LoginMethod string       `json:"login_method"`
@@ -905,6 +912,8 @@ func (q *Queries) ListSessionsByUser(ctx context.Context, arg ListSessionsByUser
 			&i.UserID,
 			&i.Username,
 			&i.Nickname,
+			&i.ClientID,
+			&i.Scopes,
 			&i.DeviceID,
 			&i.DeviceName,
 			&i.LoginMethod,

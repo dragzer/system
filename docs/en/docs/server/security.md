@@ -103,7 +103,8 @@ Source code: `internal/httpapi/captcha.go`, based on `github.com/mojocn/go-captc
 - Public interface:
   - `GET /api/auth/captcha`: Generate verification code questions (speed limit `loginRateLimit = 10`).
   - `GET /api/auth/login-challenge`: Returns the current login challenge parameters (informs the frontend whether a verification code is currently required and its type).
-- After passing the verification, write the Redis key **`login:captcha:<id>`**, TTL **300 seconds** (5 minutes), **one-time consumption** (delete immediately after login verification, cannot use the same captcha token to retry infinitely).
+- Captcha validity is controlled by `security.captcha.ttlMinutes` (default **5 minutes**, range 1-60 minutes; hidden in Website Configuration when verification is off).
+- After passing the verification, write the Redis key **`login:captcha:<id>`**, with the configured TTL (default **300 seconds** / 5 minutes), **one-time consumption** (delete immediately after login verification, cannot use the same captcha token to retry infinitely).
 
 ## 6. Login Lockout
 

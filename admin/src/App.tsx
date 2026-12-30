@@ -12,6 +12,7 @@ import { InvitePage } from '@/pages/auth/InvitePage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { NoWorkspacePage } from '@/pages/auth/NoWorkspacePage';
+import { AuthorizePage } from '@/pages/oauth2/AuthorizePage';
 import { ComingSoonPage, ForbiddenPage, InternalErrorPage, NotFoundPage, OfflinePage } from '@/pages/fallback/FallbackPages';
 import { needsWorkspace, workspaceHomePath } from '@/utils/workspace';
 import { useAccessStore } from '@/stores/access';
@@ -317,6 +318,7 @@ function AppRoutes() {
         <Route element={<InvitePage />} path="/auth/invite/:token" />
         <Route element={<NoWorkspacePage />} path="/auth/no-workspace" />
         <Route element={<OAuthCallbackPage />} path="/auth/oauth-callback" />
+        <Route element={<AuthorizePage />} path="/oauth2/authorize" />
         <Route element={<ForbiddenPage />} path="/403" />
         <Route element={<NotFoundPage />} path="/404" />
         <Route element={<InternalErrorPage />} path="/500" />

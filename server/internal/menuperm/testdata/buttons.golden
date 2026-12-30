@@ -137,3 +137,8 @@ system:sms-template:status|修改短信模板状态|system_config_sms_template|P
 system:sms-template:reset|重置短信模板|system_config_sms_template|POST|/api/system/sms-templates/:code/reset
 system:sms-template:preview|预览短信模板|system_config_sms_template|POST|/api/system/sms-templates/:code/preview
 system:sms-template:test|测试短信模板|system_config_sms_template|POST|/api/system/sms-templates/:code/test
+system:config:login:oauth2-client:query|查询OAuth2 客户端|system_config_login|GET|/api/system/oauth2-clients
+system:config:login:oauth2-client:create|新增OAuth2 客户端|system_config_login|POST|/api/system/oauth2-clients
+system:config:login:oauth2-client:update|修改OAuth2 客户端|system_config_login|PUT|/api/system/oauth2-clients/:id
+system:config:login:oauth2-client:status|修改OAuth2 客户端状态|system_config_login|PUT|/api/system/oauth2-clients/:id/enabled
+system:config:login:oauth2-client:delete|删除OAuth2 客户端|system_config_login|DELETE|/api/system/oauth2-clients/:id

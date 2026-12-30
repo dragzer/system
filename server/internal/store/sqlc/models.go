@@ -247,6 +247,41 @@ type SysMenu struct {
 	DeletedAt sql.NullTime `json:"deleted_at"`
 }
 
+type SysOauth2Client struct {
+	ID                          int64           `json:"id"`
+	ClientID                    string          `json:"client_id"`
+	Secret                      string          `json:"secret"`
+	Logo                        string          `json:"logo"`
+	Description                 string          `json:"description"`
+	Status                      bool            `json:"status"`
+	UserType                    string          `json:"user_type"`
+	AuthorizedGrantTypes        string          `json:"authorized_grant_types"`
+	RedirectUris                string          `json:"redirect_uris"`
+	Scopes                      string          `json:"scopes"`
+	AutoApproveScopes           string          `json:"auto_approve_scopes"`
+	Authorities                 string          `json:"authorities"`
+	AccessTokenValiditySeconds  int32           `json:"access_token_validity_seconds"`
+	RefreshTokenValiditySeconds int32           `json:"refresh_token_validity_seconds"`
+	AdditionalInformation       json.RawMessage `json:"additional_information"`
+	Builtin                     bool            `json:"builtin"`
+	CreatedAt                   time.Time       `json:"created_at"`
+	UpdatedAt                   time.Time       `json:"updated_at"`
+	DeletedAt                   sql.NullTime    `json:"deleted_at"`
+}
+
+type SysOauth2Code struct {
+	Code        string       `json:"code"`
+	ClientID    string       `json:"client_id"`
+	UserID      uint64       `json:"user_id"`
+	UserType    string       `json:"user_type"`
+	RedirectUri string       `json:"redirect_uri"`
+	Scopes      string       `json:"scopes"`
+	State       string       `json:"state"`
+	ExpiresAt   time.Time    `json:"expires_at"`
+	ConsumedAt  sql.NullTime `json:"consumed_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+}
+
 type SysOperationLog struct {
 	ID           int64                 `json:"id"`
 	TenantID     uint64                `json:"tenant_id"`
@@ -373,6 +408,8 @@ type SysRefreshToken struct {
 	DeviceID     string        `json:"device_id"`
 	DeviceName   string        `json:"device_name"`
 	LoginMethod  string        `json:"login_method"`
+	ClientID     string        `json:"client_id"`
+	Scopes       string        `json:"scopes"`
 	Ip           string        `json:"ip"`
 	UserAgent    string        `json:"user_agent"`
 	ExpiresAt    time.Time     `json:"expires_at"`

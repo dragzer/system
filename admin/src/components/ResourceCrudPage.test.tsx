@@ -280,6 +280,35 @@ describe('ResourceCrudPage field placeholders', () => {
     expect(screen.queryByPlaceholderText('请输入备注')).toBeNull();
     expect(screen.queryByText('请选择上级')).toBeNull();
   });
+
+  it('renders explicit field placeholders inside controls instead of extra rows', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([]);
+
+    render(
+      <ResourceCrudPage
+        columns={[{ dataIndex: 'name', title: '名称' }]}
+        createCode="create"
+        deleteCode="delete"
+        endpoint="/system/departments"
+        fields={[
+          { key: 'name', label: '名称', placeholder: '例如：研发部', required: true },
+          { key: 'category', label: '分类', type: 'select', placeholder: '从列表中选择', options: [] },
+          { key: 'remark', label: '备注', type: 'textarea', extra: '显示在控件下方' },
+        ]}
+        title="部门"
+        updateCode="update"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
+
+    expect(await screen.findByPlaceholderText('例如：研发部')).toBeTruthy();
+    const categoryItem = Array.from(document.querySelectorAll('.ant-form-item'))
+      .find((item) => item.querySelector('label')?.textContent?.includes('分类'));
+    expect(categoryItem?.querySelector('.ant-select-placeholder')?.textContent).toBe('从列表中选择');
+    expect(screen.queryByText('例如：研发部')).toBeNull();
+    expect(screen.getByText('显示在控件下方')).toBeTruthy();
+  });
 });
 
 describe('ResourceCrudPage status switch', () => {
@@ -825,6 +854,55 @@ describe('ResourceCrudPage selectable cards', () => {
       expect(apiMocks.createResourceApi).toHaveBeenCalledWith(
         '/system/auth-providers',
         expect.objectContaining({ userType: ['admin'] }),
+      ),
+    );
+  });
+
+  it('preserves string-valued multi-select CSV when opening an edit drawer', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([
+      { id: 7, name: '应用', grants: 'authorization_code,refresh_token' },
+    ]);
+    apiMocks.updateResourceApi.mockResolvedValue(undefined);
+
+    render(
+      <ResourceCrudPage
+        columns={[{ dataIndex: 'name', title: '名称' }]}
+        endpoint="/system/oauth2-clients"
+        fields={[
+          { key: 'name', label: '名称', required: true },
+          {
+            key: 'grants',
+            label: '授权类型',
+            required: true,
+            type: 'select',
+            mode: 'multiple',
+            options: [
+              { label: 'authorization_code', value: 'authorization_code' },
+              { label: 'refresh_token', value: 'refresh_token' },
+            ],
+          },
+        ]}
+        mapRecordValues={(values) => ({
+          ...values,
+          grants: String(values.grants ?? '')
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        })}
+        title="登录配置"
+        updateCode="update"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '修改' }));
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText('authorization_code')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(apiMocks.updateResourceApi).toHaveBeenCalledWith(
+        '/system/oauth2-clients',
+        7,
+        expect.objectContaining({ grants: ['authorization_code', 'refresh_token'] }),
       ),
     );
   });

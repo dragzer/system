@@ -98,7 +98,6 @@ vi.mock('@/components/TablePanel', () => ({
 }));
 vi.mock('@/components/Page', () => ({ Page: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
-import { SMS_GUARD_RESUME_KEY, SMS_GUARD_STATE_KEY } from '@/hooks/useSmsGuard';
 import { ConfigPage } from './config';
 
 describe('ConfigPage form layout', () => {
@@ -168,6 +167,32 @@ describe('ConfigPage form layout', () => {
     fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }));
 
     await waitFor(() => expect(apiMocks.updateConfigApi).toHaveBeenCalledWith('security.captcha.type', '0'));
+  });
+
+  it('hides 登录验证码有效期 when 登录验证码样式 is 关闭验证', async () => {
+    apiMocks.updateConfigApi.mockResolvedValue(undefined);
+    apiMocks.listConfigsApi.mockImplementation(async (group?: string) =>
+      group === 'security'
+        ? [
+            { id: 9, group: 'security', name: '登录验证码样式', key: 'security.captcha.type', value: '0', valueType: 'number' },
+            { id: 10, group: 'security', name: '登录验证码有效期', key: 'security.captcha.ttlMinutes', value: '5', valueType: 'number' },
+          ]
+        : [],
+    );
+
+    render(<StrictMode><ConfigPage /></StrictMode>);
+
+    const combo = await screen.findByRole('combobox', { name: '登录验证码样式' });
+    expect(screen.queryByLabelText('登录验证码有效期')).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(combo);
+    fireEvent.click(await screen.findByText('滑动拼图', { selector: '.ant-select-item-option-content' }));
+    const ttlField = await screen.findByLabelText('登录验证码有效期');
+    expect(ttlField.closest('.ant-input-number')).toHaveTextContent('分钟');
+    fireEvent.change(ttlField, { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: /保\s*存/ }));
+
+    await waitFor(() => expect(apiMocks.updateConfigApi).toHaveBeenCalledWith('security.captcha.ttlMinutes', '10'));
   });
 
   it('renders the mail tab as entity configs instead of mail.* key-values', async () => {
@@ -284,47 +309,15 @@ describe('ConfigPage form layout', () => {
     expect(screen.queryByText('安全策略')).not.toBeInTheDocument();
   });
 
-  it('resumes the guarded SMS template test after a gateway is configured', async () => {
+  it('stays on the SMS config tab after saving a gateway', async () => {
     routerMocks.searchParams = new URLSearchParams('tab=sms');
+    // Stale resume left by an older version must never pull the operator away
+    // from configuration into SMS test sending.
     sessionStorage.setItem(
-      SMS_GUARD_RESUME_KEY,
+      'smsGuard:resume',
       JSON.stringify({ from: '/platform/config?tab=sms-template', action: 'sendTest' }),
     );
-    apiMocks.listResourceApi.mockResolvedValue([]);
-    apiMocks.createResourceApi.mockResolvedValue({ id: 3 });
-
-    render(<StrictMode><ConfigPage /></StrictMode>);
-    fireEvent.click(await screen.findByRole('button', { name: '新增' }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(document.getElementById('name') as HTMLInputElement, {
-      target: { value: '主短信' },
-    });
-    fireEvent.change(document.getElementById('accessKey') as HTMLInputElement, {
-      target: { value: 'secret-id' },
-    });
-    fireEvent.change(document.getElementById('secretKey') as HTMLInputElement, {
-      target: { value: 'secret-key' },
-    });
-    fireEvent.change(document.getElementById('signName') as HTMLInputElement, {
-      target: { value: '平台签名' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
-
-    await waitFor(() =>
-      expect(routerMocks.navigate).toHaveBeenCalledWith(
-        '/platform/config?tab=sms-template',
-        { state: { [SMS_GUARD_STATE_KEY]: 'sendTest' } },
-      ),
-    );
-  });
-
-  it('does not resume when the SMS gateway is still unusable', async () => {
-    routerMocks.searchParams = new URLSearchParams('tab=sms');
-    sessionStorage.setItem(
-      SMS_GUARD_RESUME_KEY,
-      JSON.stringify({ from: '/platform/config?tab=sms-template', action: 'sendTest' }),
-    );
-    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: false });
+    apiMocks.getSmsStatusApi.mockResolvedValue({ configured: true });
     apiMocks.listResourceApi.mockResolvedValue([]);
     apiMocks.createResourceApi.mockResolvedValue({ id: 3 });
 

@@ -19,7 +19,7 @@ import (
 )
 
 const findRefreshSessionSQL = `SELECT rt.id, rt.user_id, rt.tenant_id, u.username, rt.token_hash, rt.family_id,
-  rt.expires_at, rt.revoked_at
+  rt.client_id, rt.scopes, rt.login_method, rt.expires_at, rt.revoked_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.token_hash = $1 AND u.deleted_at IS NULL
@@ -30,9 +30,9 @@ const markRefreshTokenRotatedSQL = `UPDATE sys_refresh_token SET revoked_at = NO
 WHERE id = $1 AND revoked_at IS NULL`
 
 const insertRefreshTokenSQL = `INSERT INTO sys_refresh_token
-  (user_id, tenant_id, token_hash, family_id, device_id, device_name, ip, user_agent, expires_at,
-   created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $1)
+  (user_id, tenant_id, token_hash, family_id, client_id, scopes, login_method,
+   device_id, device_name, ip, user_agent, expires_at, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $1)
 RETURNING id`
 
 func forcedPasswordUserRows() *sqlmock.Rows {
@@ -72,8 +72,10 @@ func TestForcedPasswordChangeBlocksRefreshedTokenOnProtectedRoute(t *testing.T) 
 	mock.ExpectQuery(regexp.QuoteMeta(findRefreshSessionSQL)).
 		WithArgs(refreshHash).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
-		}).AddRow(7, 42, nil, "admin", refreshHash, "family-1", time.Now().Add(time.Hour), nil))
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
+		}).AddRow(7, 42, nil, "admin", refreshHash, "family-1",
+			oauth2DefaultClientID, "user_info", "password", time.Now().Add(time.Hour), nil))
 	expectForcedPasswordLookup(mock)
 	mock.ExpectBegin()
 	mock.ExpectExec(`SELECT set_config\('app\.tenant_id'`).WithArgs("0").WillReturnResult(sqlmock.NewResult(0, 0))
@@ -82,7 +84,9 @@ func TestForcedPasswordChangeBlocksRefreshedTokenOnProtectedRoute(t *testing.T) 
 		WithArgs(int64(7)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(regexp.QuoteMeta(insertRefreshTokenSQL)).
-		WithArgs(uint64(42), nil, sqlmock.AnyArg(), "family-1", "", "", "192.0.2.1", sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WithArgs(uint64(42), nil, sqlmock.AnyArg(), "family-1",
+			oauth2DefaultClientID, "user_info", "password", "", "",
+			"192.0.2.1", sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(int64(8)))
 	mock.ExpectCommit()
 

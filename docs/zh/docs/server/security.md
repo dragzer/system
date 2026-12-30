@@ -103,7 +103,8 @@ Localize → HostTenant → Gate → Authenticate → Tenant → RateLimit → A
 - 公开接口：
   - `GET /api/auth/captcha`：生成验证码题目（限速 `loginRateLimit = 10`）。
   - `GET /api/auth/login-challenge`：返回当前登录挑战参数（告知前端当前是否需要验证码及类型）。
-- 验证通过后写入 Redis 键 **`login:captcha:<id>`**，TTL **300 秒**（5 分钟），**一次性消费**（登录校验后立即删除，不能拿同一个 captcha token 无限重试）。
+- 验证码有效期由 `security.captcha.ttlMinutes` 控制（默认 **5 分钟**，范围 1–60 分钟；关闭验证时网站配置不显示该项）。
+- 验证通过后写入 Redis 键 **`login:captcha:<id>`**，TTL 为配置的有效期（默认 **300 秒** / 5 分钟），**一次性消费**（登录校验后立即删除，不能拿同一个 captcha token 无限重试）。
 
 ## 6. 登录失败锁定（Login Lockout）
 

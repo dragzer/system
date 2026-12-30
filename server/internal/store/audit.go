@@ -22,6 +22,8 @@ type Session struct {
 	DeviceID    string `json:"deviceId"`
 	DeviceName  string `json:"deviceName"`
 	LoginMethod string `json:"loginMethod"`
+	ClientID    string `json:"clientId"`
+	Scopes      string `json:"scopes"`
 	IP          string `json:"ip"`
 	// Location is an ipgeo message id (or empty for public IPs awaiting GeoIP).
 	Location   string     `json:"location"`
@@ -272,6 +274,7 @@ func (r *AuthRepository) SessionByID(ctx context.Context, sessionID uint64) (Ses
 	return Session{
 		ID: uint64(row.ID), UserID: row.UserID, Username: row.Username, Nickname: row.Nickname,
 		DeviceID: row.DeviceID, DeviceName: row.DeviceName, LoginMethod: row.LoginMethod,
+		ClientID: row.ClientID, Scopes: row.Scopes,
 		IP: row.Ip, Location: ipgeo.Lookup(row.Ip), UserAgent: row.UserAgent, ExpiresAt: row.ExpiresAt,
 		LastUsedAt: lastUsed, LastLoginAt: lastLoginAt(lastUsed, row.CreatedAt), CreatedAt: row.CreatedAt,
 	}, nil
@@ -293,6 +296,7 @@ func sessionFromUserToken(row sqlcstore.ListSessionsByUserRow) Session {
 	return Session{
 		ID: uint64(row.ID), UserID: row.UserID, Username: row.Username, Nickname: row.Nickname,
 		DeviceID: row.DeviceID, DeviceName: row.DeviceName, LoginMethod: row.LoginMethod,
+		ClientID: row.ClientID, Scopes: row.Scopes,
 		IP: row.Ip, Location: ipgeo.Lookup(row.Ip), UserAgent: row.UserAgent, ExpiresAt: row.ExpiresAt,
 		LastUsedAt: lastUsed, LastLoginAt: lastLoginAt(lastUsed, row.CreatedAt), CreatedAt: row.CreatedAt,
 	}

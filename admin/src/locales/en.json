@@ -161,6 +161,12 @@
     "hidden": "Hidden",
     "enabled": "Enabled",
     "disabled": "Disabled",
+    "durationYear": "y",
+    "durationMonth": "mo",
+    "durationDay": "d",
+    "durationHour": "h",
+    "durationMinute": "min",
+    "durationSecond": "s",
     "disabledOption": "Inactive",
     "disabledRowHint": "Inactive — cannot be selected in a batch",
     "success": "Success",
@@ -210,7 +216,7 @@
     "mailUnconfigured": "Mail is not configured; add a default account under Settings → Mail first",
     "mailGuardTitle": "Mail service is temporarily unavailable",
     "mailGuardGoConfigure": "Configure mail",
-    "mailGuardHint": "The current operation will resume automatically once mail is configured.",
+    "mailGuardHint": "Once configured, return and retry the current operation.",
     "mailGuardReason": {
       "invite": "No default mail account is configured on this platform, so the member invitation email cannot be sent. Please contact the platform administrator to configure and enable a default mail account.",
       "createTenant": "No default mail account is configured on this platform, so the tenant activation email cannot be sent. Please contact the platform administrator to configure and enable a default mail account.",
@@ -219,7 +225,7 @@
     },
     "smsGuardTitle": "SMS service is temporarily unavailable",
     "smsGuardGoConfigure": "Configure SMS",
-    "smsGuardHint": "The current operation will resume automatically once SMS is configured.",
+    "smsGuardHint": "Once configured, return and retry the current operation.",
     "smsGuardReason": {
       "sendTest": "Sending a test SMS requires a default SMS gateway. Add one first, then try again."
     }
@@ -677,6 +683,8 @@
       "ipLocation": "IP Location",
       "device": "Device",
       "browser": "Browser",
+      "clientId": "Client",
+      "loginMethod": "Method",
       "lastLoginAt": "Last Login",
       "loginAt": "Login Time",
       "loginTimeRange": "Login at",
@@ -781,7 +789,36 @@
           "storage": "Storage",
           "sms": "SMS",
           "smsTemplate": "SMS Templates",
-          "social": "Social Config"
+          "social": "Social",
+          "login": "Login"
+        },
+        "login": {
+          "client": {
+            "title": "Login Config",
+            "clientId": "Client ID",
+            "clientIdExtra": "2–64 letters, digits, underscores or hyphens; immutable after creation.",
+            "secret": "Client Secret",
+            "secretRequired": "Client secret is required",
+            "logo": "Client Icon",
+            "description": "Remark",
+            "userType": "Account Surface",
+            "userTypeBoth": "Admins & Members",
+            "grantTypes": "Grant Types",
+            "redirectUris": "Redirect URI Allowlist",
+            "redirectUrisExtra": "Enter an http(s) address and press Enter to add",
+            "redirectUriInvalid": "Redirect URI must be an exact http/https URL without wildcards",
+            "scopes": "Allowed Scopes",
+            "scopesExtra": "Enter a scope and press Enter to add",
+            "autoApproveScopes": "Auto-approve Scopes",
+            "authorities": "Authorities",
+            "accessTtl": "Access Token TTL",
+            "refreshTtl": "Refresh Token TTL",
+            "secondsUnit": "s",
+            "builtin": "Built-in",
+            "builtinYes": "Yes",
+            "builtinNo": "No",
+            "builtinProtected": "The built-in default client cannot be disabled or deleted"
+          }
         },
         "groups": {
           "basic": "Other settings",
@@ -829,7 +866,7 @@
         "dateTimeFormatPresets": "Common formats"
       },
       "authProvider": {
-        "title": "Social Config",
+        "title": "Social",
         "remark": "Remark",
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
@@ -867,7 +904,7 @@
         "gotIt": "Got it"
       },
       "storage": {
-        "title": "Storage Settings",
+        "title": "Storage Config",
         "local": "Local Storage",
         "target": "Target",
         "maxFile": "Max File",
@@ -897,7 +934,13 @@
         "allExtensions": "All",
         "setDefault": "Set as Default",
         "testConnection": "Test Connection",
-        "testSuccess": "Connection test succeeded"
+        "testing": "Testing connection…",
+        "testingHint": "Please wait, uploading and downloading a test file to check storage connectivity.",
+        "testSuccess": "Connection test passed",
+        "testPassHint": "The test file was uploaded and downloaded successfully.",
+        "testFailed": "Connection test failed",
+        "testFailHint": "Storage read/write failed. Check the path, credentials and network.",
+        "gotIt": "Got it"
       },
       "mail": {
         "title": "Mail Configurations",
@@ -977,7 +1020,6 @@
       "cronEndPlaceholder": "End",
       "cronStepPlaceholder": "Step",
       "cronStepUnit": "units",
-      "payloadPlaceholder": "Example: {\"key\": \"value\"}",
       "lastRunAt": "Execution time",
       "runNow": "Run now",
       "disabledRunHint": "Disabling stops scheduled runs only; manual runs still work.",
@@ -1007,7 +1049,6 @@
       "fieldRequired": "Please enter {{field}}",
       "nameTooLong": "Job name cannot exceed 128 characters",
       "cronInvalid": "Cron expression must contain 5 fields",
-      "cronPlaceholder": "Example: 0 3 * * *",
       "payloadInvalid": "Payload must be a valid JSON object",
       "timeoutInvalid": "Timeout must be an integer from 1 to 3600",
       "retriesInvalid": "Max retries must be an integer from 0 to 10",
@@ -1146,7 +1187,6 @@
       "roleName": "Role name",
       "roleCode": "Role code",
       "dataScope": "Data scope",
-      "dataScopeBoundaryNote": "Data scope constrains business data only; audit logs, login logs and online sessions stay visible tenant-wide by design.",
       "userCount": "User count",
       "dataScopeAll": "All data",
       "dataScopeDeptChildren": "Department and children",
@@ -1571,6 +1611,7 @@
     "member_list": "Customers",
     "settings": "Tenant",
     "system_config": "Config",
+    "system_config_login": "Login",
     "system_config_mail": "Mail",
     "system_config_mail_template": "Mail Templates",
     "system_config_oauth": "Social",
@@ -1639,6 +1680,11 @@
     "system:config:auth-provider:delete": "Delete Social Config",
     "system:config:auth-provider:status": "Edit Social Config Status",
     "system:config:auth-provider:update": "Edit Social Config",
+    "system:config:login:oauth2-client:create": "Add OAuth2 Client",
+    "system:config:login:oauth2-client:delete": "Delete OAuth2 Client",
+    "system:config:login:oauth2-client:query": "OAuth2 Clients",
+    "system:config:login:oauth2-client:status": "Edit OAuth2 Client Status",
+    "system:config:login:oauth2-client:update": "Edit OAuth2 Client",
     "system:config:mail": "Mail Config",
     "system:config:mail:create": "Add Mail Config",
     "system:config:mail:default": "Set Default Mail Config",
@@ -1778,5 +1824,17 @@
   "dict.user_sex": "Gender",
   "dict.user_sex.female": "Female",
   "dict.user_sex.male": "Male",
-  "dict.user_sex.unknown": "Undisclosed"
+  "dict.user_sex.unknown": "Undisclosed",
+  "oauth2Authorize": {
+    "title": "Authorize Application",
+    "intro": "Application {{clientId}} is requesting access to your account.",
+    "redirect": "You will be redirected to: {{host}}",
+    "scopes": "Requested scopes: {{scope}}",
+    "approve": "Approve",
+    "deny": "Deny",
+    "failed": "Authorization failed"
+  },
+  "system.tools.payloadPlaceholder": "Example: {\"key\": \"value\"}",
+  "system.tools.cronPlaceholder": "Example: 0 3 * * *",
+  "system.users.dataScopeBoundaryNote": "Data scope constrains business data only; audit logs, login logs and online sessions stay visible tenant-wide by design."
 }

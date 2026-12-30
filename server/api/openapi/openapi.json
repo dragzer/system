@@ -586,6 +586,77 @@
         ]
       }
     },
+    "/api/oauth2/authorize": {
+      "get": {
+        "operationId": "get_api_oauth2_authorize",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "post_api_oauth2_authorize",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/oauth2/token": {
+      "delete": {
+        "operationId": "delete_api_oauth2_token",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "post_api_oauth2_token",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/oauth2/user-info": {
+      "get": {
+        "operationId": "get_api_oauth2_user-info",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/platform/impersonations/:id/revoke": {
       "post": {
         "operationId": "post_api_platform_impersonations__id_revoke",
@@ -2051,6 +2122,92 @@
     "/api/system/menus/:id/visible": {
       "put": {
         "operationId": "put_api_system_menus__id_visible",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/oauth2-clients": {
+      "get": {
+        "operationId": "get_api_system_oauth2-clients",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "post_api_system_oauth2-clients",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/oauth2-clients/:id": {
+      "delete": {
+        "operationId": "delete_api_system_oauth2-clients__id",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_system_oauth2-clients__id",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/oauth2-clients/:id/enabled": {
+      "put": {
+        "operationId": "put_api_system_oauth2-clients__id_enabled",
         "responses": {
           "200": {
             "description": "OK"

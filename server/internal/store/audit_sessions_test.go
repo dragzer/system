@@ -127,14 +127,15 @@ func TestListUserSessionsReturnsTokensForAccount(t *testing.T) {
 	mock.ExpectQuery(`ListSessionsByUser|ORDER BY COALESCE\(rt\.last_used_at, rt\.created_at\) DESC`).
 		WithArgs(uint64(7), int32(20), int32(0), nil, nil).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "username", "nickname", "device_id", "device_name",
-			"login_method", "ip", "user_agent", "expires_at", "last_used_at", "created_at",
+			"id", "user_id", "username", "nickname", "client_id", "scopes",
+			"device_id", "device_name", "login_method", "ip", "user_agent",
+			"expires_at", "last_used_at", "created_at",
 		}).AddRow(
-			11, uint64(7), "admin", "管理员", "d1", "Chrome",
-			"password", "127.0.0.1", "Mozilla/5.0", expires, sql.NullTime{}, created,
+			11, uint64(7), "admin", "管理员", "default", "user_info",
+			"d1", "Chrome", "password", "127.0.0.1", "Mozilla/5.0", expires, sql.NullTime{}, created,
 		).AddRow(
-			12, uint64(7), "admin", "管理员", "d2", "Edge",
-			"password", "8.8.8.8", "Mozilla/5.0", expires, sql.NullTime{}, created,
+			12, uint64(7), "admin", "管理员", "sso-app", "user_info",
+			"d2", "Edge", "oauth2:authorization_code", "8.8.8.8", "Mozilla/5.0", expires, sql.NullTime{}, created,
 		))
 
 	repo := NewAuthRepository(&DB{DB: db})
@@ -153,6 +154,10 @@ func TestListUserSessionsReturnsTokensForAccount(t *testing.T) {
 	}
 	if !items[0].LastLoginAt.Equal(created) {
 		t.Fatalf("LastLoginAt falls back to createdAt, got %v", items[0].LastLoginAt)
+	}
+	if items[0].ClientID != "default" || items[0].Scopes != "user_info" ||
+		items[1].ClientID != "sso-app" {
+		t.Fatalf("unexpected oauth2 dimensions: %+v / %+v", items[0], items[1])
 	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("close db: %v", err)

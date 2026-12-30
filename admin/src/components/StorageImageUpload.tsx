@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Upload, message } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 import { Plus, X } from "lucide-react";
@@ -81,9 +81,26 @@ async function fileToDataURI(file: Blob, preset: StorageImagePreset, errorMessag
 }
 
 /**
+ * 系统剪贴板对 `files` / `items` 的支持不一致（截图工具常只填 items），
+ * 两处都收集，与 FileUploadModal 的粘贴口径保持一致。
+ */
+function imageFromClipboard(data: DataTransfer | null): File | undefined {
+  if (!data) return undefined;
+  const candidates = [
+    ...Array.from(data.files || []),
+    ...Array.from(data.items || [])
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => Boolean(file)),
+  ];
+  return candidates.find((file) => file.type.startsWith("image/"));
+}
+
+/**
  * Form-friendly image upload bound to system storage (`/system/files/upload`).
  * Value is the public content URL returned by the storage API (or empty string).
- * Supports click-to-upload and dragging a file onto the tile to add or replace.
+ * Supports click-to-upload, dragging a file onto the tile, and Ctrl+V paste of
+ * clipboard images (mounted-only, mirroring FileUploadModal's document listener).
  */
 export function StorageImageUpload({
   value,
@@ -92,6 +109,7 @@ export function StorageImageUpload({
   preset = "thumb",
   compress = true,
   mode = "storage",
+  active = true,
 }: {
   value?: string;
   onChange?: (url: string) => void;
@@ -102,6 +120,8 @@ export function StorageImageUpload({
   compress?: boolean;
   /** `dataUri` keeps the image inline (customer-service QR); `storage` uploads it. */
   mode?: "storage" | "dataUri";
+  /** When false, Ctrl+V paste is ignored (e.g. the hosting drawer is closed). */
+  active?: boolean;
 }) {
   const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
@@ -146,6 +166,26 @@ export function StorageImageUpload({
       }
     })();
   };
+
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+
+  // Ctrl+V 在页面任意位置粘贴剪贴板图片即上传，不要求方框先获得焦点，
+  // 与文件上传弹窗的粘贴口径一致；已被其它控件（如富文本）处理的粘贴不抢占。
+  useEffect(() => {
+    if (!active) return undefined;
+    const onPaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented) return;
+      const file = imageFromClipboard(event.clipboardData);
+      if (!file) return;
+      event.preventDefault();
+      submitRef.current(file);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [active]);
 
   const droppedFile = (event: DragEvent<HTMLDivElement>) => {
     const file = event.dataTransfer?.files?.[0];

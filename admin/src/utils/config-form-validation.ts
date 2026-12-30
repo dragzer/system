@@ -22,6 +22,7 @@ export function configNumberBounds(
     return { min: declared.min ?? undefined, max: declared.max ?? undefined };
   }
   if (key === "mail.smtp.port") return { min: 1, max: 65535 };
+  if (key === "security.captcha.ttlMinutes") return { min: 1, max: 60 };
   if (key === "security.inviteTtlHours") return { min: 1, max: 720 };
   if (key === "notice.revokeWindowMinutes") return { min: 0, max: 525600 };
   return { min: 0, max: undefined };

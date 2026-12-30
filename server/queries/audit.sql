@@ -160,8 +160,8 @@ WHERE rt.user_id = $1
 -- name: ListSessionsByUser :many
 -- tenant_id follows the online-users page: NULL = platform view.
 SELECT rt.id, rt.user_id, u.username, u.nickname,
-  rt.device_id, rt.device_name, rt.login_method, rt.ip, rt.user_agent, rt.expires_at,
-  rt.last_used_at, rt.created_at
+  rt.client_id, rt.scopes, rt.device_id, rt.device_name, rt.login_method,
+  rt.ip, rt.user_agent, rt.expires_at, rt.last_used_at, rt.created_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.user_id = $1
@@ -176,7 +176,8 @@ LIMIT $2 OFFSET $3;
 
 -- name: GetSessionByID :one
 SELECT rt.id, rt.user_id, u.username, u.nickname,
-  rt.device_id, rt.device_name, rt.login_method, rt.ip, rt.user_agent, rt.expires_at,
+  rt.client_id, rt.scopes, rt.device_id, rt.device_name, rt.login_method,
+  rt.ip, rt.user_agent, rt.expires_at,
   rt.last_used_at, rt.created_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id

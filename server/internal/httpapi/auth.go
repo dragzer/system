@@ -228,18 +228,9 @@ func loginHandler(ctx *app.Context) http.HandlerFunc {
 		if failIssuedTenant(w, r, tenantErr) || failNoTenant(w, r, tenantID, user.IsSuperAdmin) {
 			return
 		}
-		pair, err := ctx.Tokens.Issue(user.ID, user.Username, user.TokenVersion, tenantID, 0)
+		pair, err := issueInternalSession(ctx, r, user.ID, user.Username, user.TokenVersion, tenantID,
+			"password", req.DeviceID, req.DeviceName)
 		if err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.token_issue_failed")
-			return
-		}
-		sessionID, err := ctx.Auth.SaveRefreshToken(r.Context(), user.ID, tenantID, pair.RefreshHash, pair.RefreshFamilyID,
-			req.DeviceID, req.DeviceName, clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
-		if err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.session_create_failed")
-			return
-		}
-		if err := bindAccessSession(ctx, &pair, user.ID, user.Username, user.TokenVersion, tenantID, sessionID); err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.token_issue_failed")
 			return
 		}
@@ -276,6 +267,13 @@ func refreshHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusUnauthorized, 40103, "errors.refresh_reuse")
 			return
 		}
+		if session.ClientID != "" && session.ClientID != oauth2DefaultClientID {
+			// Refresh tokens bound to an OAuth2 client must be exchanged at
+			// /api/oauth2/token with client authentication, not rotated into a
+			// first-party session here.
+			fail(w, r, http.StatusUnauthorized, 40102, "errors.refresh_invalid")
+			return
+		}
 		if !session.ExpiresAt.After(time.Now()) {
 			_ = ctx.Auth.RevokeRefreshToken(r.Context(), hash, "expired")
 			fail(w, r, http.StatusUnauthorized, 40104, "errors.refresh_expired")
@@ -291,14 +289,18 @@ func refreshHandler(ctx *app.Context) http.HandlerFunc {
 		if failIssuedTenant(w, r, tenantErr) || failNoTenant(w, r, tenantID, user.IsSuperAdmin) {
 			return
 		}
-		pair, err := ctx.Tokens.Issue(session.UserID, session.Username, user.TokenVersion, tenantID, 0)
+		client := defaultOAuth2Client(ctx)
+		accessTTL := time.Duration(client.AccessTokenValiditySeconds) * time.Second
+		refreshTTL := time.Duration(client.RefreshTokenValiditySeconds) * time.Second
+		pair, err := ctx.Tokens.IssueWithTTL(session.UserID, session.Username, user.TokenVersion, tenantID, 0, accessTTL, refreshTTL)
 		if err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.token_issue_failed")
 			return
 		}
 		pair.RefreshFamilyID = session.FamilyID
-		sessionID, err := ctx.Auth.RotateRefreshToken(r.Context(), session.ID, session.UserID, tenantID, pair.RefreshHash,
-			pair.RefreshFamilyID, req.DeviceID, req.DeviceName, clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
+		sessionID, err := ctx.Auth.RotateOAuth2RefreshToken(r.Context(), session.ID, session.UserID, tenantID,
+			pair.RefreshHash, pair.RefreshFamilyID, oauth2DefaultClientID, client.Scopes, session.LoginMethod,
+			req.DeviceID, req.DeviceName, clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
 		if err != nil {
 			_ = ctx.Auth.RevokeRefreshFamily(r.Context(), session.FamilyID, "rotation failed")
 			fail(w, r, http.StatusUnauthorized, 40103, "errors.refresh_used")
@@ -685,17 +687,24 @@ func menusHandler(ctx *app.Context) http.HandlerFunc {
 }
 
 func pairResponse(ctx *app.Context, pair security.Pair) tokenResponse {
+	access, refresh := ctx.Config.AccessExpire, ctx.Config.RefreshExpire
+	if !pair.AccessExpiresAt.IsZero() {
+		access = int64(time.Until(pair.AccessExpiresAt).Seconds() + 0.5)
+	}
+	if !pair.RefreshExpiresAt.IsZero() {
+		refresh = int64(time.Until(pair.RefreshExpiresAt).Seconds() + 0.5)
+	}
 	return tokenResponse{
 		AccessToken: pair.AccessToken, TokenType: "Bearer",
-		ExpiresIn: ctx.Config.AccessExpire, RefreshExpiresIn: ctx.Config.RefreshExpire,
+		ExpiresIn: access, RefreshExpiresIn: refresh,
 	}
 }
 
 // bindAccessSession re-mints the access JWT with sid set to the refresh-token
 // row id so /api/system/sessions can mark the current session without the
-// refresh cookie.
+// refresh cookie. The TTL comes from the pair so OAuth2 client lifetimes apply.
 func bindAccessSession(ctx *app.Context, pair *security.Pair, userID uint64, username string, tokenVersion int64, tenantID, sessionID uint64) error {
-	access, exp, err := ctx.Tokens.IssueAccess(userID, username, tokenVersion, tenantID, 0, sessionID)
+	access, exp, err := ctx.Tokens.IssueAccess(userID, username, tokenVersion, tenantID, time.Until(pair.AccessExpiresAt), sessionID)
 	if err != nil {
 		return err
 	}
@@ -710,13 +719,18 @@ func bindAccessSession(ctx *app.Context, pair *security.Pair, userID uint64, use
 const refreshCookiePath = "/api"
 const legacyRefreshCookiePath = "/api/auth"
 
+func defaultRefreshExpire(ctx *app.Context) int64 {
+	return int64(defaultOAuth2Client(ctx).RefreshTokenValiditySeconds)
+}
+
 func writeRefreshCookie(w http.ResponseWriter, ctx *app.Context, token string) {
 	// Write both paths during the /api/auth → /api migration so a refresh
 	// immediately makes the cookie visible to /api/system/sessions.
+	maxAge := int(defaultRefreshExpire(ctx))
 	for _, path := range []string{refreshCookiePath, legacyRefreshCookiePath} {
 		http.SetCookie(w, &http.Cookie{
 			Name: ctx.Config.RefreshCookieName, Value: token, Path: path,
-			Domain: ctx.Config.CookieDomain, MaxAge: int(ctx.Config.RefreshExpire),
+			Domain: ctx.Config.CookieDomain, MaxAge: maxAge,
 			HttpOnly: true, Secure: ctx.Config.CookieSecure, SameSite: http.SameSiteLaxMode,
 		})
 	}

@@ -243,6 +243,20 @@ function UserTokenDrawer({
         render: (_, row) => sessionBrowser(row),
       },
       {
+        title: t("system.security.clientId"),
+        dataIndex: "clientId",
+        ellipsis: false,
+        onHeaderCell: nowrapProps,
+        onCell: nowrapProps,
+      },
+      {
+        title: t("system.security.loginMethod"),
+        dataIndex: "loginMethod",
+        ellipsis: false,
+        onHeaderCell: nowrapProps,
+        onCell: nowrapProps,
+      },
+      {
         title: t("system.security.expiresAt"),
         dataIndex: "expiresAt",
         ellipsis: false,
@@ -261,7 +275,7 @@ function UserTokenDrawer({
       className="token-list-drawer"
       destroyOnHidden
       open={!!user}
-      size={800}
+      size={900}
       title={t("system.security.tokenListTitle", { account })}
       onClose={onClose}
       extra={

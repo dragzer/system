@@ -14,7 +14,7 @@ RETURNING id;
 
 -- name: FindRefreshSession :one
 SELECT rt.id, rt.user_id, rt.tenant_id, u.username, rt.token_hash, rt.family_id,
-  rt.expires_at, rt.revoked_at
+  rt.client_id, rt.scopes, rt.login_method, rt.expires_at, rt.revoked_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.token_hash = $1 AND u.deleted_at IS NULL
@@ -22,7 +22,7 @@ LIMIT 1;
 
 -- name: FindRefreshSessionByID :one
 SELECT rt.id, rt.user_id, rt.tenant_id, u.username, rt.token_hash, rt.family_id,
-  rt.expires_at, rt.revoked_at
+  rt.client_id, rt.scopes, rt.login_method, rt.expires_at, rt.revoked_at
 FROM sys_refresh_token rt
 INNER JOIN sys_user u ON u.id = rt.user_id
 WHERE rt.id = $1 AND u.deleted_at IS NULL

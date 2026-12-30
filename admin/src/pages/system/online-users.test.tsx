@@ -157,6 +157,11 @@ vi.mock('@/components/TablePanel', () => ({
         data-scroll-x={String(scroll?.x ?? '')}
         data-all-nowrap={allNowrap ? '1' : '0'}
       >
+        <div data-testid="drawer-column-titles">
+          {columns.map((column, index) => (
+            <span key={index}>{column.title}</span>
+          ))}
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -308,6 +313,9 @@ describe('OnlineUserPage', () => {
             {
               id: 11,
               userId: 7,
+              clientId: 'default',
+              scopes: 'user_info',
+              loginMethod: 'password',
               ip: '10.0.0.1',
               userAgent: 'Chrome/157.0.0.0',
               expiresAt: '2026-12-06T10:00:00Z',
@@ -316,6 +324,9 @@ describe('OnlineUserPage', () => {
             {
               id: 12,
               userId: 7,
+              clientId: 'sso-app',
+              scopes: 'user_info',
+              loginMethod: 'oauth2:authorization_code',
               ip: '10.0.0.2',
               userAgent: 'Edg/157.0.0.0',
               expiresAt: '2026-12-07T10:00:00Z',
@@ -344,6 +355,10 @@ describe('OnlineUserPage', () => {
       ),
     );
     await waitFor(() => expect(screen.getByText('token-11')).toBeTruthy());
+    const columnTitles = screen.getByTestId('drawer-column-titles').textContent ?? '';
+    expect(columnTitles).toContain('客户端');
+    expect(columnTitles).not.toContain('权限范围');
+    expect(columnTitles).toContain('登录方式');
     expect(screen.getByText('locked-11')).toBeTruthy();
     expect(screen.queryByText('locked-12')).toBeNull();
     expect(screen.getByText('fmt:2026-12-06T10:00:00Z')).toBeTruthy();
@@ -355,7 +370,7 @@ describe('OnlineUserPage', () => {
     expect(table?.getAttribute('data-scroll-x')).toBe('true');
     expect(screen.getAllByText((_, node) => node?.getAttribute('data-nowrap') === '1').length).toBeGreaterThan(0);
     const drawerPanel = document.querySelector('.ant-drawer-content-wrapper') as HTMLElement | null;
-    expect(drawerPanel?.style.width === '800px' || drawerPanel?.style.maxWidth === '800px' || drawerPanel?.getAttribute('style')?.includes('800')).toBeTruthy();
+    expect(drawerPanel?.style.width === '900px' || drawerPanel?.style.maxWidth === '900px' || drawerPanel?.getAttribute('style')?.includes('900')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'select-all' }));
     fireEvent.click(screen.getByRole('button', { name: '批量强退' }));

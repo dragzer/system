@@ -48,6 +48,7 @@ var seedMenuIDs = map[string]uint64{
 	"system_config_sms":           98,
 	"system_config_sms_template":  99,
 	"system_config_oauth":         100,
+	"system_config_login":         102,
 	// 绑定日志 page under 运维审计, owns system:oauth-audit:query.
 	"system_oauth_audit": 101,
 }

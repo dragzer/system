@@ -377,6 +377,21 @@ func Routes() []plugin.Route {
 		// Catalog of enabled social login providers, driven by the compiled
 		// plugin registry. Appended so routes.golden stays append-only.
 		{Method: http.MethodGet, Path: "/api/system/auth-providers/catalog", Platform: true, Permission: "system:config:auth-provider", MenuCode: "system_config_oauth", Handler: authProviderCatalogHandler},
+
+		// ---- OAuth2 authorization service (登录配置) ----
+		// Appended so routes.golden stays append-only. Client configuration is
+		// platform-owned; authorize/token/user-info form the public OAuth2
+		// authorization surface, while live tokens live under 在线用户.
+		{Method: http.MethodGet, Path: "/api/system/oauth2-clients", Platform: true, Permission: "system:config:login:oauth2-client:query", MenuCode: "system_config_login", Handler: listOAuth2ClientsHandler},
+		{Method: http.MethodPost, Path: "/api/system/oauth2-clients", Platform: true, Permission: "system:config:login:oauth2-client:create", MenuCode: "system_config_login", Handler: createOAuth2ClientHandler},
+		{Method: http.MethodPut, Path: "/api/system/oauth2-clients/:id", Platform: true, Permission: "system:config:login:oauth2-client:update", MenuCode: "system_config_login", Handler: updateOAuth2ClientHandler},
+		{Method: http.MethodPut, Path: "/api/system/oauth2-clients/:id/enabled", Platform: true, Permission: "system:config:login:oauth2-client:status", MenuCode: "system_config_login", Handler: updateOAuth2ClientStatusHandler},
+		{Method: http.MethodDelete, Path: "/api/system/oauth2-clients/:id", Platform: true, Permission: "system:config:login:oauth2-client:delete", MenuCode: "system_config_login", Handler: deleteOAuth2ClientHandler},
+		{Method: http.MethodGet, Path: "/api/oauth2/authorize", Public: true, Handler: oauth2AuthorizeHandler},
+		{Method: http.MethodPost, Path: "/api/oauth2/authorize", Public: true, AuditModule: "auth.session", AuditAction: "execute", Handler: oauth2ApproveHandler},
+		{Method: http.MethodPost, Path: "/api/oauth2/token", Public: true, RateLimit: loginRateLimit, AuditModule: "auth.session", AuditAction: "login", Handler: oauth2TokenHandler},
+		{Method: http.MethodGet, Path: "/api/oauth2/user-info", Handler: oauth2UserInfoHandler},
+		{Method: http.MethodDelete, Path: "/api/oauth2/token", AuditModule: "auth.session", AuditAction: "logout", Handler: oauth2RevokeTokenHandler},
 	}
 }
 
@@ -413,8 +428,40 @@ func guard(ctx *app.Context, route plugin.Route, next http.HandlerFunc) http.Han
 		next = requirePlatform(ctx, next)
 	}
 	// Outermost: block everything except the few routes the forced-change
-	// dialog needs before any permission or feature check runs.
-	return requirePasswordChanged(next)
+	// dialog needs before any permission or feature check runs. Machine tokens
+	// are bounded by the client's authority whitelist before anything else.
+	return requirePasswordChanged(requireOAuth2Authority(route, next))
+}
+
+// requireOAuth2Authority enforces the authorities whitelist on
+// client_credentials machine tokens (uid = 0). A machine token may only reach
+// non-platform routes whose permission code is explicitly listed in its
+// authorities; user-mode routes without a permission code are always refused.
+func requireOAuth2Authority(route plugin.Route, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		machine, ok := ctxkey.OAuth2ClientFrom(r.Context())
+		if !ok {
+			next(w, r)
+			return
+		}
+		if route.Platform {
+			fail(w, r, http.StatusForbidden, apierrors.CodeForbidden, "errors.oauth2_machine_forbidden")
+			return
+		}
+		allowed := oauth2CSVSet(machine.Authorities)
+		codes := make([]string, 0, len(route.AnyOf)+1)
+		if route.Permission != "" {
+			codes = append(codes, route.Permission)
+		}
+		codes = append(codes, route.AnyOf...)
+		for _, code := range codes {
+			if allowed[code] {
+				next(w, r)
+				return
+			}
+		}
+		fail(w, r, http.StatusForbidden, apierrors.CodeForbidden, "errors.oauth2_machine_forbidden")
+	}
 }
 
 // requirePasswordChanged keeps a first-login session inside the change-password

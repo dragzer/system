@@ -70,10 +70,11 @@ func TestRevokeSessionHandlerRejectsCurrentAccessSid(t *testing.T) {
 	mock.ExpectQuery(`FindRefreshSessionByID|rt\.id = \$1`).
 		WithArgs(int64(99)).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
 		}).AddRow(
 			int64(99), uint64(7), sql.NullInt64{}, "admin", "hash",
-			"family", time.Now().Add(time.Hour), sql.NullTime{},
+			"family", oauth2DefaultClientID, "user_info", "password", time.Now().Add(time.Hour), sql.NullTime{},
 		))
 
 	handler := revokeSessionHandler(&app.Context{
@@ -105,10 +106,11 @@ func TestRevokeSessionHandlerRejectsCurrentCookieSession(t *testing.T) {
 	mock.ExpectQuery(`FROM sys_refresh_token rt`).
 		WithArgs(security.HashOpaqueToken("live-refresh")).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
 		}).AddRow(
 			int64(99), uint64(7), sql.NullInt64{}, "admin", security.HashOpaqueToken("live-refresh"),
-			"family", time.Now().Add(time.Hour), sql.NullTime{},
+			"family", oauth2DefaultClientID, "user_info", "password", time.Now().Add(time.Hour), sql.NullTime{},
 		))
 
 	handler := revokeSessionHandler(&app.Context{
@@ -149,21 +151,24 @@ func TestListSessionsMarksCurrentViaAccessSidWithoutCookie(t *testing.T) {
 	mock.ExpectQuery(`ListSessionsByUser|ORDER BY COALESCE\(rt\.last_used_at, rt\.created_at\) DESC`).
 		WithArgs(uint64(7), int32(200), int32(0), nil, nil).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "username", "nickname", "device_id", "device_name",
-			"login_method", "ip", "user_agent", "expires_at", "last_used_at", "created_at",
+			"id", "user_id", "username", "nickname", "client_id", "scopes",
+			"device_id", "device_name", "login_method", "ip", "user_agent",
+			"expires_at", "last_used_at", "created_at",
 		}).AddRow(
-			11, uint64(7), "admin", "管理员", "d1", "Chrome",
-			"password", "127.0.0.1", "Mozilla/5.0", expires, sql.NullTime{}, created,
+			11, uint64(7), "admin", "管理员", "default", "user_info",
+			"d1", "Chrome", "password", "127.0.0.1", "Mozilla/5.0", expires, sql.NullTime{}, created,
 		).AddRow(
-			12, uint64(7), "admin", "管理员", "d2", "Edge",
-			"password", "8.8.8.8", "Mozilla/5.0", expires, sql.NullTime{}, created,
+			12, uint64(7), "admin", "管理员", "sso-app", "user_info",
+			"d2", "Edge", "oauth2:authorization_code", "8.8.8.8", "Mozilla/5.0", expires, sql.NullTime{}, created,
 		))
 	mock.ExpectQuery(`FindRefreshSessionByID|rt\.id = \$1`).
 		WithArgs(int64(11)).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
 		}).AddRow(
-			int64(11), uint64(7), sql.NullInt64{}, "admin", "hash", "family", expires, sql.NullTime{},
+			int64(11), uint64(7), sql.NullInt64{}, "admin", "hash", "family",
+			oauth2DefaultClientID, "user_info", "password", expires, sql.NullTime{},
 		))
 
 	handler := listSessionsHandler(&app.Context{
@@ -226,10 +231,11 @@ func TestRevokeSessionsBatchHandlerRejectsCurrentCookieSession(t *testing.T) {
 	mock.ExpectQuery(`FROM sys_refresh_token rt`).
 		WithArgs(security.HashOpaqueToken("live-refresh")).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "user_id", "tenant_id", "username", "token_hash", "family_id", "expires_at", "revoked_at",
+			"id", "user_id", "tenant_id", "username", "token_hash", "family_id",
+			"client_id", "scopes", "login_method", "expires_at", "revoked_at",
 		}).AddRow(
 			int64(11), uint64(7), sql.NullInt64{}, "admin", security.HashOpaqueToken("live-refresh"),
-			"family", time.Now().Add(time.Hour), sql.NullTime{},
+			"family", oauth2DefaultClientID, "user_info", "password", time.Now().Add(time.Hour), sql.NullTime{},
 		))
 
 	raw, err := json.Marshal(map[string]any{"ids": []uint64{11, 12}})

@@ -652,6 +652,16 @@ WHERE NOT EXISTS (
   SELECT 1 FROM sys_config WHERE config_key = 'security.captcha.type'
 )
 
+-- name: NewPluginRepositoryInsertSysConfig5
+INSERT INTO sys_config
+  (config_group, config_key, name, value_type, config_value, default_value, remark)
+SELECT
+  'security', 'security.captcha.ttlMinutes', 'config.label.security_captcha_ttlMinutes', 'number',
+  '5', '5', 'config.desc.security_captcha_ttlMinutes'
+WHERE NOT EXISTS (
+  SELECT 1 FROM sys_config WHERE config_key = 'security.captcha.ttlMinutes'
+)
+
 -- name: NewPluginRepositoryAlterSysNotice
 DO $$
 BEGIN
@@ -3089,7 +3099,8 @@ CROSS JOIN (VALUES
   ('存储配置', 'system_config_storage', '/platform/config?tab=storage', 'lucide:database-zap', 4),
   ('短信配置', 'system_config_sms', '/platform/config?tab=sms', 'lucide:message-square', 5),
   ('短信模板', 'system_config_sms_template', '/platform/config?tab=sms-template', 'lucide:message-square-text', 6),
-  ('社交配置', 'system_config_oauth', '/platform/config?tab=social', 'lucide:key-round', 7)
+  ('社交配置', 'system_config_oauth', '/platform/config?tab=social', 'lucide:key-round', 7),
+  ('登录配置', 'system_config_login', '/platform/config?tab=login', 'lucide:shield-check', 8)
 ) AS v(name, code, route_path, icon, sort)
 WHERE p.code = 'system_config' AND p.deleted_at IS NULL
   AND NOT EXISTS (
@@ -3135,7 +3146,8 @@ FROM (VALUES
   ('system_config_mail_template', 'system:mail-template:update'),
   ('system_config_sms_template', 'system:sms-template:query'),
   ('system_config_sms_template', 'system:sms-template:update'),
-  ('system_config_storage', 'system:config:storage')
+  ('system_config_storage', 'system:config:storage'),
+  ('system_config_login', 'system:config:login:oauth2-client:query')
 ) AS v(parent_code, child_code)
 JOIN sys_menu p ON p.code = v.parent_code AND p.deleted_at IS NULL
 WHERE child.code = v.child_code

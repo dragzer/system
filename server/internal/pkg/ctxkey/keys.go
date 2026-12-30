@@ -52,7 +52,20 @@ const (
 	// request transaction reaches a verdict, so audit rows observe the real
 	// commit/rollback outcome (AUDIT-500R-001).
 	AuditFinalizerKey
+	// OAuth2Client holds the client identity of a client_credentials machine
+	// token. Set only by Authenticate when uid == 0.
+	OAuth2Client
+	// OAuth2Scopes holds the scope string from an OAuth2-issued access token.
+	OAuth2Scopes
 )
+
+// OAuth2ClientContext is the caller identity carried by a client_credentials
+// token. Authorities is a comma-separated permission-code whitelist.
+type OAuth2ClientContext struct {
+	ClientID    string
+	Authorities string
+	Scopes      string
+}
 
 // AfterCommitHooks collects work that may only run after the request
 // transaction commits. Rollback paths simply drop the holder, so a failed
@@ -280,6 +293,35 @@ func AfterCommitFrom(ctx context.Context) *AfterCommitHooks {
 	}
 	hooks, _ := ctx.Value(AfterCommit).(*AfterCommitHooks)
 	return hooks
+}
+
+// WithOAuth2Client attaches the machine-token client identity.
+func WithOAuth2Client(ctx context.Context, client OAuth2ClientContext) context.Context {
+	return context.WithValue(ctx, OAuth2Client, client)
+}
+
+// OAuth2ClientFrom reports the machine-token client identity. ok is false for
+// user sessions.
+func OAuth2ClientFrom(ctx context.Context) (OAuth2ClientContext, bool) {
+	if ctx == nil {
+		return OAuth2ClientContext{}, false
+	}
+	c, ok := ctx.Value(OAuth2Client).(OAuth2ClientContext)
+	return c, ok && c.ClientID != ""
+}
+
+// WithOAuth2Scopes attaches the scopes carried by an OAuth2 access token.
+func WithOAuth2Scopes(ctx context.Context, scopes string) context.Context {
+	return context.WithValue(ctx, OAuth2Scopes, scopes)
+}
+
+// OAuth2ScopesFrom reports the scopes attached to the request, if any.
+func OAuth2ScopesFrom(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	scopes, _ := ctx.Value(OAuth2Scopes).(string)
+	return scopes
 }
 
 // MustChangePasswordFrom reports the flag stored by WithMustChangePassword.

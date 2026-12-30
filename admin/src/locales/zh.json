@@ -161,6 +161,12 @@
     "hidden": "隐藏",
     "enabled": "启用",
     "disabled": "停用",
+    "durationYear": "年",
+    "durationMonth": "个月",
+    "durationDay": "天",
+    "durationHour": "小时",
+    "durationMinute": "分钟",
+    "durationSecond": "秒",
     "disabledOption": "已停用",
     "disabledRowHint": "已停用，不可批量操作",
     "success": "成功",
@@ -210,7 +216,7 @@
     "mailUnconfigured": "邮件服务未配置，请先在「配置管理 → 邮件配置」中添加默认账号",
     "mailGuardTitle": "邮件服务暂不可用",
     "mailGuardGoConfigure": "去配置邮件",
-    "mailGuardHint": "配置完成后将自动继续当前操作。",
+    "mailGuardHint": "配置完成后请返回并重新发起当前操作。",
     "mailGuardReason": {
       "invite": "当前平台尚未配置可用的默认邮件账号，暂时无法发送成员邀请邮件。请联系平台管理员配置并启用默认邮件账号。",
       "createTenant": "当前平台尚未配置可用的默认邮件账号，暂时无法发送租户开通邮件。请联系平台管理员配置并启用默认邮件账号。",
@@ -219,7 +225,7 @@
     },
     "smsGuardTitle": "短信服务暂不可用",
     "smsGuardGoConfigure": "去配置短信",
-    "smsGuardHint": "配置完成后将自动继续当前操作。",
+    "smsGuardHint": "配置完成后请返回并重新发起当前操作。",
     "smsGuardReason": {
       "sendTest": "发送测试短信需要一个默认短信网关，请先添加后再试。"
     }
@@ -677,6 +683,8 @@
       "ipLocation": "IP 归属地",
       "device": "设备",
       "browser": "浏览器",
+      "clientId": "客户端",
+      "loginMethod": "登录方式",
       "lastLoginAt": "最后登录时间",
       "loginAt": "登录时间",
       "loginTimeRange": "登录时间",
@@ -781,7 +789,36 @@
           "storage": "存储配置",
           "sms": "短信配置",
           "smsTemplate": "短信模板",
-          "social": "社交配置"
+          "social": "社交配置",
+          "login": "登录配置"
+        },
+        "login": {
+          "client": {
+            "title": "登录配置",
+            "clientId": "客户端标识",
+            "clientIdExtra": "2–64 位字母、数字、下划线或连字符，创建后不可修改。",
+            "secret": "客户端密钥",
+            "secretRequired": "请输入客户端密钥",
+            "logo": "客户端图标",
+            "description": "备注",
+            "userType": "适用账号",
+            "userTypeBoth": "平台用户与会员",
+            "grantTypes": "授权类型",
+            "redirectUris": "回调地址白名单",
+            "redirectUrisExtra": "输入 http(s) 地址后回车添加",
+            "redirectUriInvalid": "回调地址需为不含通配符的精确 http/https 地址",
+            "scopes": "允许的 scope",
+            "scopesExtra": "输入 scope 后回车添加",
+            "autoApproveScopes": "自动放行 scope",
+            "authorities": "权限约束",
+            "accessTtl": "访问令牌有效期",
+            "refreshTtl": "刷新令牌有效期",
+            "secondsUnit": "秒",
+            "builtin": "内置",
+            "builtinYes": "是",
+            "builtinNo": "否",
+            "builtinProtected": "内置 default 客户端不可停用或删除"
+          }
         },
         "groups": {
           "basic": "其他设置",
@@ -897,7 +934,13 @@
         "allExtensions": "全部",
         "setDefault": "设为默认",
         "testConnection": "测试连接",
-        "testSuccess": "连接测试成功"
+        "testing": "正在测试连接…",
+        "testingHint": "请稍候，正在上传并下载测试文件以检测存储连通性。",
+        "testSuccess": "连接测试通过",
+        "testPassHint": "测试文件上传与下载均正常。",
+        "testFailed": "连接测试未通过",
+        "testFailHint": "存储读写异常，请检查路径、凭据与网络配置。",
+        "gotIt": "知道了"
       },
       "mail": {
         "title": "邮件配置",
@@ -977,7 +1020,6 @@
       "cronEndPlaceholder": "结束值",
       "cronStepPlaceholder": "步长",
       "cronStepUnit": "个单位",
-      "payloadPlaceholder": "例如：{\"key\": \"value\"}",
       "lastRunAt": "执行时间",
       "runNow": "立即执行",
       "disabledRunHint": "停用只停止定时触发，仍可手动执行。",
@@ -1007,7 +1049,6 @@
       "fieldRequired": "请输入{{field}}",
       "nameTooLong": "任务名称不能超过 128 个字符",
       "cronInvalid": "Cron 表达式必须包含 5 段",
-      "cronPlaceholder": "例如：0 3 * * *",
       "payloadInvalid": "参数必须是有效的 JSON 对象",
       "timeoutInvalid": "超时时间必须为 1–3600 的整数",
       "retriesInvalid": "最大重试次数必须为 0–10 的整数",
@@ -1146,7 +1187,6 @@
       "roleName": "角色名称",
       "roleCode": "角色编码",
       "dataScope": "数据权限",
-      "dataScopeBoundaryNote": "数据范围约束业务数据的增删改查；审计日志、登录日志与在线会话按设计保持全租户可见，不受此范围限制。",
       "userCount": "用户数",
       "dataScopeAll": "全部数据",
       "dataScopeDeptChildren": "本部门及下级",
@@ -1557,5 +1597,17 @@
       "revoked": "已撤销",
       "expired": "已过期"
     }
-  }
+  },
+  "oauth2Authorize": {
+    "title": "授权确认",
+    "intro": "应用 {{clientId}} 请求访问您的账号。",
+    "redirect": "授权后将跳转至：{{host}}",
+    "scopes": "申请权限：{{scope}}",
+    "approve": "同意授权",
+    "deny": "拒绝",
+    "failed": "授权请求失败"
+  },
+  "system.tools.payloadPlaceholder": "例如：{\"key\": \"value\"}",
+  "system.tools.cronPlaceholder": "例如：0 3 * * *",
+  "system.users.dataScopeBoundaryNote": "数据范围约束业务数据的增删改查；审计日志、登录日志与在线会话按设计保持全租户可见，不受此范围限制。"
 }

@@ -59,6 +59,7 @@
 | `security.login.lockMinutes` | security | `30` | ❌ 否 | 锁定时长（分钟） |
 | `security.password.minLength` | security | `8` | ❌ 否 | 密码最小长度 |
 | `security.captcha.type` | security | `0` | ❌ 否 | 验证码类型：`0` 关闭、`1` 滑块、`2` 点选、`3` 旋转 |
+| `security.captcha.ttlMinutes` | security | `5` | ❌ 否 | 登录验证码有效期（分钟，范围 1-60；关闭验证时不在页面显示） |
 | `security.inviteTtlHours` | security | `72` | ❌ 否（强制关闭） | 邀请链接有效期（小时） |
 
 插件启用时也会通过 `Meta.TenantSettings` 贡献可覆盖键，例如：

@@ -189,3 +189,13 @@ POST|/api/system/auth-providers/:id/test|platform|system:config:auth-provider:up
 GET|/api/auth/social-providers|-|-|protected
 GET|/api/auth/plugins|-|-|protected
 GET|/api/system/auth-providers/catalog|platform|-|protected
+GET|/api/system/oauth2-clients|platform|-|protected
+POST|/api/system/oauth2-clients|platform|system:config:login:oauth2-client:create|protected
+PUT|/api/system/oauth2-clients/:id|platform|system:config:login:oauth2-client:update|protected
+PUT|/api/system/oauth2-clients/:id/enabled|platform|system:config:login:oauth2-client:status|protected
+DELETE|/api/system/oauth2-clients/:id|platform|system:config:login:oauth2-client:delete|protected
+GET|/api/oauth2/authorize|-|-|public
+POST|/api/oauth2/authorize|-|-|public
+POST|/api/oauth2/token|-|-|public
+GET|/api/oauth2/user-info|-|-|protected
+DELETE|/api/oauth2/token|-|-|protected

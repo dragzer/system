@@ -339,18 +339,9 @@ func registerInviteHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.internal")
 			return
 		}
-		pair, err := ctx.Tokens.Issue(result.UserID, result.Username, result.TokenVersion, result.TenantID, 0)
+		pair, err := issueInternalSession(ctx, r, result.UserID, result.Username, result.TokenVersion, result.TenantID,
+			"signup", req.DeviceID, req.DeviceName)
 		if err != nil {
-			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.token_issue_failed")
-			return
-		}
-		sessionID, err := ctx.Auth.SaveRefreshToken(r.Context(), result.UserID, result.TenantID, pair.RefreshHash, pair.RefreshFamilyID,
-			req.DeviceID, req.DeviceName, clientIP(r), r.UserAgent(), pair.RefreshExpiresAt)
-		if err != nil {
-			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.session_create_failed")
-			return
-		}
-		if err := bindAccessSession(ctx, &pair, result.UserID, result.Username, result.TokenVersion, result.TenantID, sessionID); err != nil {
 			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.token_issue_failed")
 			return
 		}
