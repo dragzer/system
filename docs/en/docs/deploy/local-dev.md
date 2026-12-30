@@ -16,8 +16,8 @@ For local source code development, it is recommended to adopt the method of "**P
 ### 2.1 Only build the infrastructure and run the source code in Go
 
 ```bash
-# Start postgres + redis (using deploy/compose/docker-compose.dev-infra.yml)
-bash deploy/dev/infra.sh
+# Start postgres + redis (using ../build/deploy/compose/compose.yaml)
+bash ../build/deploy/dev-cli/infra.sh
 
 # After waiting for the script to prompt infrastructure is up, start the Go processes in two terminals:
 cd server
@@ -42,11 +42,11 @@ The warehouse provides background process management scripts based on PID files 
 ```bash
 # Start/restart the Go service (both are restarted by default; admin-api or jobs-runner can also be specified)
 # If the process is managed by systemd (active or enabled), the script will automatically redirect systemctl to restart instead of starting a new process.
-bash deploy/dev/server.sh
-bash deploy/dev/server.sh admin-api
+bash ../build/deploy/dev-cli/server.sh
+bash ../build/deploy/dev-cli/server.sh admin-api
 
 # Start/restart the front-end Vite development server
-bash deploy/dev/admin.sh
+bash ../build/deploy/dev-cli/admin.sh
 ```
 
 Features:
@@ -58,7 +58,7 @@ Features:
 
 A common combination on Windows development machines is "Docker/WSL2 running the database and Go, Windows running Vite and accessing it through the browser":
 
-- The front-end runs `deploy/dev/admin.bat` or `deploy/dev/admin.ps1` directly under Windows PowerShell, or `pnpm dev` under `admin`.
+- The front-end runs `../build/deploy/dev-cli/admin.bat` or `../build/deploy/dev-cli/admin.ps1` directly under Windows PowerShell, or `pnpm dev` under `admin`.
 - The front-end `vite.config.ts`'s `resolveApiTarget()` specifically handles Windows:
   1. Prioritize the use of environment variable `VITE_API_TARGET`;
   2. Fixed `http://127.0.0.1:5280` when running Vitest (to avoid blocking tests with concurrent worker probes);
@@ -78,8 +78,8 @@ The host source code runs using the local configuration under `server/etc/`:
 | `admin-api.docker.yaml` / `jobs-runner.docker.yaml` | Configuration within the container network (host is `postgres`) | Database `dragz_admin` |
 
 :::caution Note that `local.yaml` is inconsistent with the Compose initialization library name!
-`POSTGRES_DB` in `deploy/compose/docker-compose.dev-infra.yml` is **`dragz_admin`**, and the DSN in `admin-api.local.yaml` points to **`dragz_clean_local`** by default! When directly using `infra.sh` to start the container and then `go run -f etc/admin-api.local.yaml`, you need:
-1. Manually run `CREATE DATABASE dragz_clean_local` in the `postgres` container and execute `deploy/db/postgres-init.sql` to authorize the library, or
+`POSTGRES_DB` in `../build/deploy/compose/compose.yaml` is **`dragz_admin`**, and the DSN in `admin-api.local.yaml` points to **`dragz_clean_local`** by default! When directly using `infra.sh` to start the container and then `go run -f etc/admin-api.local.yaml`, you need:
+1. Manually run `CREATE DATABASE dragz_clean_local` in the `postgres` container and execute `../build/deploy/config/postgres/postgres-init.sql` to authorize the library, or
 2. Change the name of the DSN database in `etc/admin-api.local.yaml` (do not submit personal modifications, or copy a personal yaml) to `dragz_admin`, and ensure that the local machine 5432 is connected to this container and not another local native Postgres.
 :::
 
@@ -94,8 +94,8 @@ The roles of three connection strings (Docker initialization script `999_roles.s
 If the data volume is an old volume created before `postgres-init.sql` was introduced, and there is only the `dragz_admin` super user in it, three roles must be created manually (initdb will not be rerun):
 
 ```bash
-docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml \
-  exec -T postgres psql -U dragz_admin -d dragz_admin < deploy/db/postgres-init.sql
+docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml \
+  exec -T postgres psql -U dragz_admin -d dragz_admin < ../build/deploy/config/postgres/postgres-init.sql
 ```
 
 If the superuser password is not the default, replace the username in the command with the actual `POSTGRES_USER`.
@@ -127,4 +127,4 @@ Recommended startup sequence: **PostgreSQL/Redis health → `admin-api` (respons
 2. If the browser keeps getting 401 or cross-domain exceptions on the login interface after logging in: use the Vite `/api` same-origin proxy for the development environment (front-end request `VITE_GLOB_API_URL=/api`). Do not bypass the proxy on the frontend and write the backend IP directly, causing Cookie `SameSite` or cross-domain problems.
 3. If `schema migration ... was edited after it was applied` is reported at startup: You have locally modified the core migration file that has been stored in the database, restore the file and write the changes into a new numbered file, or delete the local data volume and reinitialize it (see [Database migration mechanism](/database/migration)).
 4. If the startup message `system:oauth-audit:query` cannot find the belonging menu: the new library is missing the `system_oauth_audit` menu line, just press the SQL in [Startup and database issues](/faq/startup) to fill in a line.
-5. Want to reset the database to a completely clean state (WSL2/Linux): `bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh`.
+5. Want to reset the database to a completely clean state (WSL2/Linux): `bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh`.
