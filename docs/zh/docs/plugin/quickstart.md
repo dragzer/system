@@ -38,7 +38,7 @@ dzb staging -system ../system -workspace ../staging -force
 # 2. 把插件源码装配进 staging（拷入 server/plugins/demo、前端页面，并打补丁）
 dzb assemble -workspace ../staging -dir ./demo
 
-# 3. 在 staging 中构建并运行后端（见 deploy/dev/server.sh 或 go run ./cmd/admin-api）
+# 3. 在 staging 中构建并运行后端（见 ../build/deploy/dev-cli/server.sh 或 go run ./cmd/admin-api）
 cd ../staging/server && go build ./... && go test ./plugins/all/...
 ```
 

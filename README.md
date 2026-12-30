@@ -52,20 +52,19 @@ server/
   migrations/         只在空库执行的建库脚本
   docs/               官方文档站正文（中文，按栏目分目录；站点外壳在 dragzer/build/website/）
   etc/                配置样例
-deploy/               本地开发基础设施（postgres/redis compose）与 deploy/dev 脚本
 admin/       管理后台
 images/               文档截图唯一来源：en/ 英文界面、cn/ 中文界面（admin 截图平铺）
 ```
 
 ## 快速开始
 
-需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `deploy/dev/admin.ps1` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
+需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `../build/deploy/dev-cli/admin.ps1` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
 
 ```bash
-bash deploy/dev/infra.sh             # 起本地依赖 postgres + redis（容器，仅开发用）
-bash deploy/dev/server.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
-bash deploy/dev/admin.sh          # 启动 admin-ui Vite 开发服务器（5279）
-bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
+bash ../build/deploy/dev-cli/infra.sh             # 起本地依赖 postgres + redis（容器，仅开发用）
+bash ../build/deploy/dev-cli/server.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
+bash ../build/deploy/dev-cli/admin.sh          # 启动 admin-ui Vite 开发服务器（5279）
+bash ../build/deploy/dev-cli/infra.sh --stop      # 停止 postgres + redis
 ```
 
 启动后：
@@ -75,12 +74,12 @@ bash deploy/dev/infra.sh --stop      # 停止 postgres + redis
 - 指标（Prometheus 文本格式）<http://127.0.0.1:5280/api/metrics>，需在配置里打开 `Metrics.Enabled`
 - 默认账号 `admin` / `Dragz123`（开发模式 `AllowDevSecrets=true` 可直接登录、不强制改密；生产模式仍强制改为配置的强密码）
 
-生产镜像、Compose 栈、k3s 清单与发行产物统一由 [dragzer/build](https://github.com/dragzer/build) 仓库（`dzb` CLI）构建与交付；本仓库只在 `deploy/` 保留本地开发基础设施。
+生产镜像、Compose 栈、k3s 清单、发行产物与本地开发 CLI 统一由 [dragzer/build](https://github.com/dragzer/build) 仓库维护（`deploy/dev-gui`、`deploy/dev-cli` 与 `dzb` CLI）；本仓库只保留宿主源码与文档。
 
 ## 本地开发（不用容器跑后端）
 
 ```bash
-bash deploy/dev/infra.sh                         # 只起 postgres + redis
+bash ../build/deploy/dev-cli/infra.sh                         # 只起 postgres + redis
 
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml

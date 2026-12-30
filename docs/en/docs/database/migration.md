@@ -2,7 +2,7 @@
 
 dragz has **three sets of mutually independent and sequentially connected migration mechanisms**. Understanding their boundaries can avoid 90% of startup errors and "changed SQL does not take effect" problems:
 
-1. **PostgreSQL first empty volume initialization**: `/docker-entrypoint-initdb.d/` directly executes `server/migrations/*.sql` in the order of file names, and then executes `999_roles.sql` (`deploy/db/postgres-init.sql`).
+1. **PostgreSQL first empty volume initialization**: `/docker-entrypoint-initdb.d/` directly executes `server/migrations/*.sql` in the order of file names, and then executes `999_roles.sql` (`../build/deploy/config/postgres/postgres-init.sql`).
 2. **Core Migrations**: When `admin-api` starts, `server/migrations/*.sql` is executed from `PluginRepository.Bootstrap()` → `applyCoreMigrations()`, and the `schema_migration` table is used for accounting.
 3. **Bootstrap Statements**: Each time `Bootstrap()` has no transaction ledger after core migration, **idempotent replay** About hundreds of `-- name:` named SQLs in `plugin.sql`, and foreign key assertions and sequence calibrations are performed.
 4. **Plugin Migrations**: The `[]plugin.Migration` declared by the plugin is executed by `platform/migrate.Engine` according to the plugin, and is accounted with `sys_plugin_migration`. This usually occurs when the plugin is enabled or started to pull up the plugin.
@@ -63,7 +63,7 @@ Historically, incremental migrations such as `002..013` and `002_social_provider
 The correct approach is to write the changes into a **newly numbered delta file** (for example, `002_social_provider_one_enabled.sql`), leaving the `001_init.sql` bytes unchanged. If `001` was indeed edited in place on a local development database and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
 
 ```bash
-bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh   # Clear the data volume and then re-initialize it
+bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh   # Clear the data volume and then re-initialize it
 ```
 
 In production or databases with existing data, it is prohibited to delete ledger lines to bypass the checksum check; if it is indeed a break-glass operation and maintenance operation, it must be backed up first and migrated with new numbers to make up for the differences.

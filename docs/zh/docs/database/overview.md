@@ -35,7 +35,7 @@
 
 ### 三种数据库身份
 
-由 `deploy/db/postgres-init.sql` 创建并授权（`999_roles.sql` 在空数据目录首次初始化时最后执行）：
+由 `../build/deploy/config/postgres/postgres-init.sql` 创建并授权（`999_roles.sql` 在空数据目录首次初始化时最后执行）：
 
 | 角色 | 属性 | 用途 | 对应 YAML 字段 |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@
 | `dragz_migrate` | `NOSUPERUSER NOBYPASSRLS`（拥有 public 表/视图/函数所有权） | `Bootstrap()` 核心迁移、`plugin.sql` 引导语句、插件迁移、种子修复 | `Database.MigrateDataSource`（留空回退 `DataSource`） |
 | `dragz_platform` | `BYPASSRLS` | 平台超管控制台跨租户读、登录前按租户 slug 查成员、跨租户后台任务 | `Database.PlatformDataSource` |
 
-`postgres-init.sql` 是幂等脚本，可对已有库手动执行 `psql "$DSN" -f deploy/db/postgres-init.sql` 修复角色与授权；生产环境必须随后执行 `ALTER ROLE ... WITH PASSWORD` 改掉脚本里的开发默认密码（`dragz_app`/`dragz_migrate`/`dragz_platform`）。
+`postgres-init.sql` 是幂等脚本，可对已有库手动执行 `psql "$DSN" -f ../build/deploy/config/postgres/postgres-init.sql` 修复角色与授权；生产环境必须随后执行 `ALTER ROLE ... WITH PASSWORD` 改掉脚本里的开发默认密码（`dragz_app`/`dragz_migrate`/`dragz_platform`）。
 
 ### 强制外键自检
 

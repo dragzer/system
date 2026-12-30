@@ -16,8 +16,8 @@
 ### 2.1 只起基础设施，Go 跑源码
 
 ```bash
-# 启动 postgres + redis（使用 deploy/compose/docker-compose.dev-infra.yml）
-bash deploy/dev/infra.sh
+# 启动 postgres + redis（使用 ../build/deploy/compose/compose.yaml）
+bash ../build/deploy/dev-cli/infra.sh
 
 # 等待脚本提示 infrastructure is up 后，在两个终端分别启动 Go 进程：
 cd server
@@ -42,11 +42,11 @@ pnpm dev
 ```bash
 # 启动/重启 Go 服务（默认两个都重启；也可指定 admin-api 或 jobs-runner）
 # 若进程由 systemd 管理（active 或 enabled），脚本会自动改走 systemctl 重启而不是另起野进程
-bash deploy/dev/server.sh
-bash deploy/dev/server.sh admin-api
+bash ../build/deploy/dev-cli/server.sh
+bash ../build/deploy/dev-cli/server.sh admin-api
 
 # 启动/重启前端 Vite 开发服务器
-bash deploy/dev/admin.sh
+bash ../build/deploy/dev-cli/admin.sh
 ```
 
 特点：
@@ -58,7 +58,7 @@ bash deploy/dev/admin.sh
 
 Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows 跑 Vite 用浏览器访问」：
 
-- 前端直接 Windows PowerShell 运行 `deploy/dev/admin.bat` 或 `deploy/dev/admin.ps1`，或在 `admin` 下 `pnpm dev`。
+- 前端直接 Windows PowerShell 运行 `../build/deploy/dev-cli/admin.bat` 或 `../build/deploy/dev-cli/admin.ps1`，或在 `admin` 下 `pnpm dev`。
 - 前端 `vite.config.ts` 的 `resolveApiTarget()` 对 Windows 做了专门处理：
   1. 优先使用环境变量 `VITE_API_TARGET`；
   2. Vitest 运行时固定 `http://127.0.0.1:5280`（避免并发 worker 探测阻塞测试）；
@@ -78,8 +78,8 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 | `admin-api.docker.yaml` / `jobs-runner.docker.yaml` | 容器网络内配置（host 为 `postgres`） | 数据库 `dragz_admin` |
 
 :::caution 注意 `local.yaml` 与 Compose 初始化库名不一致！
-`deploy/compose/docker-compose.dev-infra.yml` 里 `POSTGRES_DB` 是 **`dragz_admin`**，而 `admin-api.local.yaml` 里的 DSN 默认指向 **`dragz_clean_local`**！直接用 `infra.sh` 起容器再 `go run -f etc/admin-api.local.yaml` 时，需要：
-1. 在 `postgres` 容器里手动 `CREATE DATABASE dragz_clean_local` 并执行 `deploy/db/postgres-init.sql` 对该库授权，或
+`../build/deploy/compose/compose.yaml` 里 `POSTGRES_DB` 是 **`dragz_admin`**，而 `admin-api.local.yaml` 里的 DSN 默认指向 **`dragz_clean_local`**！直接用 `infra.sh` 起容器再 `go run -f etc/admin-api.local.yaml` 时，需要：
+1. 在 `postgres` 容器里手动 `CREATE DATABASE dragz_clean_local` 并执行 `../build/deploy/config/postgres/postgres-init.sql` 对该库授权，或
 2. 把 `etc/admin-api.local.yaml`（不提交个人修改，或复制一份个人 yaml）里的 DSN 数据库名改为 `dragz_admin`，并确保本机 5432 连的是这套容器而不是另一个本地原生 Postgres。
 :::
 
@@ -94,8 +94,8 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 如果数据卷是在引入 `postgres-init.sql` **之前**创建的老卷，里面只有 `dragz_admin` 超级用户，必须手工补建三个角色（initdb 不会重跑）：
 
 ```bash
-docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml \
-  exec -T postgres psql -U dragz_admin -d dragz_admin < deploy/db/postgres-init.sql
+docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml \
+  exec -T postgres psql -U dragz_admin -d dragz_admin < ../build/deploy/config/postgres/postgres-init.sql
 ```
 
 若超级用户密码不是默认的，把命令里的用户名替换为实际 `POSTGRES_USER`。
@@ -127,4 +127,4 @@ pnpm test               # vitest run
 2. 如果浏览器登录后一直 401 或登录接口跨域异常：开发环境走 Vite `/api` 同源代理（前端请求 `VITE_GLOB_API_URL=/api`），不要在前端绕过代理直接写死后端 IP 导致 Cookie `SameSite` 或跨域问题。
 3. 如果启动报 `schema migration ... was edited after it was applied`：你本地修改了已入库的核心迁移文件，恢复该文件并把改动写成新编号文件，或删除本地数据卷重新初始化（见 [数据库迁移机制](/database/migration)）。
 4. 如果启动报 `system:oauth-audit:query` 找不到归属菜单：全新库缺少 `system_oauth_audit` 菜单行，按 [启动与数据库问题](/faq/startup) 中的 SQL 补一行即可。
-5. 想重置数据库到完全干净状态（WSL2/Linux）：`bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh`。
+5. 想重置数据库到完全干净状态（WSL2/Linux）：`bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh`。

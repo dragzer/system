@@ -15,6 +15,6 @@ k3s 的清单、配置模板、部署脚本与说明文档已整体迁到 [dragz
 
 与核心仓库相关的约定不变：
 
-- 数据库仍由 `deploy/db/postgres-init.sql` 创建 `dragz_app` / `dragz_migrate` / `dragz_platform` 三个身份并授权；应用连接串的 `Database.DataSource` 必须使用 `dragz_app`（无 `BYPASSRLS`），否则行级隔离不生效。
+- 数据库仍由 `../build/deploy/config/postgres/postgres-init.sql` 创建 `dragz_app` / `dragz_migrate` / `dragz_platform` 三个身份并授权；应用连接串的 `Database.DataSource` 必须使用 `dragz_app`（无 `BYPASSRLS`），否则行级隔离不生效。
 - 线上必须关闭开发便利项：`AllowDevSecrets: false`、`CookieSecure: true`、非默认密钥、`DB_BIND_IP` 仅绑定内网地址；细节见 `dragzer/build/docs/secrets.md`。
 - 核心迁移位于 `server/migrations/`（`001` 基线 + 后续 `NNN_*.sql`）；插件自有迁移随插件包下发，由 `admin-api` 启动时以 `dragz_migrate` 身份执行。
