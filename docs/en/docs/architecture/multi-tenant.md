@@ -66,9 +66,9 @@ Configure DSN correspondence:
 - `Database.MigrateDataSource` → `ctx.SchemaDB`;
 - `Database.PlatformDataSource` → `ctx.PlatformDB`.
 
-### What did `../build/deploy/config/postgres/postgres-init.sql` do?
+### What did `deploy/db/postgres-init.sql` do?
 
-The library built for the Postgres image (`../build/deploy/docker/`) naturally has three roles:
+The library built for the Postgres image (`deploy/db/Dockerfile.postgres`) naturally has three roles:
 
 1. Use `DO $$ ... $$` idempotently to create the three missing roles (if they already exist, the password will not be overwritten to facilitate the persistence of password changes);
 2. Use `ALTER ROLE` **to force reassertion of character attributes** (for example, to prevent someone from manually adding `BYPASSRLS` to `dragz_app` to leave a backdoor);

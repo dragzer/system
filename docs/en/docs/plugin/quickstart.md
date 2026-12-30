@@ -38,7 +38,7 @@ dzb staging -system ../system -workspace ../staging -force
 # 2. Assemble the plug-in source code into staging (copy into server/plugins/demo, front-end page, and apply patches)
 dzb assemble -workspace ../staging -dir ./demo
 
-# 3. Build and run the backend in staging (see ../build/deploy/dev-cli/server.sh or go run ./cmd/admin-api)
+# 3. Build and run the backend in staging (see deploy/dev/server.sh or go run ./cmd/admin-api)
 cd ../staging/server && go build ./... && go test ./plugins/all/...
 ```
 

@@ -35,7 +35,7 @@ Core rules:
 
 ### Three database identities
 
-Created and authorized by `../build/deploy/config/postgres/postgres-init.sql` (`999_roles.sql` is executed last when the empty data directory is first initialized):
+Created and authorized by `deploy/db/postgres-init.sql` (`999_roles.sql` is executed last when the empty data directory is first initialized):
 
 | role | Properties | Purpose | Corresponding YAML field |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ Created and authorized by `../build/deploy/config/postgres/postgres-init.sql` (`
 | `dragz_migrate` | `NOSUPERUSER NOBYPASSRLS` (has public table/view/function ownership) | `Bootstrap()` core migration, `plugin.sql` boot statement, plugin migration, seed repair | `Database.MigrateDataSource` (leave blank to return to `DataSource`) |
 | `dragz_platform` | `BYPASSRLS` | The platform super management console can read across tenants, check members by tenant slug before logging in, and perform cross-tenant background tasks. | `Database.PlatformDataSource` |
 
-`postgres-init.sql` is an idempotent script. You can manually execute `psql "$DSN" -f ../build/deploy/config/postgres/postgres-init.sql` on existing libraries to repair roles and authorizations; in the production environment, you must then execute `ALTER ROLE ... WITH PASSWORD` to change the development default password (`dragz_app`/`dragz_migrate`/`dragz_platform`) in the script.
+`postgres-init.sql` is an idempotent script. You can manually execute `psql "$DSN" -f deploy/db/postgres-init.sql` on existing libraries to repair roles and authorizations; in the production environment, you must then execute `ALTER ROLE ... WITH PASSWORD` to change the development default password (`dragz_app`/`dragz_migrate`/`dragz_platform`) in the script.
 
 ### Force foreign key self-test
 

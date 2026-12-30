@@ -52,7 +52,7 @@ WHERE p.code = 'operations' AND p.deleted_at IS NULL
 ### 解决
 
 - **正规做法（生产/共享环境）**：把原文件恢复为原始字节内容，把新增 DDL/数据变更写成一个**新编号**文件（如 `003_xxx.sql`），命名符合 `NNN_snake_name.sql` 且三位前缀不重复。
-- **纯本地一次性开发库**：确认数据可丢弃时，执行 `bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh` 清空数据卷后由 Docker 重新初始化全新库。
+- **纯本地一次性开发库**：确认数据可丢弃时，执行 `bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh` 清空数据卷后由 Docker 重新初始化全新库。
 
 插件迁移报 `migration checksum mismatch: plugin=...` 同理：不要改已应用的插件迁移 SQL，新增一个版本号更大的 `plugin.Migration` 文件。详见 [数据库迁移机制](/database/migration)。
 
@@ -72,7 +72,7 @@ WHERE p.code = 'operations' AND p.deleted_at IS NULL
      MigrateDataSource: postgres://dragz_migrate:...@127.0.0.1:5432/dragz_admin?sslmode=disable
      PlatformDataSource: postgres://dragz_platform:...@127.0.0.1:5432/dragz_admin?sslmode=disable
    ```
-2. 如果数据库角色还不存在（老卷升级），用初始化超级用户执行 `../build/deploy/config/postgres/postgres-init.sql` 创建角色、移交表所有权并授权（生产执行后记得改默认密码）。详见 [权限与租户表结构](/database/tables-core)。
+2. 如果数据库角色还不存在（老卷升级），用初始化超级用户执行 `deploy/db/postgres-init.sql` 创建角色、移交表所有权并授权（生产执行后记得改默认密码）。详见 [权限与租户表结构](/database/tables-core)。
 
 ## 4. 启动报 `database application role ... is a superuser or has BYPASSRLS`
 
@@ -112,7 +112,7 @@ database application role "..." is a superuser or has BYPASSRLS; use a separate 
 
 ### 端口被占用（5432 / 6379 / 5280 / 5279）
 
-本地开发时复制一份 `../build/deploy/compose/compose.yaml` 改宿主机端口后用 `docker compose -f <副本> up -d` 启动即可，不要直接改仓库里的 compose 文件；生产端口覆盖方式见 [Docker Compose 部署](/deploy/docker)。
+本地开发时复制一份 `deploy/compose/docker-compose.dev-infra.yml` 改宿主机端口后用 `docker compose -f <副本> up -d` 启动即可，不要直接改仓库里的 compose 文件；生产端口覆盖方式见 [Docker Compose 部署](/deploy/docker)。
 
 ### `admin-api` 容器一直 unhealthy 或 `up.sh` 等待 `/api/health` 超时
 
@@ -127,7 +127,7 @@ docker logs --tail=100 dragz-admin-api-1
 ```
 
 常见原因排序：
-1. `postgres` 健康检查未过 → `admin-api` 根本没有可用数据库；先确认 `bash ../build/deploy/dev-cli/infra.sh` 已把 postgres 拉起（`docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml ps`）。
+1. `postgres` 健康检查未过 → `admin-api` 根本没有可用数据库；先确认 `bash deploy/dev/infra.sh` 已把 postgres 拉起（`docker compose --project-directory deploy -f deploy/compose/docker-compose.dev-infra.yml ps`）。
 2. 全新库触发本文第 1 条的 `system_oauth_audit` 未归属错误。
 3. 老卷上的 `001_init` 校验和被改动（第 2 条）。
 4. `jobs-runner` 或 API 的 `DATABASE` 连的是宿主机 `127.0.0.1`：容器里 `127.0.0.1` 是容器自己，容器配置必须用服务名 `postgres`（参考 `server/etc/admin-api.docker.yaml`）。

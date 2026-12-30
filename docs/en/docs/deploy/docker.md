@@ -1,30 +1,38 @@
-# Docker Compose deployment (unified in the build repository)
+# Docker Compose full-stack deployment (moved to build warehouse)
 
-This repository keeps only host sources and documentation. Local development infrastructure (postgres + redis), the development CLI, image builds, full-stack Compose orchestration, k3s manifests and release artifacts all live under `deploy/` in [dragzer/build](https://github.com/dragzer/build).
+This repository only retains **local development infrastructure**: `deploy/compose/docker-compose.dev-infra.yml` (only `postgres` + `redis`) and `deploy/dev/*` development scripts (see [Local source code development and deployment](/deploy/local-dev)).
 
-## Ownership quick reference
+The construction of business images (`admin-api`, `jobs-runner`, `admin-web`, `postgres`), Compose full-stack orchestration, k3s manifest, release products and `release.lock.json`/BOM are all maintained in the [dragzer/build](https://github.com/dragzer/build) warehouse, which is completed by `dzb` CLI based on the installed staging root directory.
 
-| Content | Location |
+## Attribution quick check
+
+| content | Current location |
 | --- | --- |
-| Local development CLI (infra / server / admin / plugin-run) | `dragzer/build/deploy/dev-cli/` |
-| Local development GUI | `dragzer/build/deploy/dev-gui/` (`build/bin/dev-gui.exe`) |
-| Local dev infrastructure (postgres + redis) | `dragzer/build/deploy/compose/compose.yaml` |
-| RLS roles and grants SQL | `dragzer/build/deploy/config/postgres/postgres-init.sql` |
-| Image Dockerfiles | `dragzer/build/deploy/docker/` |
-| Deploy scripts (deploy.sh / migrate.sh / backup.sh, etc.) | `dragzer/build/deploy/scripts/` |
-| k3s manifests and scripts | `dragzer/build/deploy/k8s/` |
-| Staging, validation, packaging, release | `dzb` CLI (see `dragzer/build/README.md` and `docs/deploy.md`) |
+| Image Dockerfile | `dragzer/build` of `targets/{server/admin-api,server/jobs-runner,admin-web,postgres}` |
+| Full stack Compose (local/production infrastructure) | `dragzer/build` of `deploy/local/compose/{docker-compose.yml,docker-compose.local.yml}` and `deploy/prod/compose/docker-compose.prod-infra.yml` |
+| Deployment script (`up.sh`/`ps.sh`/`logs.sh`/`down.sh`/`reset.sh`) | `dragzer/build` of `deploy/local/` (Windows `.bat` wrappers call WSL bash) |
+| k3s manifests and scripts | `dragzer/build` of `deploy/prod/k3s/` |
+| Assembly, verification, packaging, distribution | `dzb` CLI (see `dragzer/build/README.md` and `docs/deploy.md`) |
+| Local development infrastructure (postgres + redis) | This warehouse `deploy/compose/docker-compose.dev-infra.yml` |
+| RLS roles and authorization SQL | This warehouse `deploy/db/postgres-init.sql` |
 
-For local source development see [Local source code development](/deploy/local-dev), or run `dev-gui` directly.
+## Database initialization conventions you still need to know
 
-## Database initialization
+`deploy/db/Dockerfile.postgres` in this warehouse bakes the SQL file into the image `/docker-entrypoint-initdb.d/`:
 
-`build/deploy/compose/compose.yaml` mounts `config/postgres/postgres-init.sql` as `/docker-entrypoint-initdb.d/10-roles.sql`. It runs once on an empty volume, creating the `dragz_app` / `dragz_migrate` / `dragz_platform` roles and handing the `public` schema to `dragz_migrate`. `deploy/scripts/migrate.sh` re-runs the idempotent script against existing databases and resets role passwords from `deploy/.env`.
+```dockerfile
+COPY server/migrations/*.sql /docker-entrypoint-initdb.d/
+COPY deploy/db/postgres-init.sql /docker-entrypoint-initdb.d/999_roles.sql
+```
+
+- Benefits: It does not rely on the host directory of Docker Desktop, bind mount file sharing (the library can also be started directly on Windows unshared paths or CI runner).
+- `999_roles.sql` is deliberately executed after all `00N_*.sql` migrations to ensure that when it resets table/function ownership to `dragz_migrate` and authorizes `dragz_app`/`dragz_platform`, all tables created by migration already exist.
+- The SQL in the mirror is only executed once when the data volume is empty for the first time (initdb mechanism). Subsequent changes to `server/migrations/` will not automatically apply to the existing volume. Instead, the `schema_migration` ledger increment when `admin-api` is started will be used to complete the new number migration. Plugin migration is executed as `dragz_migrate` when initiated by `admin-api`.
 
 ## Production deployment
 
-For production (full-stack Compose, K3s, monitoring, hardening), see the `dragzer/build` docs:
+For formal deployment (Compose full stack, K3s, monitoring alarms, online reinforcement), please read the deployment document of `dragzer/build` directly:
 
-- `dragzer/build/docs/deploy.md`
-- `dragzer/build/docs/release.md`
-- `dragzer/build/docs/secrets.md`
+- `dragzer/build/docs/deploy.md` (image construction, Compose startup, k3s process, deployment package)
+- `dragzer/build/docs/release.md` (released with `release.lock.json`/BOM)
+- `dragzer/build/docs/secrets.md` (production key and strong checksum)

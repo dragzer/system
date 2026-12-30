@@ -50,19 +50,20 @@ server/
   migrations/         bootstrap scripts that run only on an empty database
   docs/               official documentation pages (zh-CN, per section; site shell lives in dragzer/build/website/)
   etc/                config samples
+deploy/               local dev infrastructure (postgres/redis compose) and deploy/dev scripts
 admin/       admin frontend
 images/               single source of truth for documentation screenshots (en/ English UI, cn/ Chinese UI; admin shots flat)
 ```
 
 ## Quick start
 
-Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `../build/deploy/dev-cli/admin.ps1` / `admin.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
+Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `deploy/dev/admin.ps1` / `admin.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh             # start postgres + redis (containers, dev only)
-bash ../build/deploy/dev-cli/server.sh           # build + start admin-api and jobs-runner on the host
-bash ../build/deploy/dev-cli/admin.sh          # start the admin-ui Vite dev server (5279)
-bash ../build/deploy/dev-cli/infra.sh --stop      # stop postgres + redis
+bash deploy/dev/infra.sh             # start postgres + redis (containers, dev only)
+bash deploy/dev/server.sh           # build + start admin-api and jobs-runner on the host
+bash deploy/dev/admin.sh          # start the admin-ui Vite dev server (5279)
+bash deploy/dev/infra.sh --stop      # stop postgres + redis
 ```
 
 After startup:
@@ -72,12 +73,12 @@ After startup:
 - Metrics (Prometheus text): <http://127.0.0.1:5280/api/metrics>, after turning on `Metrics.Enabled`
 - Default account `admin` / `Dragz123` (development mode `AllowDevSecrets=true` logs in directly without a forced password change; production still forces a change to a configured strong password)
 
-Production images, Compose stacks, k3s manifests, release artifacts and the local development CLI are maintained in the [dragzer/build](https://github.com/dragzer/build) repository (`deploy/dev-gui`, `deploy/dev-cli` and the `dzb` CLI); this repository keeps only host sources and documentation.
+Production images, Compose stacks, k3s manifests and release artifacts are built and shipped from the [dragzer/build](https://github.com/dragzer/build) repository (`dzb` CLI); this repository only keeps the local dev infrastructure under `deploy/`.
 
 ## Local development (backend outside containers)
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh                         # start postgres + redis only
+bash deploy/dev/infra.sh                         # start postgres + redis only
 
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml

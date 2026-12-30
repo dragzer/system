@@ -2,7 +2,7 @@
 
 本章带你在 **10 分钟内**把 **知序**跑起来。本仓库提供**本地开发**的两种运行方式（生产全栈镜像与部署见 [Docker Compose 部署](/deploy/docker)，其资产位于 `dragzer/build` 仓库）：
 
-- **方式一（推荐体验）**：`../build/deploy/dev-cli/` 脚本启动本地基础设施容器，并在宿主机编译启动后端与前端。
+- **方式一（推荐体验）**：`deploy/dev/` 脚本启动本地基础设施容器，并在宿主机编译启动后端与前端。
 - **方式二（最贴近二次开发）**：Docker 只跑 PostgreSQL + Redis，后端用 `go run`、前端用 Vite 跑在宿主机上，改代码即时生效。
 
 ## 1. 环境要求
@@ -11,31 +11,31 @@
 | --- | --- |
 | 本地基础设施（PostgreSQL + Redis） | Linux 上的 Docker Engine + Compose v2 + Bash；**Windows 必须在 WSL2 内执行**，不支持在 Git Bash 中运行脚本，也不支持 macOS |
 | 本地源码开发（后端） | 上述基础设施环境 + Go 工具链（`go.mod` 声明 `go 1.26.0`）；建议同样在 Linux / WSL2 内 |
-| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可以配合 `../build/deploy/dev-cli/admin.bat` / `.ps1` |
+| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可以配合 `deploy/dev/admin.bat` / `.ps1` |
 
 :::warning Windows 用户必读
-`../build/deploy/dev-cli/` 下的 `infra.sh` / `server.sh` / `admin.sh` **只支持 Linux / WSL2**。Windows 上请进入 WSL 发行版后再执行；仓库里的 `.bat` / `.ps1` 只覆盖 Windows 原生启动/重启前端 Vite 进程的场景。
+`deploy/dev/` 下的 `infra.sh` / `server.sh` / `admin.sh` **只支持 Linux / WSL2**。Windows 上请进入 WSL 发行版后再执行；仓库里的 `.bat` / `.ps1` 只覆盖 Windows 原生启动/重启前端 Vite 进程的场景。
 :::
 
-## 2. 方式一：`../build/deploy/dev-cli/` 脚本一键启动
+## 2. 方式一：`deploy/dev/` 脚本一键启动
 
 在仓库根目录执行：
 
 ```bash
 # 拉起本地基础设施容器（仅 postgres + redis）
-bash ../build/deploy/dev-cli/infra.sh
+bash deploy/dev/infra.sh
 
 # 编译并启动 admin-api 与 jobs-runner（输出到 .runlogs/，含健康检查）
-bash ../build/deploy/dev-cli/server.sh
+bash deploy/dev/server.sh
 
 # 启动前端 Vite 开发服务器（5279）
-bash ../build/deploy/dev-cli/admin.sh
+bash deploy/dev/admin.sh
 ```
 
 启动后验证状态与日志：
 
 ```bash
-bash ../build/deploy/dev-cli/server.sh --help           # 查看后端脚本用法
+bash deploy/dev/server.sh --help           # 查看后端脚本用法
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
 tail -f .runlogs/admin-api.host.log         # 后端日志
 ```
@@ -43,9 +43,9 @@ tail -f .runlogs/admin-api.host.log         # 后端日志
 停止与重置：
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh --stop             # 停止基础设施容器，保留数据卷
+bash deploy/dev/infra.sh --stop             # 停止基础设施容器，保留数据卷
 # 清库重建：停止并删除数据卷后重新拉起
-bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh
+bash deploy/dev/infra.sh --stop && docker volume rm dragz_postgres-data dragz_redis-data && bash deploy/dev/infra.sh
 ```
 
 ### 启动后的访问地址
@@ -70,15 +70,15 @@ bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_po
 
 ## 3. 方式二：本地源码开发（手动运行进程）
 
-这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `../build/deploy/dev-cli/server.sh` 与 `../build/deploy/dev-cli/admin.sh` 管理进程）。
+这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `deploy/dev/server.sh` 与 `deploy/dev/admin.sh` 管理进程）。
 
 ### 第一步：只启动 PostgreSQL 和 Redis
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh
+bash deploy/dev/infra.sh
 ```
 
-基础设施由 `../build/deploy/compose/compose.yaml` 定义，数据卷在停止后保留。
+基础设施由 `deploy/compose/docker-compose.dev-infra.yml` 定义，数据卷在停止后保留。
 
 ### 第二步：启动后端服务
 
@@ -134,7 +134,7 @@ Metrics:
 本机 5432 / 6379 已被占用时，不要直接改仓库里的 compose 文件，可复制一份本地 override 并在命令里显式指定（或临时停掉占用端口的进程）：
 
 ```bash
-cp ../build/deploy/compose/compose.yaml /tmp/dev-infra.local.yml
+cp deploy/compose/docker-compose.dev-infra.yml /tmp/dev-infra.local.yml
 # 修改 /tmp/dev-infra.local.yml 里的 ports 后：
 docker compose -f /tmp/dev-infra.local.yml up -d
 ```
