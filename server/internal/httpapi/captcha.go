@@ -11,13 +11,14 @@ import (
 
 	"dragz-admin/server/internal/app"
 	"dragz-admin/server/internal/captcha"
+	apierrors "dragz-admin/server/internal/pkg/errors"
 )
 
 const (
-	captchaTTLSeconds      = 300
-	captchaRedisPrefix     = "login:captcha:"
-	captchaFailRedisPrefix = "login:fail-count:"
-	captchaNeedTTLSeconds  = 1800
+	defaultCaptchaTtlMinutes = 5
+	captchaRedisPrefix       = "login:captcha:"
+	captchaFailRedisPrefix   = "login:fail-count:"
+	captchaNeedTTLSeconds    = 1800
 )
 
 // shouldRequireCaptcha: the switch is absolute — when enabled, every login attempt requires a captcha.
@@ -40,9 +41,21 @@ type captchaIssueResponse struct {
 
 func captchaIssueHandler(ctx *app.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		kind := captcha.KindSlide
-		if settings, err := ctx.Auth.LoginSecuritySettings(r.Context()); err == nil {
-			kind = captcha.NormalizeKind(settings.CaptchaType)
+		settings, err := ctx.Auth.LoginSecuritySettings(r.Context())
+		if err != nil {
+			fail(w, r, http.StatusInternalServerError, apierrors.CodeInternal, "errors.captcha_unavailable")
+			return
+		}
+		// security.captcha.type = 0 turns verification off: refuse to mint a
+		// puzzle instead of silently falling back to the slide style.
+		if !shouldRequireCaptcha(settings.CaptchaEnabled) {
+			fail(w, r, http.StatusForbidden, apierrors.CodeFeatureDisabled, "errors.captcha_disabled")
+			return
+		}
+		kind := captcha.NormalizeKind(settings.CaptchaType)
+		ttlSeconds := defaultCaptchaTtlMinutes * 60
+		if settings.CaptchaTtlMinutes >= 1 && settings.CaptchaTtlMinutes <= 60 {
+			ttlSeconds = settings.CaptchaTtlMinutes * 60
 		}
 		challenge, err := captcha.Issue(string(kind))
 		if err != nil {
@@ -50,7 +63,7 @@ func captchaIssueHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 		id := strings.ReplaceAll(uuid.NewString(), "-", "")
-		if err := ctx.Cache.SetexCtx(r.Context(), captchaRedisPrefix+id, string(challenge.Answer), captchaTTLSeconds); err != nil {
+		if err := ctx.Cache.SetexCtx(r.Context(), captchaRedisPrefix+id, string(challenge.Answer), ttlSeconds); err != nil {
 			fail(w, r, http.StatusInternalServerError, 50000, "errors.captcha_unavailable")
 			return
 		}
@@ -64,7 +77,7 @@ func captchaIssueHandler(ctx *app.Context) http.HandlerFunc {
 			PieceSize:    challenge.PieceSize,
 			PieceTop:     challenge.PieceTop,
 			ChallengeLen: challenge.ChallengeLen,
-			ExpiresIn:    captchaTTLSeconds,
+			ExpiresIn:    ttlSeconds,
 		})
 	}
 }
@@ -80,7 +93,7 @@ func loginChallengeHandler(ctx *app.Context) http.HandlerFunc {
 		if lockMinutes <= 0 {
 			lockMinutes = 30
 		}
-		// lockMinutes mirrors security.login.lockMinutes (账号锁定分钟数) for login UI progress.
+		// lockMinutes mirrors security.login.lockMinutes (账号锁定时长) for login UI progress.
 		// passwordResetChannel is resolved on every call so 网站配置 → 密码找回
 		// edits and mail/SMS default-account changes reflect without a restart.
 		ok(w, r, map[string]any{

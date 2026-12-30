@@ -320,6 +320,23 @@ describe('LoginPage 滑块验证', () => {
     }));
   });
 
+  it('验证码签发被拒（已关闭验证）时立即收起窗口并切回滑块', async () => {
+    mocks.loginChallengeApi.mockResolvedValueOnce({ captchaRequired: true, lockMinutes: 30 });
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false, lockMinutes: 30 });
+    mocks.issueCaptchaApi.mockRejectedValueOnce({
+      response: { status: 403, data: { code: 50301, message: '登录验证码验证已关闭' } },
+    });
+    render(<LoginPage />);
+    await fillCredentials();
+    fireEvent.click(await screen.findByRole('button', { name: /登\s*录/ }));
+    await waitFor(() => expect(mocks.issueCaptchaApi).toHaveBeenCalledTimes(1));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('login-submit')).not.toBeInTheDocument();
+    expect(screen.getByRole('slider')).toBeInTheDocument();
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
+
   it('无验证码模式切换回开启验证：滑块控件切回「登录」按钮', async () => {
     mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false });
     render(<LoginPage />);

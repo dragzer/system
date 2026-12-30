@@ -60,6 +60,7 @@
   "errors.captcha_invalid": "Captcha verification failed; please refresh the code and try again",
   "errors.captcha_expired": "The captcha has expired; please refresh it and try again",
   "errors.captcha_type_invalid": "Unsupported captcha style",
+  "errors.captcha_disabled": "Captcha verification is disabled",
   "errors.token_issue_failed": "Failed to issue token",
   "errors.session_create_failed": "Failed to create login session",
   "errors.refresh_invalid": "Invalid refresh token",

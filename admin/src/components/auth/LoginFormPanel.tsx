@@ -112,6 +112,7 @@ export function LoginFormPanel() {
   const [passwordResetChannel, setPasswordResetChannel] = useState<PasswordResetChannel>('');
   const [, forceScaleRefresh] = useState(0);
   const [shakeFields, setShakeFields] = useState({ username: false, password: false });
+  const [challengeSyncTick, setChallengeSyncTick] = useState(0);
 
   const dragStart = useRef<{ clientX: number; base: number } | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
@@ -195,6 +196,9 @@ export function LoginFormPanel() {
       setCaptcha(null);
       setCaptchaExpiresAt(0);
       setFeedback('error');
+      // The backend refuses to mint a puzzle once verification is switched off;
+      // re-read the policy so the modal can close and the slider takes over.
+      setChallengeSyncTick((tick) => tick + 1);
       return false;
     } finally {
       if (seq === refreshSeqRef.current && mountedRef.current) setCaptchaLoading(false);
@@ -722,6 +726,14 @@ export function LoginFormPanel() {
       document.removeEventListener('visibilitychange', syncChallenge);
     };
   }, [form, loadChallenge]);
+
+  // 验证码签发失败（例如刚好切换为「关闭验证」被后端拒绝）时立即重读策略，
+  // 不等下一次轮询就收起窗口并切换登录控件。
+  useEffect(() => {
+    if (challengeSyncTick === 0) return;
+    const username = (form.getFieldValue('username') as string | undefined) ?? '';
+    void loadChallenge(username, { silent: true });
+  }, [challengeSyncTick, form, loadChallenge]);
 
   useEffect(() => {
     if (configuredAccountLockMs <= 0) return;
