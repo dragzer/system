@@ -1,6 +1,0 @@
-**
-!server/
-!server/migrations/
-!server/migrations/*.sql
-!deploy/
-!deploy/db/postgres-init.sql
