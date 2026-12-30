@@ -156,7 +156,7 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 
 先用 `dzb staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
-每个插件仓库自带文档（`docs/`）与 CI；插件本地装配与运行入口统一在 `dragzer/build/deploy/dev-cli/plugin-run.sh`。
+每个插件仓库自带文档（`docs/`）、独立运行/部署脚本（`deploy/run.sh`）与 CI。
 
 ## 文档索引
 

@@ -158,7 +158,7 @@ The core host lives in this repository (`dragzer/system`); business plugins are 
 
 Prepare `<staging>` first with `dzb staging -system . -workspace <staging> -force`; the build CLI comes from [dragzer/build](https://github.com/dragzer/build) releases.
 
-Each plugin repository ships its own docs (`docs/`) and CI; the local assembly and run entry point is `dragzer/build/deploy/dev-cli/plugin-run.sh`.
+Each plugin repository ships its own docs (`docs/`), standalone run/deploy script (`deploy/run.sh`) and CI.
 
 ## Documentation index
 
