@@ -19,6 +19,7 @@ import {
   publicAuthProvidersApi,
   startOAuthApi,
   type CaptchaKind,
+  type LoginChallengeResult,
   type PasswordResetChannel,
 } from '@/api/auth';
 import { getSignupStatus } from '@/api/lifecycle';
@@ -74,6 +75,8 @@ const SLIDE_KEYBOARD_STEP = 8;
 const SLIDE_KEYBOARD_BIG_STEP = 24;
 const VERIFY_PASS_DELAY_MS = 900;
 const EMPTY_FIELD_SHAKE_MS = 400;
+/** How often the login page re-reads the public challenge policy while visible. */
+const CHALLENGE_POLL_MS = 5_000;
 
 export function LoginFormPanel() {
   const { t } = useTranslation();
@@ -120,6 +123,8 @@ export function LoginFormPanel() {
   const submittingRef = useRef(false);
   const committingRef = useRef(false);
   const refreshSeqRef = useRef(0);
+  const challengeSeqRef = useRef(0);
+  const captchaRequiredRef = useRef(false);
   const mountedRef = useRef(true);
   const successTimerRef = useRef<number | null>(null);
   const errorRefreshTimerRef = useRef<number | null>(null);
@@ -136,6 +141,7 @@ export function LoginFormPanel() {
   const verifying = modalOpen && captchaRequired;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
+  captchaRequiredRef.current = captchaRequired;
   const showLockCountdown = locked && lockRemaining > 0;
   const getScale = useCallback(() => {
     const renderedWidth = trackRef.current?.clientWidth || SLIDE_TRACK_WIDTH;
@@ -203,21 +209,71 @@ export function LoginFormPanel() {
     return refreshCaptcha(force);
   }, [refreshCaptcha]);
 
-  const closeCaptchaModal = useCallback(() => {
-    if (submittingRef.current || feedback === 'verifying' || feedback === 'success') return;
+  // Drop every piece of captcha state: pending refreshes, timers and the
+  // credentials parked for the modal. Used both by the modal's close actions
+  // and when the backend turns captcha verification off mid-session.
+  const resetCaptchaSession = useCallback(() => {
     if (errorRefreshTimerRef.current !== null) {
       window.clearTimeout(errorRefreshTimerRef.current);
       errorRefreshTimerRef.current = null;
     }
+    // Invalidate any in-flight issueCaptcha response so it cannot repopulate
+    // the puzzle after the modal is gone.
+    refreshSeqRef.current += 1;
+    dragStart.current = null;
     setModalOpen(false);
     setCaptcha(null);
     setCaptchaExpiresAt(0);
     setSlideX(0);
+    setDraggingSlide(false);
     setClickPoints([]);
     setFeedback('idle');
     setExpired(false);
+    setCaptchaLoading(false);
     credentialsRef.current = null;
-  }, [feedback]);
+  }, []);
+
+  const closeCaptchaModal = useCallback(() => {
+    if (submittingRef.current || feedback === 'verifying' || feedback === 'success') return;
+    resetCaptchaSession();
+  }, [feedback, resetCaptchaSession]);
+
+  const applyChallenge = useCallback((result: LoginChallengeResult) => {
+    const nextRequired = Boolean(result.captchaRequired);
+    const previousRequired = captchaRequiredRef.current;
+    captchaRequiredRef.current = nextRequired;
+    if (previousRequired && !nextRequired) {
+      // 验证码样式被切换为「关闭验证」：收起可能正打开的验证码窗口，
+      // 登录入口改由无验证码的滑块控件承载。
+      resetCaptchaSession();
+    } else if (!previousRequired && nextRequired) {
+      // 重新开启验证码：滑块只属于无验证码登录，清掉拖动进度并切回「登录」按钮。
+      dragStart.current = null;
+      setDraggingSlide(false);
+      setSlideX(0);
+      setFeedback('idle');
+    }
+    setCaptchaRequired(nextRequired);
+    setPasswordResetChannel(result.passwordResetChannel === 'sms' || result.passwordResetChannel === 'email' ? result.passwordResetChannel : '');
+    if (typeof result.lockMinutes === 'number' && result.lockMinutes > 0) {
+      setConfiguredAccountLockMs(accountLockDurationMs(result.lockMinutes));
+    }
+  }, [resetCaptchaSession]);
+
+  const loadChallenge = useCallback(async (username: string, options?: { silent?: boolean }) => {
+    const seq = ++challengeSeqRef.current;
+    try {
+      const result = await loginChallengeApi(username);
+      if (seq !== challengeSeqRef.current || !mountedRef.current) return;
+      applyChallenge(result);
+    } catch {
+      if (seq !== challengeSeqRef.current || !mountedRef.current) return;
+      if (!options?.silent) {
+        // Fail closed: when login-challenge cannot be read, keep the entry hidden.
+        setPasswordResetChannel('');
+      }
+    }
+  }, [applyChallenge]);
 
   // 通用登录错误统一走认证胶囊 toast；验证码 invalid/expired 仍由滑块内联反馈处理。
   const showLoginError = useCallback((message: string) => {
@@ -646,19 +702,26 @@ export function LoginFormPanel() {
     }
     // Only learn whether this deployment requires a captcha. The puzzle itself is
     // fetched lazily when the user presses "Start verification", so the page opens clean.
-    void loginChallengeApi(saved)
-      .then((result) => {
-        setCaptchaRequired(result.captchaRequired);
-        setPasswordResetChannel(result.passwordResetChannel === 'sms' || result.passwordResetChannel === 'email' ? result.passwordResetChannel : '');
-        if (typeof result.lockMinutes === 'number' && result.lockMinutes > 0) {
-          setConfiguredAccountLockMs(accountLockDurationMs(result.lockMinutes));
-        }
-      })
-      .catch(() => {
-        // Fail closed: when login-challenge cannot be read, keep the entry hidden.
-        setPasswordResetChannel('');
-      });
-  }, [form]);
+    void loadChallenge(saved);
+  }, [form, loadChallenge]);
+
+  // 登录验证码样式可能在其它标签页或设备上被修改（例如切换为「关闭验证」）。
+  // 定时并回到页面时重新读取公开挑战参数，使验证码窗口与登录入口实时同步。
+  useEffect(() => {
+    const syncChallenge = () => {
+      if (document.visibilityState !== 'visible') return;
+      const username = (form.getFieldValue('username') as string | undefined) ?? '';
+      void loadChallenge(username, { silent: true });
+    };
+    const timer = window.setInterval(syncChallenge, CHALLENGE_POLL_MS);
+    window.addEventListener('focus', syncChallenge);
+    document.addEventListener('visibilitychange', syncChallenge);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncChallenge);
+      document.removeEventListener('visibilitychange', syncChallenge);
+    };
+  }, [form, loadChallenge]);
 
   useEffect(() => {
     if (configuredAccountLockMs <= 0) return;

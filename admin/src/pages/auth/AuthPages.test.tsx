@@ -296,6 +296,46 @@ describe('LoginPage 滑块验证', () => {
     }));
   });
 
+  it('验证码窗口打开时切换为关闭验证：关闭验证码窗口并切回滑块登录', async () => {
+    await renderLogin();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('login-submit')).toBeInTheDocument();
+
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false, lockMinutes: 30 });
+    fireEvent(window, new Event('focus'));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByAltText('滑块验证')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('login-submit')).not.toBeInTheDocument();
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+
+    // 滑块重新承担登录入口：拖动到底即可提交，不再携带验证码参数。
+    drag(slider, 0, 260);
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledTimes(1));
+    expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
+      captchaId: undefined,
+      captchaCode: undefined,
+      username: 'admin',
+    }));
+  });
+
+  it('无验证码模式切换回开启验证：滑块控件切回「登录」按钮', async () => {
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false });
+    render(<LoginPage />);
+    await fillCredentials();
+    const slider = await screen.findByRole('slider');
+    drag(slider, 0, 120);
+    expect(screen.queryByTestId('login-submit')).not.toBeInTheDocument();
+
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: true, lockMinutes: 30 });
+    fireEvent(window, new Event('focus'));
+
+    expect(await screen.findByTestId('login-submit')).toBeInTheDocument();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
+
   it('无验证码时滑到尽头且用户名为空则聚焦用户名且不弹出错误 toast', async () => {
     mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: false });
     render(<LoginPage />);
