@@ -325,7 +325,7 @@
     "captchaExpiredHint": "Click to refresh",
     "captchaVerifying": "Verifying, please wait",
     "captchaFailed": "Verification failed, please try again",
-    "captchaClickHint": "Click the characters in order",
+    "captchaClickHint": "Click the characters in order; click a marker again to undo",
     "captchaRotateHint": "Drag the slider to rotate the image until it is aligned",
     "captchaReset": "Reset",
     "captchaConfirm": "Confirm",

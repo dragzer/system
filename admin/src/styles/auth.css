@@ -2206,6 +2206,10 @@
   cursor: crosshair;
 }
 
+.auth-click-captcha-stage.is-removable-hover {
+  cursor: pointer;
+}
+
 .auth-click-captcha-marker {
   position: absolute;
   z-index: 3;
@@ -2222,6 +2226,14 @@
   font-weight: 600;
   pointer-events: none;
   transform: translate(-50%, -50%);
+  transition: transform 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+/* 悬停在已点选标记上：变红放大，提示再次点击可取消该点 */
+.auth-click-captcha-marker.is-removable {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ef4444 28%, transparent), 0 1px 4px rgb(15 23 42 / 35%);
+  transform: translate(-50%, -50%) scale(1.18);
 }
 
 /* 旋转验证码：主图 + 圆形缩略图；角度由共用的拼图滑块控制 */

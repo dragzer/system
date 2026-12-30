@@ -67,12 +67,44 @@ type CaptchaChallenge = {
 
 type ClickPoint = { x: number; y: number };
 
+type StageRect = { left: number; top: number; width: number; height: number };
+
+/**
+ * Index of the placed marker under the pointer, or -1. Hit testing runs in
+ * screen pixels so the removable area matches the rendered marker size no
+ * matter how the stage is scaled.
+ */
+function findClickPointIndex(
+  points: ClickPoint[],
+  clientX: number,
+  clientY: number,
+  rect: StageRect,
+  logicalWidth: number,
+  logicalHeight: number,
+): number {
+  if (rect.width <= 0 || rect.height <= 0 || logicalWidth <= 0 || logicalHeight <= 0) return -1;
+  let nearest = -1;
+  let nearestDist = CLICK_REMOVE_RADIUS_PX;
+  points.forEach((point, index) => {
+    const cx = rect.left + (point.x / logicalWidth) * rect.width;
+    const cy = rect.top + (point.y / logicalHeight) * rect.height;
+    const dist = Math.hypot(clientX - cx, clientY - cy);
+    if (dist <= nearestDist) {
+      nearestDist = dist;
+      nearest = index;
+    }
+  });
+  return nearest;
+}
+
 type SlideFeedback = 'idle' | 'verifying' | 'success' | 'error';
 
 const SLIDE_TRACK_WIDTH = 300;
 const SLIDE_HANDLE_WIDTH = 38;
 const SLIDE_KEYBOARD_STEP = 8;
 const SLIDE_KEYBOARD_BIG_STEP = 24;
+/** Screen-pixel radius around a placed click marker that toggles it off. */
+const CLICK_REMOVE_RADIUS_PX = 14;
 const VERIFY_PASS_DELAY_MS = 900;
 const EMPTY_FIELD_SHAKE_MS = 400;
 /** How often the login page re-reads the public challenge policy while visible. */
@@ -106,6 +138,7 @@ export function LoginFormPanel() {
   const [slideX, setSlideX] = useState(0);
   const [draggingSlide, setDraggingSlide] = useState(false);
   const [clickPoints, setClickPoints] = useState<ClickPoint[]>([]);
+  const [hoverPointIndex, setHoverPointIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<SlideFeedback>('idle');
   const [tenantName, setTenantName] = useState('');
   const [signupEnabled, setSignupEnabled] = useState(false);
@@ -174,6 +207,7 @@ export function LoginFormPanel() {
     setFeedback('idle');
     setExpired(false);
     setClickPoints([]);
+    setHoverPointIndex(null);
     dragStart.current = null;
     try {
       const result = await issueCaptchaApi();
@@ -231,6 +265,7 @@ export function LoginFormPanel() {
     setSlideX(0);
     setDraggingSlide(false);
     setClickPoints([]);
+    setHoverPointIndex(null);
     setFeedback('idle');
     setExpired(false);
     setCaptchaLoading(false);
@@ -289,6 +324,7 @@ export function LoginFormPanel() {
     setExpired(true);
     setSlideX(0);
     setClickPoints([]);
+    setHoverPointIndex(null);
     setFeedback('idle');
   }, []);
 
@@ -619,13 +655,37 @@ export function LoginFormPanel() {
       markExpired();
       return;
     }
-    if (clickPoints.length >= captcha.challengeLen) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    // Clicking an existing marker removes it; remaining markers renumber
+    // automatically because their labels follow array order.
+    const hitIndex = findClickPointIndex(clickPoints, event.clientX, event.clientY, rect, captcha.width, captcha.height);
+    if (hitIndex >= 0) {
+      setClickPoints((current) => current.filter((_, index) => index !== hitIndex));
+      setHoverPointIndex(null);
+      setFeedback('idle');
+      return;
+    }
+    if (clickPoints.length >= captcha.challengeLen) return;
     const x = Math.round(((event.clientX - rect.left) / rect.width) * captcha.width);
     const y = Math.round(((event.clientY - rect.top) / rect.height) * captcha.height);
     setClickPoints((current) => [...current, { x, y }]);
     setFeedback('idle');
+  };
+
+  const handleClickStageHover = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!captcha || captcha.captchaType !== 'click') return;
+    const interactive = clickPoints.length > 0
+      && !(captchaLoading || locked || loading || submittingRef.current
+        || feedback === 'verifying' || feedback === 'success' || expired);
+    if (!interactive) {
+      if (hoverPointIndex !== null) setHoverPointIndex(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const hitIndex = findClickPointIndex(clickPoints, event.clientX, event.clientY, rect, captcha.width, captcha.height);
+    const nextHover = hitIndex >= 0 ? hitIndex : null;
+    if (nextHover !== hoverPointIndex) setHoverPointIndex(nextHover);
   };
 
   const confirmChallenge = () => {
@@ -887,14 +947,16 @@ export function LoginFormPanel() {
         <span>{t('auth.captchaClickHint')}</span>
       </div>
       <div
-        className="auth-click-captcha-stage"
+        className={`auth-click-captcha-stage${hoverPointIndex !== null ? ' is-removable-hover' : ''}`}
         style={{ aspectRatio: `${captcha.width} / ${captcha.height}` }}
         onClick={handleClickStage}
+        onMouseLeave={() => setHoverPointIndex(null)}
+        onMouseMove={handleClickStageHover}
       >
         <img alt={t('auth.captcha')} className="auth-slide-captcha-bg" draggable={false} src={captcha.imageBase64} />
         {clickPoints.map((point, index) => (
           <span
-            className="auth-click-captcha-marker"
+            className={`auth-click-captcha-marker${hoverPointIndex === index ? ' is-removable' : ''}`}
             key={`${point.x}-${point.y}-${index}`}
             style={{
               left: `${(point.x / captcha.width) * 100}%`,
@@ -910,7 +972,10 @@ export function LoginFormPanel() {
         <Button
           className="auth-captcha-btn-reset"
           disabled={challengeBusy || clickPoints.length === 0}
-          onClick={() => setClickPoints([])}
+          onClick={() => {
+            setClickPoints([]);
+            setHoverPointIndex(null);
+          }}
         >
           {t('auth.captchaReset')}
         </Button>

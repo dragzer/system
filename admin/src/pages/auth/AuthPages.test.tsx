@@ -626,7 +626,7 @@ describe('LoginPage 点选与旋转验证', () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(clickCaptchaResult()));
     await renderLogin();
 
-    expect(await screen.findByText('请依次点击图中字符')).toBeInTheDocument();
+    expect(await screen.findByText('请依次点击图中字符，再次点击标记可取消')).toBeInTheDocument();
     const confirm = screen.getByRole('button', { name: /确\s*认/ });
     expect(confirm).toBeDisabled();
 
@@ -644,6 +644,43 @@ describe('LoginPage 点选与旋转验证', () => {
 
     await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
       captchaCode: JSON.stringify({ points: [[30, 45], [90, 75]] }),
+    })));
+  });
+
+  it('点选样式再次点击已选标记可取消该点，剩余序号重排', async () => {
+    mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve({ ...clickCaptchaResult(), challengeLen: 3 }));
+    await renderLogin();
+
+    const stage = await waitFor(() => {
+      const node = document.querySelector('.auth-click-captcha-stage') as HTMLElement;
+      expect(node).not.toBeNull();
+      return node;
+    });
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 300, height: 150, right: 300, bottom: 150, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    fireEvent.click(stage, { clientX: 30, clientY: 45 });
+    fireEvent.click(stage, { clientX: 90, clientY: 75 });
+    fireEvent.click(stage, { clientX: 150, clientY: 105 });
+    expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(3);
+
+    // 命中第一个标记附近（容差范围内）即取消该点，而非新增。
+    fireEvent.mouseMove(stage, { clientX: 34, clientY: 48 });
+    expect(document.querySelectorAll('.auth-click-captcha-marker.is-removable')).toHaveLength(1);
+    fireEvent.click(stage, { clientX: 34, clientY: 48 });
+
+    const markers = document.querySelectorAll('.auth-click-captcha-marker');
+    expect(markers).toHaveLength(2);
+    expect(Array.from(markers).map((node) => node.textContent)).toEqual(['1', '2']);
+    expect(document.querySelector('.auth-click-captcha-marker.is-removable')).toBeNull();
+
+    // 取消后可以继续补点，提交的仍是重排后的顺序。
+    fireEvent.click(stage, { clientX: 30, clientY: 45 });
+    expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: /确\s*认/ }));
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
+      captchaCode: JSON.stringify({ points: [[90, 75], [150, 105], [30, 45]] }),
     })));
   });
 
