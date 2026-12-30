@@ -5,8 +5,8 @@
 // For assembled edition builds (dragzer/build), pass explicit paths:
 //
 //	go run ./cmd/gen-api -out /tmp/openapi.json
-//	go run ./cmd/gen-api -edition full -golden-dir ../build/golden/openapi -update-golden
-//	go run ./cmd/gen-api -edition full -golden-dir ../build/golden/openapi
+//	go run ./cmd/gen-api -edition full -golden-dir ../build/website/openapi -update-golden
+//	go run ./cmd/gen-api -edition full -golden-dir ../build/website/openapi
 //
 // The last form compares the generated document with the golden file and exits
 // non-zero on drift; it never writes into the system tree's api/openapi path.
@@ -29,7 +29,7 @@ import (
 func main() {
 	out := flag.String("o", "api/openapi/openapi.json", "output file path")
 	outExplicit := flag.String("out", "", "explicit output file path (overrides -o)")
-	goldenDir := flag.String("golden-dir", "", "build repo golden/openapi directory")
+	goldenDir := flag.String("golden-dir", "", "build repo website/openapi directory")
 	updateGolden := flag.Bool("update-golden", false, "with -golden-dir: write the generated document into the golden directory")
 	edition := flag.String("edition", "full", "edition name used for the golden file name (<edition>.json)")
 	flag.Parse()
