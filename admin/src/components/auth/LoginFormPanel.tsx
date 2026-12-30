@@ -105,6 +105,8 @@ const SLIDE_KEYBOARD_STEP = 8;
 const SLIDE_KEYBOARD_BIG_STEP = 24;
 /** Screen-pixel radius around a placed click marker that toggles it off. */
 const CLICK_REMOVE_RADIUS_PX = 14;
+/** Beat between picking the last character and auto-submitting the login. */
+const CLICK_AUTO_SUBMIT_DELAY_MS = 1000;
 const VERIFY_PASS_DELAY_MS = 900;
 const EMPTY_FIELD_SHAKE_MS = 400;
 /** How often the login page re-reads the public challenge policy while visible. */
@@ -151,7 +153,7 @@ export function LoginFormPanel() {
   const shakeTimerRef = useRef<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const confirmChallengeRef = useRef<() => void>(() => {});
   const focusPendingRef = useRef(false);
   const credentialsRef = useRef<{ password: string; username: string } | null>(null);
   const submittingRef = useRef(false);
@@ -162,6 +164,7 @@ export function LoginFormPanel() {
   const mountedRef = useRef(true);
   const successTimerRef = useRef<number | null>(null);
   const errorRefreshTimerRef = useRef<number | null>(null);
+  const clickAutoSubmitTimerRef = useRef<number | null>(null);
 
   // Lockout is per-account on the backend (failedCount is tracked by username).
   // Only block the account that was actually locked; switching to another
@@ -194,12 +197,20 @@ export function LoginFormPanel() {
     captchaExpiresAt > 0 && Date.now() >= captchaExpiresAt
   ), [captchaExpiresAt]);
 
+  const clearClickAutoSubmit = useCallback(() => {
+    if (clickAutoSubmitTimerRef.current !== null) {
+      window.clearTimeout(clickAutoSubmitTimerRef.current);
+      clickAutoSubmitTimerRef.current = null;
+    }
+  }, []);
+
   const refreshCaptcha = useCallback(async (force = false): Promise<boolean> => {
     if (lockedRef.current && !force) return false;
     if (errorRefreshTimerRef.current !== null) {
       window.clearTimeout(errorRefreshTimerRef.current);
       errorRefreshTimerRef.current = null;
     }
+    clearClickAutoSubmit();
     const seq = ++refreshSeqRef.current;
     setCaptchaLoading(true);
     setSlideX(0);
@@ -237,7 +248,7 @@ export function LoginFormPanel() {
     } finally {
       if (seq === refreshSeqRef.current && mountedRef.current) setCaptchaLoading(false);
     }
-  }, []);
+  }, [clearClickAutoSubmit]);
 
   // Open the verification modal (the captcha itself is issued lazily here so a
   // normal sign-in never pays for a puzzle the backend did not ask for).
@@ -255,6 +266,7 @@ export function LoginFormPanel() {
       window.clearTimeout(errorRefreshTimerRef.current);
       errorRefreshTimerRef.current = null;
     }
+    clearClickAutoSubmit();
     // Invalidate any in-flight issueCaptcha response so it cannot repopulate
     // the puzzle after the modal is gone.
     refreshSeqRef.current += 1;
@@ -270,7 +282,7 @@ export function LoginFormPanel() {
     setExpired(false);
     setCaptchaLoading(false);
     credentialsRef.current = null;
-  }, []);
+  }, [clearClickAutoSubmit]);
 
   const closeCaptchaModal = useCallback(() => {
     if (submittingRef.current || feedback === 'verifying' || feedback === 'success') return;
@@ -321,12 +333,13 @@ export function LoginFormPanel() {
   }, []);
 
   const markExpired = useCallback(() => {
+    clearClickAutoSubmit();
     setExpired(true);
     setSlideX(0);
     setClickPoints([]);
     setHoverPointIndex(null);
     setFeedback('idle');
-  }, []);
+  }, [clearClickAutoSubmit]);
 
   // Every captcha kind reports its answer as JSON: slider offset, ordered click
   // points or the rotation angle derived from the shared slider. Null means the
@@ -661,6 +674,9 @@ export function LoginFormPanel() {
     // automatically because their labels follow array order.
     const hitIndex = findClickPointIndex(clickPoints, event.clientX, event.clientY, rect, captcha.width, captcha.height);
     if (hitIndex >= 0) {
+      // Undoing a pick also cancels a pending auto-submit so the user can fix
+      // a mis-tap during the 1s beat after the last character.
+      clearClickAutoSubmit();
       setClickPoints((current) => current.filter((_, index) => index !== hitIndex));
       setHoverPointIndex(null);
       setFeedback('idle');
@@ -669,8 +685,16 @@ export function LoginFormPanel() {
     if (clickPoints.length >= captcha.challengeLen) return;
     const x = Math.round(((event.clientX - rect.left) / rect.width) * captcha.width);
     const y = Math.round(((event.clientY - rect.top) / rect.height) * captcha.height);
+    const nextCount = clickPoints.length + 1;
     setClickPoints((current) => [...current, { x, y }]);
     setFeedback('idle');
+    if (captcha.challengeLen > 0 && nextCount >= captcha.challengeLen) {
+      clearClickAutoSubmit();
+      clickAutoSubmitTimerRef.current = window.setTimeout(() => {
+        clickAutoSubmitTimerRef.current = null;
+        confirmChallengeRef.current();
+      }, CLICK_AUTO_SUBMIT_DELAY_MS);
+    }
   };
 
   const handleClickStageHover = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -689,6 +713,7 @@ export function LoginFormPanel() {
   };
 
   const confirmChallenge = () => {
+    clearClickAutoSubmit();
     if (submittingRef.current || captchaLoading || locked || loading || feedback === 'success') return;
     if (!buildCaptchaCode()) return;
     if (captchaRequired && (expired || isExpired())) {
@@ -713,6 +738,9 @@ export function LoginFormPanel() {
       })
       .finally(finish);
   };
+  // The auto-submit timer runs from the render that placed the last point, so
+  // route it through a ref to always call the latest closure.
+  confirmChallengeRef.current = confirmChallenge;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -721,6 +749,7 @@ export function LoginFormPanel() {
       if (successTimerRef.current !== null) window.clearTimeout(successTimerRef.current);
       if (errorRefreshTimerRef.current !== null) window.clearTimeout(errorRefreshTimerRef.current);
       if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+      if (clickAutoSubmitTimerRef.current !== null) window.clearTimeout(clickAutoSubmitTimerRef.current);
     };
   }, []);
 
@@ -751,9 +780,9 @@ export function LoginFormPanel() {
     focusPendingRef.current = false;
     // The modal portal mounts after this render, so focus after the next frame.
     const frame = window.requestAnimationFrame(() => {
-      // Slide and rotate both finish on their own grip; click keeps a confirm button.
+      // Slide and rotate both finish on their own grip; click auto-submits once
+      // the last character is picked, so there is no control to focus.
       if (captcha.captchaType === 'slide' || captcha.captchaType === 'rotate') handleRef.current?.focus();
-      else confirmRef.current?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
   }, [captcha, modalOpen]);
@@ -919,10 +948,7 @@ export function LoginFormPanel() {
     || loading || submittingRef.current || feedback === 'verifying' || feedback === 'success'
     || feedback === 'error' || expired;
 
-  const challengeBusy = captchaLoading || locked || loading || submittingRef.current
-    || feedback === 'verifying' || feedback === 'success' || feedback === 'error' || expired;
-  const rotateAngle = slideMax > 0 ? Math.round((slideX / slideMax) * 360) : 0;
-  const statusOverlay = feedback === 'verifying' || feedback === 'success' ? (
+  const rotateAngle = slideMax > 0 ? Math.round((slideX / slideMax) * 360) : 0;  const statusOverlay = feedback === 'verifying' || feedback === 'success' ? (
     <div className={`auth-slide-captcha-status is-${feedback}`} role="status">
       {feedback === 'success'
         ? <CheckCircle2 size={30} strokeWidth={2} />
@@ -967,28 +993,6 @@ export function LoginFormPanel() {
           </span>
         ))}
         {statusOverlay}
-      </div>
-      <div className="auth-captcha-actions-row">
-        <Button
-          className="auth-captcha-btn-reset"
-          disabled={challengeBusy || clickPoints.length === 0}
-          onClick={() => {
-            setClickPoints([]);
-            setHoverPointIndex(null);
-          }}
-        >
-          {t('auth.captchaReset')}
-        </Button>
-        <Button
-          className="auth-captcha-btn-confirm"
-          ref={confirmRef}
-          disabled={challengeBusy || clickPoints.length !== captcha.challengeLen}
-          loading={feedback === 'verifying'}
-          type="primary"
-          onClick={() => confirmChallenge()}
-        >
-          {t('auth.captchaConfirm')}
-        </Button>
       </div>
     </div>
   ) : captcha.captchaType === 'rotate' ? (

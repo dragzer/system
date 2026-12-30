@@ -2001,18 +2001,6 @@
   font-size: 0.75rem;
 }
 
-/* 操作区：重置与确认同尺寸（点选验证码专用，旋转验证码松手即提交） */
-.auth-captcha-modal .auth-captcha-actions-row {
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.auth-captcha-modal .auth-captcha-btn-reset,
-.auth-captcha-modal .auth-captcha-btn-confirm {
-  flex: none;
-  min-width: 76px;
-}
-
 /* 状态层：半透明毛玻璃，验证中/通过都不再压暗整张图 */
 .auth-captcha-modal .auth-slide-captcha-status {
   background: color-mix(in srgb, var(--surface) 78%, transparent);
@@ -2267,12 +2255,6 @@
   filter: drop-shadow(0 2px 6px rgb(15 23 42 / 35%));
   pointer-events: none;
   transition: transform 80ms linear;
-}
-
-.auth-captcha-actions-row {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .auth-slide-captcha-loading {

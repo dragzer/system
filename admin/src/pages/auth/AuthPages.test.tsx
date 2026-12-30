@@ -622,13 +622,13 @@ describe('LoginPage 点选与旋转验证', () => {
     vi.restoreAllMocks();
   });
 
-  it('点选样式按顺序点击字符后确认，提交点位数组', async () => {
+  it('点选样式按顺序点满字符后 1 秒自动提交，且不提供重置/确认按钮', async () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(clickCaptchaResult()));
     await renderLogin();
 
-    expect(await screen.findByText('请依次点击图中字符，再次点击标记可取消')).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: /确\s*认/ });
-    expect(confirm).toBeDisabled();
+    expect(await screen.findByText('请依次点击图中字符，点满后自动登录，再次点击标记可取消')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /重\s*置/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /确\s*认/ })).toBeNull();
 
     const stage = document.querySelector('.auth-click-captcha-stage') as HTMLElement;
     vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
@@ -636,18 +636,20 @@ describe('LoginPage 点选与旋转验证', () => {
       toJSON: () => ({}),
     } as DOMRect);
     fireEvent.click(stage, { clientX: 30, clientY: 45 });
-    fireEvent.click(stage, { clientX: 90, clientY: 75 });
+    expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(1);
+    expect(mocks.login).not.toHaveBeenCalled();
 
+    fireEvent.click(stage, { clientX: 90, clientY: 75 });
     expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(2);
-    expect(confirm).toBeEnabled();
-    fireEvent.click(confirm);
+    // 最后一个字落下后先等 1 秒，期间尚未提交登录。
+    expect(mocks.login).not.toHaveBeenCalled();
 
     await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
       captchaCode: JSON.stringify({ points: [[30, 45], [90, 75]] }),
-    })));
+    })), { timeout: 2500 });
   });
 
-  it('点选样式再次点击已选标记可取消该点，剩余序号重排', async () => {
+  it('点选样式再次点击已选标记可取消该点，并取消待自动提交', async () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve({ ...clickCaptchaResult(), challengeLen: 3 }));
     await renderLogin();
 
@@ -675,13 +677,16 @@ describe('LoginPage 点选与旋转验证', () => {
     expect(Array.from(markers).map((node) => node.textContent)).toEqual(['1', '2']);
     expect(document.querySelector('.auth-click-captcha-marker.is-removable')).toBeNull();
 
-    // 取消后可以继续补点，提交的仍是重排后的顺序。
+    // 取消后待提交定时器被清掉：超过 1 秒也不会自动登录。
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(mocks.login).not.toHaveBeenCalled();
+
+    // 补回最后一个字后重新计时，1 秒后自动提交重排后的顺序。
     fireEvent.click(stage, { clientX: 30, clientY: 45 });
     expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(3);
-    fireEvent.click(screen.getByRole('button', { name: /确\s*认/ }));
     await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
       captchaCode: JSON.stringify({ points: [[90, 75], [150, 105], [30, 45]] }),
-    })));
+    })), { timeout: 2500 });
   });
 
   it('旋转样式复用拼图滑块，不提供重置/确认按钮，松手即提交旋转角度', async () => {
