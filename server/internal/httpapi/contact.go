@@ -65,10 +65,12 @@ func sendContactCodeHandler(ctx *app.Context) http.HandlerFunc {
 				return
 			}
 		case "mobile":
-			if validation.ValidateMobile(target) != nil {
+			canonical, err := validation.NormalizeMobile(target)
+			if err != nil || canonical == "" {
 				fail(w, r, http.StatusBadRequest, 40001, "errors.mobile_invalid")
 				return
 			}
+			target = canonical
 		default:
 			fail(w, r, http.StatusBadRequest, 40001, "errors.contact_channel_invalid")
 			return
@@ -211,9 +213,13 @@ func updateMobileHandler(ctx *app.Context) http.HandlerFunc {
 			return
 		}
 		mobile := strings.TrimSpace(req.Mobile)
-		if mobile != "" && validation.ValidateMobile(mobile) != nil {
-			fail(w, r, http.StatusBadRequest, 40001, "errors.mobile_invalid")
-			return
+		if mobile != "" {
+			canonical, err := validation.NormalizeMobile(mobile)
+			if err != nil {
+				fail(w, r, http.StatusBadRequest, 40001, "errors.mobile_invalid")
+				return
+			}
+			mobile = canonical
 		}
 		// Same re-check as the email path: a code minted before the SMS
 		// gateway was cancelled stays valid in the cache until its TTL ends,

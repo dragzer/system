@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   asciiCredentialError,
   emailError,
+  maskMobile,
   mobileError,
   passwordError,
   stripAsciiCredential,
@@ -46,5 +47,37 @@ describe('user validation', () => {
     expect(mobileError()).toBeUndefined();
     expect(mobileError('13800138000')).toBeUndefined();
     expect(mobileError('12800138000')).toBeDefined();
+  });
+
+  it('validates mainland and international mobile numbers with libphonenumber', () => {
+    for (const value of [
+      '13800138000',
+      '+86 138-0013-8000',
+      '008613800138000',
+      '+14155552671',
+      '+1 (415) 555-2671',
+      '+442079460958',
+      '+819012345678',
+    ]) {
+      expect(mobileError(value), value).toBeUndefined();
+    }
+    for (const value of [
+      '12800138000',
+      '1380013800',
+      '12345',
+      '+8612800138000',
+      '+1234567',
+      '+14155552671abc',
+      '+86 12345',
+    ]) {
+      expect(mobileError(value), value).toBeDefined();
+    }
+  });
+
+  it('masks mainland and international mobile numbers', () => {
+    expect(maskMobile('13800138000')).toBe('138****8000');
+    expect(maskMobile('+8613800138000')).toBe('138****8000');
+    expect(maskMobile('+14155552671')).toBe('+1****2671');
+    expect(maskMobile('+442079460958')).toBe('+44****0958');
   });
 });

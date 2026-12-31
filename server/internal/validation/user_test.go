@@ -58,7 +58,18 @@ func TestValidateMobile(t *testing.T) {
 	for _, test := range []struct {
 		value string
 		valid bool
-	}{{"", true}, {"13800138000", true}, {"12800138000", false}, {"1380013800", false}, {"+8613800138000", false}} {
+	}{
+		{"", true},
+		{"13800138000", true},
+		{"+86 138-0013-8000", true},
+		{"+14155552671", true},
+		{"+442079460958", true},
+		{"12800138000", false},
+		{"1380013800", false},
+		{"+8612800138000", false},
+		{"+1234567", false},
+		{"12345", false},
+	} {
 		if got := ValidateMobile(test.value) == nil; got != test.valid {
 			t.Fatalf("ValidateMobile(%q) valid=%v, want %v", test.value, got, test.valid)
 		}

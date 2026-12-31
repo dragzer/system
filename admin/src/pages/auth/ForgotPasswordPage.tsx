@@ -19,6 +19,7 @@ import {
   asciiCredentialFromInput,
   emailError,
   formValidator,
+  maskMobile,
   mobileError,
   passwordError,
 } from '@/utils/user-validation';
@@ -32,11 +33,6 @@ function maskEmail(value: string) {
   if (!local || !domain) return value;
   if (local.length <= 2) return `${local[0] ?? ''}***@${domain}`;
   return `${local.slice(0, 1)}***${local.slice(-1)}@${domain}`;
-}
-
-function maskMobile(value: string) {
-  if (value.length < 7) return value;
-  return `${value.slice(0, 3)}****${value.slice(-4)}`;
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {

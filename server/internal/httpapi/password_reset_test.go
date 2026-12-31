@@ -291,8 +291,8 @@ func TestResolvePasswordResetChannel(t *testing.T) {
 
 func TestLoginChallengeExposesPasswordResetChannel(t *testing.T) {
 	mock, repo := newSingleSQLMock(t)
-	// LoginSecuritySettings reads 4 keys (sql.ErrNoRows falls back to defaults), then mode key.
-	for i := 0; i < 4; i++ {
+	// LoginSecuritySettings reads 5 keys (sql.ErrNoRows falls back to defaults), then mode key.
+	for i := 0; i < 5; i++ {
 		mock.ExpectQuery(regexp.QuoteMeta(prGetConfigValueSQL)).WillReturnError(sql.ErrNoRows)
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(prGetConfigValueSQL)).WithArgs("password.reset.mode").

@@ -273,7 +273,7 @@ func updateUserHandler(ctx *app.Context) http.HandlerFunc {
 		}
 		nextEnabled := enabledOrDefault(req.Enabled, detail.Enabled)
 		nextEmail := strings.TrimSpace(req.Email)
-		nextMobile := strings.TrimSpace(req.Mobile)
+		nextMobile := canonicalMobile(req.Mobile)
 		emailChanged := !strings.EqualFold(detail.Email, nextEmail)
 		mobileChanged := detail.Mobile != nextMobile
 		before := userAuditFromDetail(detail)
@@ -502,6 +502,17 @@ func dataScopeCoversUser(ctx *app.Context, w http.ResponseWriter, r *http.Reques
 	return true
 }
 
+// canonicalMobile normalizes a previously validated mobile into its storage
+// form. Callers must validate first; on error the trimmed input is returned so
+// the field stays unchanged rather than being silently cleared.
+func canonicalMobile(value string) string {
+	canonical, err := validation.NormalizeMobile(value)
+	if err != nil {
+		return strings.TrimSpace(value)
+	}
+	return canonical
+}
+
 func validateSaveUser(w http.ResponseWriter, r *http.Request, req saveUserRequest, create bool, passwordMinLength int) bool {
 	if create && validation.ValidateUsername(req.Username) != nil {
 		fail(w, r, http.StatusBadRequest, 40001, "errors.username_invalid")
@@ -539,7 +550,7 @@ func saveUserInput(req saveUserRequest, passwordHash string, enabled bool) store
 	return store.SaveUserInput{
 		DepartmentID: req.DepartmentID, Username: strings.TrimSpace(req.Username), PasswordHash: passwordHash,
 		Nickname: strings.TrimSpace(req.Nickname), Email: strings.TrimSpace(req.Email),
-		Mobile: strings.TrimSpace(req.Mobile), Gender: req.Gender, Enabled: enabled,
+		Mobile: canonicalMobile(req.Mobile), Gender: req.Gender, Enabled: enabled,
 		MustChangePassword: req.MustChangePassword, Remark: strings.TrimSpace(req.Remark),
 		RoleIDs: req.RoleIDs, PositionIDs: req.PositionIDs,
 	}
@@ -583,7 +594,7 @@ func userAuditFromRequest(req saveUserRequest, enabled bool) map[string]any {
 		"username":           strings.TrimSpace(req.Username),
 		"nickname":           strings.TrimSpace(req.Nickname),
 		"email":              strings.TrimSpace(req.Email),
-		"mobile":             strings.TrimSpace(req.Mobile),
+		"mobile":             canonicalMobile(req.Mobile),
 		"gender":             req.Gender,
 		"enabled":            enabled,
 		"mustChangePassword": req.MustChangePassword,

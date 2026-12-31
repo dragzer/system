@@ -96,7 +96,7 @@
   "errors.email_invalid": "Invalid email address",
   "errors.email_required": "Email is required",
   "errors.invite_email_registered": "This email already has an account; sign in to accept the invitation",
-  "errors.mobile_invalid": "Mobile number must be an 11-digit mainland China number",
+  "errors.mobile_invalid": "Mobile number must be a valid mainland China number or an international number with country code",
   "errors.password_incorrect": "Current password is incorrect",
   "errors.password_same": "New password must differ from the current password",
   "errors.password_process_failed": "Failed to process password",

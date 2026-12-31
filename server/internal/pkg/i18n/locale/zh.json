@@ -96,7 +96,7 @@
   "errors.email_invalid": "邮箱格式不正确",
   "errors.email_required": "请填写邮箱",
   "errors.invite_email_registered": "该邮箱已有账号，请直接登录后接受邀请",
-  "errors.mobile_invalid": "手机号须为 11 位中国大陆手机号",
+  "errors.mobile_invalid": "手机号须为有效的中国大陆手机号或带国家码的国际号码",
   "errors.password_incorrect": "旧密码不正确",
   "errors.password_same": "新密码不能与旧密码相同",
   "errors.password_process_failed": "密码处理失败",

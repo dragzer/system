@@ -142,6 +142,9 @@ func sendPasswordResetCode(appCtx *app.Context, auth passwordResetAuth, cache pa
 	}
 	_, invalidMsg := passwordResetChannelLabel(channel)
 	target := strings.TrimSpace(req.Target)
+	if channel == "sms" {
+		target = canonicalMobile(target)
+	}
 	if (channel == "sms" && validation.ValidateMobile(target) != nil) ||
 		(channel == "email" && validation.ValidateEmail(target) != nil) {
 		fail(w, r, http.StatusBadRequest, 40001, invalidMsg)

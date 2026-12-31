@@ -351,7 +351,7 @@ func testSmsTemplateHandler(ctx *app.Context) http.HandlerFunc {
 		if !decode(w, r, &req) {
 			return
 		}
-		phone := strings.TrimSpace(req.Phone)
+		phone := canonicalMobile(req.Phone)
 		if phone == "" {
 			fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.sms_phone_required")
 			return

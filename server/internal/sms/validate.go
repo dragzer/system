@@ -1,17 +1,17 @@
 package sms
 
-import "regexp"
+import (
+	"strings"
 
-// mainlandPhone matches an 11-digit mainland mobile number; e164Phone matches
-// the international form. These are the two shapes gateways accept, so the
-// handler layer validates against them before any provider round-trip.
-var (
-	mainlandPhone = regexp.MustCompile(`^1[3-9]\d{9}$`)
-	e164Phone     = regexp.MustCompile(`^\+[1-9]\d{7,14}$`)
+	"dragz-admin/server/internal/validation"
 )
 
-// ValidatePhone reports whether phone is a sendable SMS destination: either a
-// mainland 11-digit mobile or an E.164 number.
+// ValidatePhone reports whether phone is a valid SMS destination. It shares the
+// platform-wide libphonenumber rule so the SMS layer, account handlers and the
+// member plugin never disagree about which numbers are acceptable.
 func ValidatePhone(phone string) bool {
-	return mainlandPhone.MatchString(phone) || e164Phone.MatchString(phone)
+	if strings.TrimSpace(phone) == "" {
+		return false
+	}
+	return validation.ValidateMobile(phone) == nil
 }

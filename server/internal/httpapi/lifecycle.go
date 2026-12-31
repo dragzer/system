@@ -109,6 +109,7 @@ func registerHandler(ctx *app.Context) http.HandlerFunc {
 			fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.email_invalid")
 			return
 		}
+		req.Mobile = canonicalMobile(req.Mobile)
 		if err := validation.ValidateMobile(req.Mobile); err != nil {
 			fail(w, r, http.StatusBadRequest, apierrors.CodeValidation, "errors.mobile_invalid")
 			return

@@ -12,7 +12,7 @@ import (
 var (
 	// ErrInvalidEmail means the address does not look like an email.
 	ErrInvalidEmail = errors.New("invalid email")
-	// ErrInvalidMobile means the number is not a mainland mobile number.
+	// ErrInvalidMobile means the number is not a valid mobile number in any supported region.
 	ErrInvalidMobile = errors.New("invalid mobile")
 	// ErrInvalidPassword means the password failed the length, complexity or run check.
 	ErrInvalidPassword = errors.New("invalid password")
@@ -20,10 +20,7 @@ var (
 	ErrInvalidUsername = errors.New("invalid username")
 )
 
-var (
-	mainlandMobileRegexp = regexp.MustCompile(`^1[3-9]\d{9}$`)
-	usernameRegexp       = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{3,63}$`)
-)
+var usernameRegexp = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{3,63}$`)
 
 // ValidateUsername enforces a leading letter, then letters, digits or underscores, 4 to 64 characters in total.
 func ValidateUsername(username string) error {
@@ -86,12 +83,12 @@ func hasSequentialOrRepeatedRun(value string, minimum int) bool {
 	return false
 }
 
-// ValidateMobile accepts an empty value (the field is optional) or a mainland mobile number.
+// ValidateMobile accepts an empty value (the field is optional) or any valid
+// mobile number supported by libphonenumber (bare mainland numbers use CN as
+// the default region; international numbers carry a "+" or 00 prefix).
 func ValidateMobile(mobile string) error {
-	if mobile == "" || mainlandMobileRegexp.MatchString(mobile) {
-		return nil
-	}
-	return ErrInvalidMobile
+	_, err := NormalizeMobile(mobile)
+	return err
 }
 
 // ValidateEmail accepts an empty value (the field is optional) or a single-@ address with a dotted domain.

@@ -1,6 +1,10 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import i18n from '@/i18n';
 
-const mobilePattern = /^1[3-9]\d{9}$/;
+const mainlandMobilePattern = /^1[3-9]\d{9}$/;
+const mobileInputPattern = /^\+?[\d\s\-().]+$/;
+/** Numbers without a country code are interpreted as mainland China numbers. */
+const defaultMobileCountry = 'CN';
 const emailPattern = /^[^\s@<>()[\],:;\\"]+@[^\s@<>()[\],:;\\"]+\.[^\s@<>()[\],:;\\"]+$/;
 const usernameFormatPattern = /^[A-Za-z][A-Za-z0-9_]*$/;
 /** Printable ASCII except space — letters, digits, common punctuation (login/signup credentials). */
@@ -62,7 +66,30 @@ export function emailError(value?: string): string | undefined {
 }
 
 export function mobileError(value?: string): string | undefined {
-  return !value || mobilePattern.test(value) ? undefined : i18n.t('validation.mobile');
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!mobileInputPattern.test(trimmed)) return i18n.t('validation.mobile');
+  const parsed = parsePhoneNumberFromString(trimmed, defaultMobileCountry);
+  if (!parsed?.isValid()) return i18n.t('validation.mobile');
+  // libphonenumber-js metadata is looser for CN than the Go library; pin the
+  // 11-digit 1[3-9] rule so both ends accept exactly the same mainland numbers.
+  if (parsed.country === 'CN' && !mainlandMobilePattern.test(parsed.nationalNumber)) {
+    return i18n.t('validation.mobile');
+  }
+  return undefined;
+}
+
+/** Mask a mobile number while keeping its country calling code and last 4 digits. */
+export function maskMobile(value: string): string {
+  const parsed = parsePhoneNumberFromString(value.trim(), defaultMobileCountry);
+  if (parsed?.country === 'CN' && parsed.nationalNumber.length >= 7) {
+    return `${parsed.nationalNumber.slice(0, 3)}****${parsed.nationalNumber.slice(-4)}`;
+  }
+  if (parsed?.countryCallingCode) {
+    return `+${parsed.countryCallingCode}****${parsed.nationalNumber.slice(-4)}`;
+  }
+  if (value.length < 7) return value;
+  return `${value.slice(0, 3)}****${value.slice(-4)}`;
 }
 
 export function formValidator(check: (value?: string) => string | undefined) {

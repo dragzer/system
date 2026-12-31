@@ -7,7 +7,7 @@ import { useMailConfigured } from '@/hooks/useMailConfigured';
 import { useSmsConfigured } from '@/hooks/useSmsConfigured';
 import { useAuthStore } from '@/stores/auth';
 import type { AdminUserInfo } from '@/types';
-import { emailError, mobileError } from '@/utils/user-validation';
+import { emailError, maskMobile, mobileError } from '@/utils/user-validation';
 import { PasswordForm } from './PasswordForm';
 import { SettingsSection } from './SettingsSection';
 
@@ -18,11 +18,6 @@ function maskEmail(value: string) {
   if (!local || !domain) return value;
   if (local.length <= 2) return `${local[0] ?? ''}***@${domain}`;
   return `${local.slice(0, 1)}***${local.slice(-1)}@${domain}`;
-}
-
-function maskMobile(value: string) {
-  if (value.length < 7) return value;
-  return `${value.slice(0, 3)}****${value.slice(-4)}`;
 }
 
 /**
@@ -253,7 +248,7 @@ export function PasswordSettings({ user }: { user: AdminUserInfo }) {
           >
             <Input
               autoComplete={contactOpen === 'mobile' ? 'tel' : 'email'}
-              maxLength={contactOpen === 'mobile' ? 11 : 255}
+              maxLength={contactOpen === 'mobile' ? 32 : 255}
             />
           </Form.Item>
           <Form.Item label={t('pages.profile.verificationCode')} required>
