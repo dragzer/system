@@ -749,7 +749,11 @@ describe('UserPage query form', () => {
 
     // A non-empty invalid value cannot fall back to the placeholder, so the
     // reason has to render as the field's error line.
-    expect(await screen.findByText('请输入 11 位中国大陆手机号')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        '请输入有效的手机号（中国大陆号码或带国家码的国际号码，如 +14155552671）',
+      ),
+    ).toBeInTheDocument();
     expect(createResourceApi).not.toHaveBeenCalled();
   });
 

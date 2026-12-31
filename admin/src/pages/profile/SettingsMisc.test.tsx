@@ -235,7 +235,11 @@ describe('profile account security settings', () => {
     fireEvent.change(within(dialog).getByLabelText('新手机号'), { target: { value: '12345' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '获取验证码' }));
 
-    expect(await within(dialog).findByText('请输入 11 位中国大陆手机号')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(
+        '请输入有效的手机号（中国大陆号码或带国家码的国际号码，如 +14155552671）',
+      ),
+    ).toBeInTheDocument();
     expect(mocks.sendContactCodeApi).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: '确 定' }));
     expect(mocks.updateMobileApi).not.toHaveBeenCalled();
