@@ -16,7 +16,7 @@
    - 配置结构在 `internal/config/config.go` 的 `AsynqConf.Location`（`json:",optional"`）。
    - 为空时 `SchedulerLocation()` 返回 `nil`（回落到进程本地时区），非法时区名在启动时报错（`time.LoadLocation` 失败）。
 3. **本地示例配置关键值**：
-   - `Host: 127.0.0.1`、`Port: 8890`（本地默认只监听回环地址，健康/指标端口与业务 API 分离）
+   - `Host: 127.0.0.1`、`Port: 5890`（本地默认只监听回环地址，健康/指标端口与业务 API 分离）
    - `Asynq.Concurrency: 10`、`Asynq.Queues: { platform: 10 }`、`Asynq.ShutdownTimeoutSeconds: 60`
    - `Metrics.Enabled: true`（默认示例给 `jobs-runner` 开了指标）
 

@@ -83,7 +83,7 @@ CREATE INDEX idx_refresh_token_client ON public.sys_refresh_token (client_id);
 ### 3.1 Authorization code
 
 1. The integrating app directs the browser to `GET /api/oauth2/authorize?response_type=code&client_id=<id>&redirect_uri=<uri>&scope=user_info&state=<opaque>`.
-   - Validate that the client exists and is enabled, `authorization_code` is granted, `redirect_uri` is listed in `redirect_uris`, and `scope` does not exceed client `scopes`; any failure returns 400 without redirecting.
+   - Validate that the client exists and is enabled, `authorization_code` is granted, `redirect_uri` is listed in `redirect_uris`, and `scope` does not exceed client `scopes` (an empty client `scopes` means unrestricted; omitting `scope` requests `user_info` by default); any failure returns 400 without redirecting.
    - After validation, redirect to the SPA consent page `/oauth2/authorize?<original query>`; an unauthenticated browser is sent to `/auth/login?redirect=<original authorize URL>` and returns after signing in.
    - A call already carrying a valid Bearer token whose scopes are all in `auto_approve_scopes` can redirect straight to `redirect_uri?code=<code>&state=<state>`.
 2. The consent page shows the client ID, redirect target, and requested scopes; `POST /api/oauth2/authorize` honors `auto_approve_scopes`, writes a one-time `sys_oauth2_code` row (TTL 300 seconds), and returns `{ "redirect": "..." }` for the browser to follow.

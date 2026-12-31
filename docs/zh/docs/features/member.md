@@ -1,6 +1,8 @@
 # 会员中心
 
-会员中心是独立插件仓库 `dragzer/member` 中的 **C 端会员体系示例插件**（插件 ID `member`，由 `dragzer/build` 的 `full` edition 装配），演示了「平台全局会员 + 租户内会员关系 + 等级 + 积分/成长值账本 + 跨插件事件联动」的完整写法。
+> 本文摘自 `dragzer/system` 文档站的功能手册；文中以 `/` 开头的站内链接（如 `/plugin/communication`）对应宿主文档站 <https://github.com/dragzer/system/tree/main/docs/developer>。
+
+会员中心是内置的 **C 端会员体系示例插件**（插件 ID `member`），演示了「平台全局会员 + 租户内会员关系 + 等级 + 积分/成长值账本 + 跨插件事件联动」的完整写法。
 
 - **插件元数据**：`Meta{ ID: "member", Version: "0.1.0", NoUninstall: true, DependsOn: ["system"], Order: 200 }`
 - **核心特点**：`NoUninstall: true` —— 可以停用（保留数据），但**永远不允许卸载**（UI 不显示卸载按钮，API 调用也会拒绝，因此它的 4 张表不会被 DROP）。
@@ -17,8 +19,9 @@
 
 ### 平台会员与第三方身份
 
-`member` 插件管理 `member_user` 时也会处理第三方登录绑定记录与手机号/邮箱唯一性校验：
+`member` 插件管理 `member_user` 时也会处理第三方登录绑定记录与手机号格式/唯一性校验：
 
+- 手机号由后端 `github.com/nyaruka/phonenumbers` 与前端 `libphonenumber-js` 按国家码严格校验，未带国家码时默认中国大陆（`CN`，须为 `1[3-9]\d{9}`）；国际号码须带 `+` 或 `00` 国家码前缀（如 `+14155552671`），格式非法返回 `40001`（`errors.mobile_invalid`）。写入前统一归一化：中国大陆号码归一为裸 11 位（兼容存量数据与唯一索引），其余号码归一为 E.164；平台用户、短信发送与会员共用同一校验口径。历史无手机号账号在修改资料时仍可留空，但填写后必须符合规则。
 - 手机号被其它会员占用返回 `40904`（`errors.member.mobile_taken`），邮箱被占用返回 `40910`（`errors.member.email_taken`）。
 - 移除或解绑账号的最后一种登录方式会被拦截（`40909`，`errors.member.last_login_method`），防止会员永远无法登录。
 - 解绑指定社交绑定使用 `DELETE /api/member/accounts/:id/social-bindings/:bindingId`（平台超管专属，审计 `member.account` / `unbind_oauth`）。
@@ -62,7 +65,7 @@
 
 `member` 插件的 `Start` 方法调用 `NewService(ctx, ctx.DB).SubscribeEvents()`，在平台事件总线（`platform/eventbus`）上订阅两个外部主题：
 
-| 订阅主题 | 期望消息载荷字段 | 会员动作 |
+| 订阅主题 | 期望 payload 字段 | 会员动作 |
 | --- | --- | --- |
 | `mall.order.paid` | `tenant_id`、`member_user_id`、`pay_amount_fen`（单位：**分**） | 按租户比例与等级倍率计算并增加积分、成长值 |
 | `mall.order.refunded` | `tenant_id`、`member_user_id`、`refund_amount_fen`（单位：**分**） | 按退款金额回退/扣减相应积分 |
@@ -86,7 +89,7 @@
 
 插件在 `Meta.Menus` 声明 4 个菜单节点：
 
-| 菜单编码 | 名称 | 类型 | 父级 | 路由路径 | 前端组件 |
+| code | 名称 | 类型 | 父级 | route_path | 前端 component |
 | --- | --- | --- | --- | --- | --- |
 | `member` | 会员中心 | directory | `settings` | `/settings/member` | （无） |
 | `member_list` | 租户会员 | page | `member` | `/member/list` | `/member/list` |
@@ -142,9 +145,9 @@
 
 ## 7. 会员插件专用错误码速查
 
-| 业务码 | HTTP 状态码 | 国际化键 / 含义 |
+| 业务码 | HTTP | 错误 i18n Key / 含义 |
 | --- | --- | --- |
-| 40001 | 400 | `errors.member.fields_invalid`：字段非法（如积分与成长值同时调 0） |
+| 40001 | 400 | `errors.member.fields_invalid`：字段非法（如积分与成长值同时调 0）；`errors.mobile_invalid`：手机号不是有效的中国大陆或国际号码 |
 | 40002 | 400 | `errors.member.default_level_missing`：未设置默认等级 |
 | 40003 | 400 | `errors.member.tenant_required`：缺少租户上下文 |
 | 40004 | 400 | `errors.member.level_disabled`：目标等级已停用 |

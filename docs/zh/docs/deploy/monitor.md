@@ -34,9 +34,9 @@ Metrics:
   ```yaml
   prometheus.io/scrape: "true"
   prometheus.io/path: /api/metrics
-  prometheus.io/port: "8890"
+  prometheus.io/port: "5890"
   ```
-  如果你使用 Prometheus Operator（ServiceMonitor）而不是注解自动发现，需自建 ServiceMonitor 指向 `jobs-runner:8890` 与 `admin-api:5280`。
+  如果你使用 Prometheus Operator（ServiceMonitor）而不是注解自动发现，需自建 ServiceMonitor 指向 `jobs-runner:5890` 与 `admin-api:5280`。
 
 :::warning `/api/metrics` 是公开路由，不要直接暴露公网
 `routes.go` 中 `/api/metrics` 声明为 `Public: true`，与 `/api/health` 采用相同的暴露模型：设计上只允许**内网抓取器**访问。由于 Ingress 是 `path: /api` 前缀全转发，公网用户理论上也能访问 `https://你的域名/api/metrics`。生产建议在 Traefik Ingress 上加 Middleware 拒绝公网访问 `/api/metrics`，或在 Nginx/边界网关层屏蔽该路径（仅允许内网网段）。
@@ -53,7 +53,7 @@ Metrics:
 | `dragz_http_requests_in_flight` | gauge | 当前正在处理的在途请求数 |
 | `dragz_process_start_time_seconds` | gauge | 进程启动的 Unix 时间戳（可用于计算进程 uptime 或检测重启） |
 
-### 3.2 定时任务与队列指标（`internal/metrics/jobs.go` 与 `jobs/runner/server.go`，`jobs-runner:8890`）
+### 3.2 定时任务与队列指标（`internal/metrics/jobs.go` 与 `jobs/runner/server.go`，`jobs-runner:5890`）
 
 | 指标名 | 类型 | 说明 |
 | --- | --- | --- |

@@ -63,7 +63,7 @@ Historically, incremental migrations such as `002..013` and `002_social_provider
 The correct approach is to write the changes into a **newly numbered delta file** (for example, `002_social_provider_one_enabled.sql`), leaving the `001_init.sql` bytes unchanged. If `001` was indeed edited in place on a local development database and you only want to temporarily bypass it (only in development environments where local data can be lost), you can delete the database volume and rebuild:
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh   # Clear the data volume and then re-initialize it
+dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra   # Clear the data volume and then re-initialize it
 ```
 
 In production or databases with existing data, it is prohibited to delete ledger lines to bypass the checksum check; if it is indeed a break-glass operation and maintenance operation, it must be backed up first and migrated with new numbers to make up for the differences.

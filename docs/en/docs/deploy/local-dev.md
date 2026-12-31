@@ -17,7 +17,7 @@ For local source code development, it is recommended to adopt the method of "**P
 
 ```bash
 # Start postgres + redis (using ../build/deploy/compose/compose.yaml)
-bash ../build/deploy/dev-cli/infra.sh
+dzb local up infra
 
 # After waiting for the script to prompt infrastructure is up, start the Go processes in two terminals:
 cd server
@@ -42,11 +42,11 @@ The warehouse provides background process management scripts based on PID files 
 ```bash
 # Start/restart the Go service (both are restarted by default; admin-api or jobs-runner can also be specified)
 # If the process is managed by systemd (active or enabled), the script will automatically redirect systemctl to restart instead of starting a new process.
-bash ../build/deploy/dev-cli/server.sh
-bash ../build/deploy/dev-cli/server.sh admin-api
+dzb local up
+dzb local up admin-api
 
 # Start/restart the front-end Vite development server
-bash ../build/deploy/dev-cli/admin.sh
+dzb local up admin-web
 ```
 
 Features:
@@ -58,7 +58,7 @@ Features:
 
 A common combination on Windows development machines is "Docker/WSL2 running the database and Go, Windows running Vite and accessing it through the browser":
 
-- The front-end runs `../build/deploy/dev-cli/admin.bat` or `../build/deploy/dev-cli/admin.ps1` directly under Windows PowerShell, or `pnpm dev` under `admin`.
+- The front-end runs `dzb local up admin-web` or `dzb local up admin-web` directly under Windows PowerShell, or `pnpm dev` under `admin`.
 - The front-end `vite.config.ts`'s `resolveApiTarget()` specifically handles Windows:
   1. Prioritize the use of environment variable `VITE_API_TARGET`;
   2. Fixed `http://127.0.0.1:5280` when running Vitest (to avoid blocking tests with concurrent worker probes);
@@ -127,4 +127,4 @@ Recommended startup sequence: **PostgreSQL/Redis health → `admin-api` (respons
 2. If the browser keeps getting 401 or cross-domain exceptions on the login interface after logging in: use the Vite `/api` same-origin proxy for the development environment (front-end request `VITE_GLOB_API_URL=/api`). Do not bypass the proxy on the frontend and write the backend IP directly, causing Cookie `SameSite` or cross-domain problems.
 3. If `schema migration ... was edited after it was applied` is reported at startup: You have locally modified the core migration file that has been stored in the database, restore the file and write the changes into a new numbered file, or delete the local data volume and reinitialize it (see [Database migration mechanism](/database/migration)).
 4. If the startup message `system:oauth-audit:query` cannot find the belonging menu: the new library is missing the `system_oauth_audit` menu line, just press the SQL in [Startup and database issues](/faq/startup) to fill in a line.
-5. Want to reset the database to a completely clean state (WSL2/Linux): `bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh`.
+5. Want to reset the database to a completely clean state (WSL2/Linux): `dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra`.

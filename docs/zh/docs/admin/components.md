@@ -63,6 +63,7 @@ export function DemoTagPage() {
 - **空列表安全**：组件内部将列表统一规范为数组，空数据渲染空表格而非报错。
 - **启停开关确认与树级联**：通过 `statusSwitchConfirm` 可配置关闭前二次确认，`statusSwitchDisabled(record)` 可禁用某些行的启停开关（如内置超管角色）。
 - **字段错误回显**：`showFieldErrors` 开启后，可将后端 `40001` 校验错误映射回对应表单项下方显示。
+- **列表单元格悬停提示统一（样式同「角色管理 → 备注」）**：所有列表单元格的悬停提示统一使用 Ant Design `Tooltip`（`placement="top"`），外观与「角色管理 → 备注」列所用的 `TableEllipsisTip` 保持一致；禁止在单元格或 Tag 上使用 HTML 原生 `title` 属性。普通文本列由 `TableEllipsisTip` 在内容溢出截断时展示全文；短名 Tag 组（如登录配置、社交配置的「适用账号」`AccountSurfaceTags`）由单元格级 `Tooltip` 展示全称，而非逐 Tag 设置原生 `title`。
 - **树形下拉工具函数**：同文件还导出了几个实用工具，可直接复用：
   - `buildSelectTree(items, parentId?, renderTitle?)`：把扁平 `{ label, value, parentId }[]` 构造成 AntD `TreeSelect` 需要的树结构（`SelectTreeNode`）；
   - `normalizeTreeSelectIds(value)`：把普通 ID 数组或 `labelInValue`（`treeCheckStrictly` 下形如 `{ value, label }` 的对象）数组统一转成纯 `number[]`；
@@ -80,6 +81,7 @@ export function DemoTagPage() {
 | `RecordDetailDrawer` | `RecordDetailDrawer.tsx` | 只读详情抽屉（字段描述列表展示），适合日志详情、审计快照查看 |
 | `ResizableTable` | `ResizableTable.tsx` | 支持拖拽列宽调整的 AntD Table 包装组件（含专门的测试用例） |
 | `TableActionGroup` | `TableActionGroup.tsx` | 表格行内操作按钮组（自动处理主操作外露、更多操作折叠进下拉、图标/文案排列与权限过滤） |
+| `TableEllipsisTip` / `AccountSurfaceTags` | `TableEllipsisTip.tsx` / `AccountSurfaceTags.tsx` | 列表单元格悬停提示统一实现（AntD `Tooltip`，样式同「角色管理 → 备注」）：前者在文本溢出时显示全文，后者以短名 Tag 展示适用账号并在单元格悬停时显示全称 |
 | `RichTextEditor` | `RichTextEditor.tsx` | 基于 **Tiptap 3** 的富文本编辑器，配合 **DOMPurify** 做内容 XSS 消毒（公告正文等使用）；服务端另有 1 MiB 正文硬上限 |
 | `FileUploadModal` / `StorageImageUpload` | `FileUploadModal.tsx` / `StorageImageUpload.tsx` | 封装文件上传弹窗与存储图片选择/上传；内部自动读取 `GET /api/system/upload-limit` 展示上传大小限制并在前端预校验 |
 | `FileThumb` / `FilePreviewCell` / `FilePreviewOverlay` | `FileThumb.tsx` 等 | 文件缩略图、表格预览单元格与图片/附件预览浮层 |

@@ -2,7 +2,7 @@
 
 This chapter takes you up and running dragz in **10 minutes**. This warehouse provides two operating modes for **local development** (for production full-stack image and deployment, please see [Docker Compose full stack deployment](/deploy/docker), and its assets are located in the `dragzer/build` warehouse):
 
-- **Method 1 (recommended experience)**: The `../build/deploy/dev-cli/` script starts the local infrastructure container, and compiles and starts the backend and frontend on the host.
+- **Method 1 (recommended experience)**: `dzb local up` starts the local infrastructure containers and compiles/starts the backend (air) and frontend (Vite) on the host.
 - **Method 2 (closest to secondary development)**: Docker only runs PostgreSQL + Redis. The backend uses `go run` and the frontend uses Vite to run on the host. The code changes will take effect immediately.
 
 ## 1. Environmental requirements
@@ -11,31 +11,31 @@ This chapter takes you up and running dragz in **10 minutes**. This warehouse pr
 | --- | --- |
 | Local infrastructure (PostgreSQL + Redis) | Docker Engine + Compose v2 + Bash on Linux; **Windows must execute within WSL2**, does not support running scripts in Git Bash, nor does it support macOS |
 | Local source code development (backend) | The above infrastructure environment + Go toolchain (`go.mod` declares `go 1.26.0`); recommended also within Linux / WSL2 |
-| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `../build/deploy/dev-cli/admin.bat` / `.ps1` |
+| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `dzb local up admin-web` |
 
 :::warning A must-read for Windows users
-`infra.sh` / `server.sh` / `admin.sh` under `../build/deploy/dev-cli/` **Only supports Linux / WSL2**. On Windows, please enter the WSL distribution version before executing; `.bat` / `.ps1` in the warehouse only covers the scenario of Windows natively starting/restarting the front-end Vite process.
+`dzb` requires Docker plus go/node/pnpm/air on PATH. On Windows the default `dzb wsl` runs everything inside WSL (checkout in the WSL filesystem, or enter the distro yourself); `dzb local` on Windows covers the native-Docker scenario.
 :::
 
-## 2. Method 1: Start the `../build/deploy/dev-cli/` script with one click
+## 2. Method 1: one command with `dzb local`
 
 Execute in the warehouse root directory:
 
 ```bash
 # Pull up local infrastructure container (postgres + redis only)
-bash ../build/deploy/dev-cli/infra.sh
+dzb local up infra
 
 # Compile and start admin-api and jobs-runner (output to .runlogs/, including health check)
-bash ../build/deploy/dev-cli/server.sh
+dzb local up
 
 # Start the front-end Vite development server (5279)
-bash ../build/deploy/dev-cli/admin.sh
+dzb local up admin-web
 ```
 
 Verify status and logs after startup:
 
 ```bash
-bash ../build/deploy/dev-cli/server.sh --help           # View backend script usage
+dzb local help           # View backend script usage
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
 tail -f .runlogs/admin-api.host.log         # Backend log
 ```
@@ -43,9 +43,9 @@ tail -f .runlogs/admin-api.host.log         # Backend log
 Stop and reset:
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh --stop             # Stop infrastructure containers, retain data volumes
+dzb local down infra             # Stop infrastructure containers, retain data volumes
 # Clear database and rebuild: stop and delete the data volume and then restart it
-bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh
+dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra
 ```
 
 ### Access address after startup
@@ -70,12 +70,12 @@ Password hashes are written to the database by the migration seed. If the databa
 
 ## 3. Method 2: Local source code development (manually run the process)
 
-This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`../build/deploy/dev-cli/server.sh` and `../build/deploy/dev-cli/admin.sh` can also be used to manage the process).
+This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`dzb local up` and `dzb local up admin-web` can also be used to manage the process).
 
 ### Step 1: Start only PostgreSQL and Redis
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh
+dzb local up infra
 ```
 
 The infrastructure is defined by `../build/deploy/compose/compose.yaml` and the data volumes are retained after stopping.

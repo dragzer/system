@@ -16,7 +16,7 @@ Entry: `server/cmd/jobs-runner` (local configuration `server/etc/jobs-runner.yam
    - The configuration structure is `AsynqConf.Location` (`json:",optional"`) in `internal/config/config.go`.
    - When empty, `SchedulerLocation()` returns `nil` (falling back to the local time zone of the process), and an illegal time zone name reports an error at startup (`time.LoadLocation` fails).
 3. **Local example configuration key values**:
-   - `Host: 127.0.0.1`, `Port: 8890` (local default only listens to the loopback address, and the health/indicator port is separated from the business API)
+   - `Host: 127.0.0.1`, `Port: 5890` (local default only listens to the loopback address, and the health/indicator port is separated from the business API)
    - `Asynq.Concurrency: 10`, `Asynq.Queues: { platform: 10 }`, `Asynq.ShutdownTimeoutSeconds: 60`
    - `Metrics.Enabled: true` (the default example opens the indicator for `jobs-runner`)
 

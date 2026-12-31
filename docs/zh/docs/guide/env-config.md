@@ -95,7 +95,7 @@ Metrics:
 ```yaml
 Name: jobs-runner
 Host: 127.0.0.1           # 探针与指标 HTTP 服务监听地址（K3s 中改为 0.0.0.0）
-Port: 8890
+Port: 5890
 AllowDevSecrets: true
 
 Database:

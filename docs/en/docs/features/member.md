@@ -1,165 +1,170 @@
 # Member Center
 
-The member center is the **C-side membership system example plugin** (plugin ID `member`, installed by `full` edition of `dragzer/build`) in the independent plugin warehouse `dragzer/member`, which demonstrates the complete writing method of "platform global membership + intra-tenant membership relationship + level + points/growth value ledger + cross-plugin event linkage".
+**English** | [中文](../../zh/docs/feature.md)
 
-- **Plugin Metadata**: `Meta{ ID: "member", Version: "0.1.0", NoUninstall: true, DependsOn: ["system"], Order: 200 }`
-- **Core Features**: `NoUninstall: true` - Can be deactivated (data retained), but **never allowed to be uninstalled** (UI does not show an uninstall button and API calls are rejected, so its 4 tables will not be DROPed).
-- **Default state**: Not enabled at the factory (`enabled = false`), need to be manually enabled at `/platform/plugins`.
+> This article is excerpted from the feature manual of the `dragzer/system` docs site; in-site links starting with `/` (such as `/plugin/communication`) refer to <https://github.com/dragzer/system/tree/main/docs/developer>.
 
-## 1. Two-tier membership model
+The Member Center is a built-in **example C-end membership plugin** (plugin ID `member`). It demonstrates the complete pattern for "platform-global member accounts + tenant membership relations + levels + points/growth ledger + cross-plugin event integration".
 
-| Hierarchy | table | Description |
+- **Plugin metadata**: `Meta{ ID: "member", Version: "0.1.0", NoUninstall: true, DependsOn: ["system"], Order: 200 }`
+- **Key trait**: `NoUninstall: true` — the plugin can be disabled (keeping data), but **can never be uninstalled** (no uninstall button in the UI, and API calls are rejected, so its 4 tables are never dropped).
+- **Default state**: disabled at factory settings (`enabled = false`); enable it manually at `/platform/plugins`.
+
+## 1. Two-layer membership model
+
+| Layer | Table | Description |
 | --- | --- | --- |
-| Platform member account (global) | `member_user` | A natural person/C client's unique member account on the platform (mobile phone number, email, nickname, password, start/stop status, etc., **not owned by a single tenant**), conceptually corresponding to the global `sys_user` |
-| Tenant membership (within tenant) | `member_tenant_member` | A platform member joins a tenant (brand/store), records the tenant's level `level_id`, points `points`, growth value `growth`, start and stop status, etc., and is isolated by `tenant_id` RLS |
+| Platform member account (global) | `member_user` | A natural person / C-end customer's unique membership account on the platform (mobile, email, nickname, password, enabled state, etc., **not belonging to a single tenant**), conceptually corresponding to the global `sys_user` |
+| Tenant membership relation (tenant-scoped) | `member_tenant_member` | Records that a platform member has joined a tenant (brand/shop), with `level_id`, `points`, `growth`, enabled state in that tenant, isolated by `tenant_id` RLS |
 
-This "global identity + tenant relationship" double-layer structure is completely isomorphic to system users (`sys_user` + `sys_tenant_member`): a customer can have independent points, growth values ​​and membership levels under different tenants.
+This "global identity + tenant relation" two-layer structure is isomorphic to system users (`sys_user` + `sys_tenant_member`): one customer can have independent points, growth and membership level under each tenant.
 
-### Platform membership and third-party identity
+### Platform members and third-party identities
 
-`member` plugin management `member_user` will also process third-party login binding records and mobile phone number/email uniqueness verification:
+When managing `member_user`, the `member` plugin also handles third-party login bindings and mobile format/uniqueness checks:
 
-- If the mobile phone number is occupied by other members, `40904` (`errors.member.mobile_taken`) will be returned, and if the email address is occupied, `40910` (`errors.member.email_taken`) will be returned.
-- The last login method for removing or unbinding accounts will be blocked (`40909`, `errors.member.last_login_method`) to prevent members from being unable to log in forever.
-- To unbind the specified social binding, use `DELETE /api/member/accounts/:id/social-bindings/:bindingId` (exclusive for platform super management, audit `member.account` / `unbind_oauth`).
+- Mobiles are strictly validated by country code using `github.com/nyaruka/phonenumbers` on the backend and `libphonenumber-js` on the frontend. Numbers without a country code default to mainland China (`CN`, `1[3-9]\d{9}`); international numbers must include a `+` or `00` country prefix (e.g. `+14155552671`). Invalid numbers return `40001` (`errors.mobile_invalid`). Values are normalized before writing: mainland numbers become bare 11-digit values (compatible with existing rows and the unique index), and all other numbers become E.164. Platform users, SMS delivery and member accounts share the same rule. Legacy accounts without a mobile may still leave the field empty on profile updates, but any supplied number must satisfy the rule.
+- If a mobile number is taken by another member, `40904` (`errors.member.mobile_taken`) is returned; if an email is taken, `40910` (`errors.member.email_taken`).
+- Removing or unbinding a member's last login method is blocked (`40909`, `errors.member.last_login_method`) to prevent the member from being locked out permanently.
+- Unbinding a specific social binding uses `DELETE /api/member/accounts/:id/social-bindings/:bindingId` (platform super-admin only; audited as `member.account` / `unbind_oauth`).
 
-## 2. Member level (`member_level`)
+## 2. Membership levels (`member_level`)
 
 | Field | Description |
 | --- | --- |
-| `code` | Level encoding, duplication is not allowed within the same tenant (conflict error `40905` `level_code_exists`) |
+| `code` | Level code, unique within a tenant (conflict error `40905` `level_code_exists`) |
 | `name` | Level name |
-| `min_growth` | The minimum growth value required for upgrade (`>= 0`); the survival level `min_growth` in the same tenant has a **unique index** (duplicate report `40906` `level_growth_exists`) |
-| `points_rate` | Integration multiplier (a decimal in the form of a string, such as `"1.50"`, default `"1.00"`, the check must be a positive/legal value) |
-| `discount_rate` | Discount rate (business field, read by businesses such as the mall) |
-| `is_default` | Whether the default level is for new members; the database partial unique index guarantees **at most one default level for each tenant** (concurrency conflicts return `40907` `default_level_conflict`) |
-| `enabled` | Activated status; after deactivating a certain level, new members cannot fall into that level (`40004` `level_disabled`) |
+| `min_growth` | Minimum growth required for promotion (`>= 0`); active levels within a tenant have a **unique index** on `min_growth` (duplicate reports `40906` `level_growth_exists`) |
+| `points_rate` | Points multiplier (decimal string, e.g. `"1.50"`, default `"1.00"`; must be a valid positive number) |
+| `discount_rate` | Discount rate (business field for storefronts and other consumers) |
+| `is_default` | Whether this is the default level for new members; a partial unique index ensures **at most one default level per tenant** (concurrent conflict returns `40907` `default_level_conflict`) |
+| `enabled` | Enabled state; a disabled level cannot be assigned to new members (`40004` `level_disabled`) |
 
 **Default level protection**:
 
-- If the system does not have a default level when creating or adjusting a level, the relevant business will prompt that the default level is missing (`40002` `default_level_missing`).
-- You cannot directly "cancel the default" of a level without specifying a new default (you need to call the set as default interface to switch to another level); if the level is still referenced by members or protected by rules, deletion/start-up and stop are subject to `level_in_use` (`40902`), `ErrLevelDefaultConflict` and other rules.
+- When creating or adjusting levels, if the system has no default level yet, the business logic reports a missing default level (`40002` `default_level_missing`).
+- A level cannot be "unset as default" without designating a new default (call the set-default endpoint to switch to another level); if a level is still referenced by members or protected by rules, delete/enable operations are constrained by `level_in_use` (`40902`), `ErrLevelDefaultConflict`, etc.
 
-## 3. Points and Growth Value
+## 3. Points and growth
 
 ### 3.1 Manual adjustment
 
-The administrator clicks Adjustment in the member list, calls `POST /api/member/members/:id/adjust` (authority `member:user:adjust`, audit action `adjust`), request body field:
+An administrator clicks Adjust in the member list, calling `POST /api/member/members/:id/adjust` (permission `member:user:adjust`, audit action `adjust`) with the following body:
 
 ```json
 {
   "pointsDelta": 100,
   "growthDelta": 50,
-  "remark": "Activity compensation"
+  "remark": "活动补偿"
 }
 ```
 
-- `pointsDelta` and `growthDelta` are both signed integers (positive numbers increase, negative numbers subtract), and ** cannot be 0** at the same time (otherwise the parameter error `40001` will be returned).
-- If the balance is insufficient when deducting points, it will be rejected and `40903` (`errors.member.insufficient_points`) will be returned.
-- After success, return `{ pointsAfter, growthAfter, levelIdAfter }`, write `member_ledger` flow, and publish event `member.points_changed` (payload includes `points_delta`, `growth_after`, etc.); if the growth value crosses a higher level threshold, the level changes accordingly and `member.level_changed` is released.
+- Both `pointsDelta` and `growthDelta` are signed integers (positive to add, negative to deduct) and **cannot both be 0** (otherwise parameter error `40001` is returned).
+- Deducting points when the balance is insufficient is rejected with `40903` (`errors.member.insufficient_points`).
+- On success, returns `{ pointsAfter, growthAfter, levelIdAfter }`, writes a `member_ledger` entry, and publishes `member.points_changed` (payload includes `points_delta`, `growth_after`, etc.); if growth crosses a higher level threshold, the level changes accordingly and `member.level_changed` is published.
 
-### 3.2 Automatic accumulation of mall orders (event-driven)
+### 3.2 Automatic accumulation from store orders (event-driven)
 
-The `Start` method of the `member` plugin calls `NewService(ctx, ctx.DB).SubscribeEvents()`, subscribing to two external topics on the platform event bus (`platform/eventbus`):
+The `member` plugin's `Start` method calls `NewService(ctx, ctx.DB).SubscribeEvents()` to subscribe to two external topics on the platform event bus (`platform/eventbus`):
 
-| Subscribe to topic | Expected payload field | Member action |
+| Subscribed topic | Expected payload fields | Member action |
 | --- | --- | --- |
-| `mall.order.paid` | `tenant_id`, `member_user_id`, `pay_amount_fen` (unit: **min**) | Calculate and increase points and growth value based on tenant ratio and level multiplier |
-| `mall.order.refunded` | `tenant_id`, `member_user_id`, `refund_amount_fen` (unit: **min**) | Refund/deduct corresponding points according to the refund amount |
+| `mall.order.paid` | `tenant_id`, `member_user_id`, `pay_amount_fen` (unit: **fen/cents**) | Computes and adds points and growth using tenant ratios and the level multiplier |
+| `mall.order.refunded` | `tenant_id`, `member_user_id`, `refund_amount_fen` (unit: **fen/cents**) | Reverses/deducts the corresponding points based on the refund amount |
 
-Calculation formula (`calcEarn`, `amountFen` is the score of the payment amount):
+Calculation formula (`calcEarn`, `amountFen` is the paid amount in fen):
 
-- Read the current tenant settings `member.pointsPerYuan` (points per dollar, default `"1"`) and `member.growthPerYuan` (growth value per dollar, default `"1"`), which can be overridden by tenant in "Tenant Settings → Member Settings", the minimum value is `0`.
-- `points = floor(amountFen × pointsPerYuan × levelPointsRate / 100)` (where `levelPointsRate` is the `points_rate` points multiplier for this membership level).
-- `growth = floor(amountFen × growthPerYuan / 100)` (the growth value is not multiplied by the integral multiplier).
-- Find the highest level (`GetHighestQualifiedMemberLevel`) that meets `min_growth <= growth` and automatically upgrade/adjust it according to the accumulated growth value.
+- Reads current tenant settings `member.pointsPerYuan` (points per yuan, default `"1"`) and `member.growthPerYuan` (growth per yuan, default `"1"`), overridable per tenant under "Tenant Settings → Member Settings", minimum `0`.
+- `points = floor(amountFen × pointsPerYuan × levelPointsRate / 100)` (where `levelPointsRate` is the member level's `points_rate` multiplier).
+- `growth = floor(amountFen × growthPerYuan / 100)` (growth is not multiplied by the points rate).
+- Looks up the highest level satisfying `min_growth <= growth` based on accumulated growth (`GetHighestQualifiedMemberLevel`) and promotes/adjusts the level automatically.
 
-:::info How are cross-tenant background events handled with RLS?
-The `mall.order.paid` event is published by other processes (such as the mall service) and is not in the request context of the HTTP `Tenant` middleware when consumed. The event handling function of `member` explicitly starts the transaction with RLS bypass (`ctxkey.WithRLSBypass`), and uses `tenant_id`** explicitly given in the payload to perform the operation within the transaction. This is the standard way of writing background tasks/event subscriptions to process multi-tenant data (see [Cross-plugin communication](/plugin/communication) for details).
+:::info How does RLS work for cross-tenant background events?
+`mall.order.paid` is published by another process (e.g. the mall service), so consumption does not run inside the HTTP `Tenant` middleware's request context. The `member` event handler **explicitly opens a transaction with RLS bypass (`ctxkey.WithRLSBypass`) and uses the `tenant_id` explicitly provided in the payload** inside that transaction. This is the standard pattern for background jobs/event subscribers handling multi-tenant data (see [Cross-plugin communication](/plugin/communication)).
 :::
 
-### 3.3 Ledger flow (`member_ledger`)
+### 3.3 Ledger entries (`member_ledger`)
 
-Each change in points/growth value (manual adjustment, order reward, refund deduction, initial membership gift) will be written into a `member_ledger` record, including the values ​​or increments before and after the change, change type/notes, operator, etc., and can be queried through `GET /api/member/members/:id/ledger` (reusing the `member:user:detail` permission code).
+Every points/growth change (manual adjustment, order reward, refund clawback, signup bonus) writes a `member_ledger` record containing before/after values or deltas, change type/remark, operator, etc., queryable via `GET /api/member/members/:id/ledger` (reusing the `member:user:detail` permission code).
 
-## 4. Menu location
+## 4. Menu placement
 
-The plugin declares 4 menu nodes at `Meta.Menus`:
+The plugin declares 4 menu nodes in `Meta.Menus`:
 
-| code | Name | Type | parent | route_path | front-end component |
+| code | Name | Type | Parent | route_path | Frontend component |
 | --- | --- | --- | --- | --- | --- |
 | `member` | Member Center | directory | `settings` | `/settings/member` | (none) |
-| `member_list` | Tenant Member | page | `member` | `/member/list` | `/member/list` |
-| `member_level` | Membership level | page | `member` | `/member/level` | `/member/level` |
-| `member_account` | Platform member | page | `platform` | `/platform/members` | `/member/accounts` |
+| `member_list` | Tenant Members | page | `member` | `/member/list` | `/member/list` |
+| `member_level` | Member Levels | page | `member` | `/member/level` | `/member/level` |
+| `member_account` | Platform Members | page | `platform` | `/platform/members` | `/member/accounts` |
 
-Note that "Platform Member" sits under the `platform` (Platform Management) subtree: its endpoints are `Platform: true` and generate `member:account:*` buttons under `member_account`, **available only on the platform side and excluded from tenant plans**; "Tenant Members" and "Member Levels" are authorized within tenants via `member:user:*` / `member:level:*` buttons.
+Note that "Platform Members" sits under the `platform` (Platform Administration) subtree: its endpoints are `Platform: true` and generate `member:account:*` buttons under `member_account`, **available only on the platform side and excluded from tenant plans**; "Tenant Members" and "Member Levels" are authorized within tenants via `member:user:*` / `member:level:*` buttons.
 
-## 5. Interface list
+## 5. Endpoint inventory
 
-### 5.1 Tenant membership and level interface (protected by permission code)
+### 5.1 Tenant member and level endpoints (permission-code protected)
 
-| Function | method | path | Permission code | Mount menu |
+| Function | Method | Path | Permission code | Menu |
 | --- | --- | --- | --- | --- |
-| Member paginated list | GET | `/api/member/members` | `member:user:query` | `member_list` |
-| Member details | GET | `/api/member/members/:id` | `member:user:detail` | `member_list` |
-| Add new tenant member | POST | `/api/member/members` | `member:user:create` | `member_list` |
-| Modify tenant membership | PUT | `/api/member/members/:id` | `member:user:update` | `member_list` |
-| Start and stop tenant membership | PUT | `/api/member/members/:id/enabled` | `member:user:status` | `member_list` |
-| Move out tenant membership | DELETE | `/api/member/members/:id` | `member:user:delete` | `member_list` |
-| Adjust points/growth value | POST | `/api/member/members/:id/adjust` | `member:user:adjust` | `member_list` (AuditAction `adjust`) |
-| Check membership flow | GET | `/api/member/members/:id/ledger` | `member:user:detail` | `member_list` |
-| Tier list | GET | `/api/member/levels` | `member:level:query` | `member_level` |
-| Add new level | POST | `/api/member/levels` | `member:level:create` | `member_level` |
-| Modify level | PUT | `/api/member/levels/:id` | `member:level:update` | `member_level` |
-| Start/stop level | PUT | `/api/member/levels/:id/enabled` | `member:level:status` | `member_level` |
+| Paginated member list | GET | `/api/member/members` | `member:user:query` | `member_list` |
+| Member detail | GET | `/api/member/members/:id` | `member:user:detail` | `member_list` |
+| Create tenant member | POST | `/api/member/members` | `member:user:create` | `member_list` |
+| Update tenant member | PUT | `/api/member/members/:id` | `member:user:update` | `member_list` |
+| Enable/disable tenant member | PUT | `/api/member/members/:id/enabled` | `member:user:status` | `member_list` |
+| Remove tenant member | DELETE | `/api/member/members/:id` | `member:user:delete` | `member_list` |
+| Adjust points/growth | POST | `/api/member/members/:id/adjust` | `member:user:adjust` | `member_list` (`AuditAction` `adjust`) |
+| Query member ledger | GET | `/api/member/members/:id/ledger` | `member:user:detail` | `member_list` |
+| Level list | GET | `/api/member/levels` | `member:level:query` | `member_level` |
+| Create level | POST | `/api/member/levels` | `member:level:create` | `member_level` |
+| Update level | PUT | `/api/member/levels/:id` | `member:level:update` | `member_level` |
+| Enable/disable level | PUT | `/api/member/levels/:id/enabled` | `member:level:status` | `member_level` |
 | Set as default level | PUT | `/api/member/levels/:id/default` | `member:level:default` | `member_level` |
-| delete level | DELETE | `/api/member/levels/:id` | `member:level:delete` | `member_level` |
+| Delete level | DELETE | `/api/member/levels/:id` | `member:level:delete` | `member_level` |
 
-### 5.2 Platform member account interface (`Platform: true`, buttons under `member_account`)
+### 5.2 Platform member account endpoints (`Platform: true`, buttons under `member_account`)
 
-| Function | method | path | Permission | Audit actions (module `member.account`) |
+| Function | Method | Path | Permission | Audit action (module `member.account`) |
 | --- | --- | --- | --- | --- |
-| Platform account paging list | GET | `/api/member/accounts` | `member:account:query` | Not audited (GET) |
-| Create a platform membership account | POST | `/api/member/accounts` | `member:account:create` | `create` |
-| Platform membership details | GET | `/api/member/accounts/:id` | `member:account:detail` | Not audited (GET) |
-| Modify platform member information | PUT | `/api/member/accounts/:id` | `member:account:update` | `update` |
-| Modify mobile phone number | PUT | `/api/member/accounts/:id/mobile` | `member:account:update` | `update` |
-| Start and stop platform membership | PUT | `/api/member/accounts/:id/enabled` | `member:account:status` | `update` |
+| Paginated platform accounts | GET | `/api/member/accounts` | `member:account:query` | Not audited (GET) |
+| Create platform member account | POST | `/api/member/accounts` | `member:account:create` | `create` |
+| Platform member detail | GET | `/api/member/accounts/:id` | `member:account:detail` | Not audited (GET) |
+| Update platform member profile | PUT | `/api/member/accounts/:id` | `member:account:update` | `update` |
+| Change mobile number | PUT | `/api/member/accounts/:id/mobile` | `member:account:update` | `update` |
+| Enable/disable platform member | PUT | `/api/member/accounts/:id/enabled` | `member:account:status` | `update` |
 | Delete platform member account | DELETE | `/api/member/accounts/:id` | `member:account:delete` | `delete` |
-| Unbinding the social identity of platform members | DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | none (super-admin only) | `unbind_oauth` |
+| Unbind platform member social identity | DELETE | `/api/member/accounts/:id/social-bindings/:bindingId` | none (super-admin only) | `unbind_oauth` |
 
 The edit drawer no longer shows social bindings; the list still displays read-only binding tags.
 
-## 6. Domain events published by member plugins
+## 6. Domain events published by the member plugin
 
-The plugin will publish the following events after its own business action. Other plugins can subscribe through `eventbus` (such as opening the points mall and message notification):
+The plugin publishes the following events after its business actions; other plugins can subscribe via `eventbus` (e.g. to integrate a points mall or notifications):
 
-- `member.user_created`: Creation of platform member account
-- `member.tenant_joined`: Member joins a tenant
-- `member.level_changed`: Member level changes
-- `member.points_changed`: Member points/growth value changes
+- `member.user_created`: platform member account created
+- `member.tenant_joined`: member joined a tenant
+- `member.level_changed`: member level changed
+- `member.points_changed`: member points/growth changed
 
-## 7. Member plugin special error code quick check
+## 7. Member plugin error code quick reference
 
-| Business code | HTTP | Error i18n Key / Meaning |
+| Business code | HTTP | Error i18n key / meaning |
 | --- | --- | --- |
-| 40001 | 400 | `errors.member.fields_invalid`: The field is illegal (for example, the points and growth values are adjusted to 0 at the same time) |
-| 40002 | 400 | `errors.member.default_level_missing`: No default level set |
-| 40003 | 400 | `errors.member.tenant_required`: Missing tenant context |
-| 40004 | 400 | `errors.member.level_disabled`: Target level disabled |
-| 40401 | 404 | `errors.member.not_found`: Member record does not exist |
-| 40402 | 404 | `errors.member.level_not_found`: Member level does not exist |
-| 40901 | 409 | `errors.member.duplicate`: Duplicate data |
-| 40902 | 409 | `errors.member.level_in_use`: The level has been used (note the same code value as the general Protected, distinguished by message) |
-| 40903 | 409 | `errors.member.insufficient_points`: Insufficient points balance |
-| 40904 | 409 | `errors.member.mobile_taken`: The mobile phone number has been occupied |
-| 40905 | 409 | `errors.member.level_code_exists`: Duplicate level encoding |
-| 40906 | 409 | `errors.member.level_growth_exists`: Duplicate minimum growth value threshold |
-| 40907 | 409 | `errors.member.default_level_conflict`: Default level conflict |
-| 40908 | 409 | `errors.member.in_use`: The resource is occupied |
-| 40909 | 409 | `errors.member.last_login_method`: Cannot remove the last login method |
-| 40910 | 409 | `errors.member.email_taken`: The mailbox has been occupied |
-| 50000 | 500 | `errors.member.failed`: Internal processing failed |
+| 40001 | 400 | `errors.member.fields_invalid`: invalid fields (e.g. both points and growth adjusted by 0); `errors.mobile_invalid`: mobile is not a valid mainland China or international number |
+| 40002 | 400 | `errors.member.default_level_missing`: no default level configured |
+| 40003 | 400 | `errors.member.tenant_required`: missing tenant context |
+| 40004 | 400 | `errors.member.level_disabled`: target level is disabled |
+| 40401 | 404 | `errors.member.not_found`: member record not found |
+| 40402 | 404 | `errors.member.level_not_found`: member level not found |
+| 40901 | 409 | `errors.member.duplicate`: duplicate data |
+| 40902 | 409 | `errors.member.level_in_use`: level is in use (shares the same numeric code as generic Protected; distinguished by message) |
+| 40903 | 409 | `errors.member.insufficient_points`: insufficient points balance |
+| 40904 | 409 | `errors.member.mobile_taken`: mobile number already taken |
+| 40905 | 409 | `errors.member.level_code_exists`: duplicate level code |
+| 40906 | 409 | `errors.member.level_growth_exists`: duplicate minimum growth threshold |
+| 40907 | 409 | `errors.member.default_level_conflict`: default level conflict |
+| 40908 | 409 | `errors.member.in_use`: resource in use |
+| 40909 | 409 | `errors.member.last_login_method`: cannot remove the last login method |
+| 40910 | 409 | `errors.member.email_taken`: email already taken |
+| 50000 | 500 | `errors.member.failed`: internal processing failure |
 
-Although the four tables `member_ledger`, `member_tenant_member`, `member_level`, and `member_user` are listed in `Meta.DropTables`, because `NoUninstall: true` blocks the uninstall path, they will not be DROPed under normal operations. All tables are RLS enabled with `tenant_id` (except `member_user` - it is a global platform membership table, see plugin `migrations/001_init.sql` for structure details).
+Although `member_ledger`, `member_tenant_member`, `member_level` and `member_user` are listed in `Meta.DropTables`, `NoUninstall: true` blocks the uninstall path, so they are never dropped during normal operation. All tables have RLS enabled with `tenant_id` (except `member_user`, the global platform member table; see the plugin's `migrations/001_init.sql` for its structure).

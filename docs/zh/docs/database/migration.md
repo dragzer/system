@@ -63,7 +63,7 @@
 正确做法是把变更写进**新编号的增量文件**（例如 `002_social_provider_one_enabled.sql`），保持 `001_init.sql` 字节不变。若确实是在本地开发库上原地修改过 `001` 且只想临时绕过（仅限本地可丢数据的开发环境），可删除数据库卷重建：
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh   # 清空数据卷后重新初始化
+dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra   # 清空数据卷后重新初始化
 ```
 
 生产或已有数据的库**禁止**用删台账行来绕过校验和检查；若确属 break-glass 运维操作，必须先备份并用新编号迁移补齐差异。

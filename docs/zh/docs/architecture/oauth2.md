@@ -83,7 +83,7 @@ CREATE INDEX idx_refresh_token_client ON public.sys_refresh_token (client_id);
 ### 3.1 授权码模式
 
 1. 接入方把浏览器导向 `GET /api/oauth2/authorize?response_type=code&client_id=<id>&redirect_uri=<uri>&scope=user_info&state=<opaque>`。
-   - 先校验客户端存在且启用、授权类型包含 `authorization_code`、`redirect_uri` 落在 `redirect_uris` 白名单内、`scope` 不超过客户端 `scopes`；任何一项失败直接返回 400，不做重定向。
+   - 先校验客户端存在且启用、授权类型包含 `authorization_code`、`redirect_uri` 落在 `redirect_uris` 白名单内、`scope` 不超过客户端 `scopes`（客户端 `scopes` 留空表示不限制，未传 `scope` 时默认申请 `user_info`）；任何一项失败直接返回 400，不做重定向。
    - 校验通过后 302 至 SPA 授权确认页 `/oauth2/authorize?<原始参数>`；未登录的浏览器在该页跳转 `/auth/login?redirect=<授权页原始地址>`，登录后回到授权页。
    - 携带有效 Bearer 令牌且请求 scope 全部包含在 `auto_approve_scopes` 中的调用可直接 302 回 `redirect_uri?code=<code>&state=<state>`。
 2. 确认页展示客户端标识、重定向目标与申请的 scope，用户提交「同意授权 / 拒绝」；`POST /api/oauth2/authorize` 复用 `auto_approve_scopes` 判定，同意后写入 `sys_oauth2_code`（TTL 300 秒、一次性消费）并返回 `{ "redirect": "..." }` 由前端跳转。

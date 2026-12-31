@@ -17,7 +17,7 @@
 
 ```bash
 # 启动 postgres + redis（使用 ../build/deploy/compose/compose.yaml）
-bash ../build/deploy/dev-cli/infra.sh
+dzb local up infra
 
 # 等待脚本提示 infrastructure is up 后，在两个终端分别启动 Go 进程：
 cd server
@@ -42,11 +42,11 @@ pnpm dev
 ```bash
 # 启动/重启 Go 服务（默认两个都重启；也可指定 admin-api 或 jobs-runner）
 # 若进程由 systemd 管理（active 或 enabled），脚本会自动改走 systemctl 重启而不是另起野进程
-bash ../build/deploy/dev-cli/server.sh
-bash ../build/deploy/dev-cli/server.sh admin-api
+dzb local up
+dzb local up admin-api
 
 # 启动/重启前端 Vite 开发服务器
-bash ../build/deploy/dev-cli/admin.sh
+dzb local up admin-web
 ```
 
 特点：
@@ -58,7 +58,7 @@ bash ../build/deploy/dev-cli/admin.sh
 
 Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows 跑 Vite 用浏览器访问」：
 
-- 前端直接 Windows PowerShell 运行 `../build/deploy/dev-cli/admin.bat` 或 `../build/deploy/dev-cli/admin.ps1`，或在 `admin` 下 `pnpm dev`。
+- 前端直接 Windows PowerShell 运行 `dzb local up admin-web` 或 `dzb local up admin-web`，或在 `admin` 下 `pnpm dev`。
 - 前端 `vite.config.ts` 的 `resolveApiTarget()` 对 Windows 做了专门处理：
   1. 优先使用环境变量 `VITE_API_TARGET`；
   2. Vitest 运行时固定 `http://127.0.0.1:5280`（避免并发 worker 探测阻塞测试）；
@@ -127,4 +127,4 @@ pnpm test               # vitest run
 2. 如果浏览器登录后一直 401 或登录接口跨域异常：开发环境走 Vite `/api` 同源代理（前端请求 `VITE_GLOB_API_URL=/api`），不要在前端绕过代理直接写死后端 IP 导致 Cookie `SameSite` 或跨域问题。
 3. 如果启动报 `schema migration ... was edited after it was applied`：你本地修改了已入库的核心迁移文件，恢复该文件并把改动写成新编号文件，或删除本地数据卷重新初始化（见 [数据库迁移机制](/database/migration)）。
 4. 如果启动报 `system:oauth-audit:query` 找不到归属菜单：全新库缺少 `system_oauth_audit` 菜单行，按 [启动与数据库问题](/faq/startup) 中的 SQL 补一行即可。
-5. 想重置数据库到完全干净状态（WSL2/Linux）：`bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh`。
+5. 想重置数据库到完全干净状态（WSL2/Linux）：`dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra`。

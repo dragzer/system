@@ -95,7 +95,7 @@ Reference document: `server/etc/jobs-runner.yaml`.
 ```yaml
 Name: jobs-runner
 Host: 127.0.0.1           # Probes and indicators HTTP service listening address (changed to 0.0.0.0 in K3s)
-Port: 8890
+Port: 5890
 AllowDevSecrets: true
 
 Database:

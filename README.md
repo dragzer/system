@@ -58,13 +58,13 @@ images/               文档截图唯一来源：en/ 英文界面、cn/ 中文�
 
 ## 快速开始
 
-需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `../build/deploy/dev-cli/admin.ps1` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
+需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `dzb local up admin-web` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh             # 起本地依赖 postgres + redis（容器，仅开发用）
-bash ../build/deploy/dev-cli/server.sh           # 在宿主机编译并启动 admin-api 与 jobs-runner
-bash ../build/deploy/dev-cli/admin.sh          # 启动 admin-ui Vite 开发服务器（5279）
-bash ../build/deploy/dev-cli/infra.sh --stop      # 停止 postgres + redis
+dzb local up infra             # 起本地依赖 postgres + redis（容器，仅开发用）
+dzb local up           # 在宿主机编译并启动 admin-api 与 jobs-runner
+dzb local up admin-web          # 启动 admin-ui Vite 开发服务器（5279）
+dzb local down infra      # 停止 postgres + redis
 ```
 
 启动后：
@@ -74,12 +74,12 @@ bash ../build/deploy/dev-cli/infra.sh --stop      # 停止 postgres + redis
 - 指标（Prometheus 文本格式）<http://127.0.0.1:5280/api/metrics>，需在配置里打开 `Metrics.Enabled`
 - 默认账号 `admin` / `Dragz123`（开发模式 `AllowDevSecrets=true` 可直接登录、不强制改密；生产模式仍强制改为配置的强密码）
 
-生产镜像、Compose 栈、k3s 清单、发行产物与本地开发 CLI 统一由 [dragzer/build](https://github.com/dragzer/build) 仓库维护（`deploy/dev-gui`、`deploy/dev-cli` 与 `dzb` CLI）；本仓库只保留宿主源码与文档。
+生产镜像、Compose 栈、k3s 清单、发行产物与本地开发编排统一由 [dragzer/build](https://github.com/dragzer/build) 仓库维护（`dzb` CLI 与其 `internal/dev` 开发编排）；本仓库只保留宿主源码与文档。
 
 ## 本地开发（不用容器跑后端）
 
 ```bash
-bash ../build/deploy/dev-cli/infra.sh                         # 只起 postgres + redis
+dzb local up infra                         # 只起 postgres + redis
 
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
@@ -156,7 +156,7 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 
 先用 `dzb staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
-每个插件仓库自带文档（`docs/`）与 CI；插件本地装配与运行入口统一在 `dragzer/build/deploy/dev-cli/plugin-run.sh`。
+每个插件仓库自带文档（`docs/`）与 CI；插件本地装配与运行入口统一为 `dzb local up --plugins <plugin-id>`（zero-copy devgen）。
 
 ## 文档索引
 

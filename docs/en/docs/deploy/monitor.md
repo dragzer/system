@@ -34,9 +34,9 @@ Default behavior:
   ```yaml
   prometheus.io/scrape: "true"
   prometheus.io/path: /api/metrics
-  prometheus.io/port: "8890"
+  prometheus.io/port: "5890"
   ```
-  If you use Prometheus Operator (ServiceMonitor) instead of annotation automatic discovery, you need to build your own ServiceMonitor to point to `jobs-runner:8890` and `admin-api:5280`.
+  If you use Prometheus Operator (ServiceMonitor) instead of annotation automatic discovery, you need to build your own ServiceMonitor to point to `jobs-runner:5890` and `admin-api:5280`.
 
 :::warning `/api/metrics` is a public route, do not directly expose the public network
 `/api/metrics` in `routes.go` is declared as `Public: true`, which adopts the same exposure model as `/api/health`: it is designed to only allow access to **intranet crawlers**. Since Ingress forwards all `path: /api` prefixes, public network users can theoretically access `https://yourdomain/api/metrics`. It is recommended for production to add Middleware to Traefik Ingress to deny public network access to `/api/metrics`, or block the path at the Nginx/border gateway layer (only the intranet segment is allowed).
@@ -53,7 +53,7 @@ Default behavior:
 | `dragz_http_requests_in_flight` | gauge | Number of requests currently being processed in transit |
 | `dragz_process_start_time_seconds` | gauge | Unix timestamp of process start (can be used to calculate process uptime or detect restarts) |
 
-### 3.2 Scheduled tasks and queue indicators (`internal/metrics/jobs.go` and `jobs/runner/server.go`, `jobs-runner:8890`)
+### 3.2 Scheduled tasks and queue indicators (`internal/metrics/jobs.go` and `jobs/runner/server.go`, `jobs-runner:5890`)
 
 | Indicator name | Type | Description |
 | --- | --- | --- |

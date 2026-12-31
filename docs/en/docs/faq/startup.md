@@ -52,7 +52,7 @@ The `schema_migration` ledger records the **SHA-256** checksum (`core_migrate.go
 ### solve
 
 - **Formal practice (production/sharing environment)**: Restore the original file to the original byte content, write the new DDL/data changes into a **new number** file (such as `003_xxx.sql`), and the naming conforms to `NNN_snake_name.sql` and the three-digit prefix is ​​not repeated.
-- **Purely local one-time development library**: When it is confirmed that the data can be discarded, execute `bash ../build/deploy/dev-cli/infra.sh --stop && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && bash ../build/deploy/dev-cli/infra.sh` to clear the data volume and then re-initialize the new library by Docker.
+- **Purely local one-time development library**: When it is confirmed that the data can be discarded, execute `dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra` to clear the data volume and then re-initialize the new library by Docker.
 
 Plugin migration report `migration checksum mismatch: plugin=...` Same reason: Do not change the applied plugin migration SQL, add a `plugin.Migration` file with a larger version number. See [Database migration mechanism](/database/migration) for details.
 
@@ -127,7 +127,7 @@ docker logs --tail=100 dragz-admin-api-1
 ```
 
 Common reasons in order:
-1. `postgres` health check failed → `admin-api` has no available database at all; first confirm that `bash ../build/deploy/dev-cli/infra.sh` has pulled up postgres (`docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml ps`).
+1. `postgres` health check failed → `admin-api` has no available database at all; first confirm that `dzb local up infra` has pulled up postgres (`docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml ps`).
 2. The brand new library triggers the `system_oauth_audit` unattributed error in item 1 of this article.
 3. The `001_init` checksum on the old volume was altered (item 2).
 4. `jobs-runner` or API `DATABASE` is connected to the host `127.0.0.1`: `127.0.0.1` in the container is the container itself, and the container configuration must use the service name `postgres` (refer to `server/etc/admin-api.docker.yaml`).
