@@ -3,7 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execSync, spawnSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import type { PluginOption } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -54,24 +54,24 @@ function resolveApiTarget(): string {
   return 'http://127.0.0.1:5280';
 }
 
-// dev-gui's zero-copy dev mode sets DEV_GUI_VITE_PLUGIN to a generated plugin
+// dzb's zero-copy dev mode sets DEV_VITE_PLUGIN to a generated plugin
 // module that redirects the generated host files (page-map, plugin registry,
 // merged locales) to its gen dir and aliases plugin pages/shared to the
 // plugin source repos. Plain `pnpm dev` leaves it unset and behaves as before.
 async function loadDevGuiPlugin(): Promise<PluginOption[]> {
-  const file = process.env.DEV_GUI_VITE_PLUGIN;
+  const file = process.env.DEV_VITE_PLUGIN;
   if (!file) return [];
   const mod = (await import(/* @vite-ignore */ pathToFileURL(file).href)) as {
     default?: () => PluginOption | PluginOption[];
   };
   if (typeof mod.default !== 'function') {
-    throw new Error(`DEV_GUI_VITE_PLUGIN ${file} has no default export`);
+    throw new Error(`DEV_VITE_PLUGIN ${file} has no default export`);
   }
   const plugins = mod.default();
   return Array.isArray(plugins) ? plugins : [plugins];
 }
 
-export default defineConfig(async () => {
+export default defineConfig(async (): Promise<ViteUserConfig> => {
   const devGuiPlugins = await loadDevGuiPlugin();
   return {
     plugins: [react(), ...devGuiPlugins],
