@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import { Modal, Typography } from "antd";
-import { CheckCircleFilled, CloseCircleFilled } from "@ant-design/icons";
+import { Typography } from "antd";
 import { PlugZap } from "lucide-react";
 import { iconNode } from "@/router/menu-utils";
 import {
@@ -11,6 +10,8 @@ import {
   listResourceApi,
   testAuthProviderApi,
 } from "@/api/system";
+import { AccountSurfaceTags } from "@/components/AccountSurfaceTags";
+import { useConnectionTest } from "@/components/ConnectionTestDialog";
 import { ResourceCrudPage, type FieldConfig } from "@/components/ResourceCrudPage";
 import { TableEllipsisTip } from "@/components/TableEllipsisTip";
 import type { PagedResult } from "@/types";
@@ -66,11 +67,9 @@ function storedUserTypeFor(surfaces: unknown): UserType | undefined {
   return undefined;
 }
 
-const REACHABILITY_CHECK_KEY = "reachability";
-
 export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}) => {
   const { t } = useTranslation();
-  const [modal, contextHolder] = Modal.useModal();
+  const { runConnectionTest, contextHolder } = useConnectionTest("system.settings.authProvider");
   const [catalog, setCatalog] = useState<AuthProviderCatalogItem[]>([]);
   const [configuredTypes, setConfiguredTypes] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -127,122 +126,6 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
     }
     return base;
   }, [defaultProvider]);
-
-  const runConnectionTest = async (id: number) => {
-    type TestStatus = "testing" | "ok" | "fail";
-    const STATUS: Record<TestStatus, { color: string; track: string; heading: string; hint: string }> = {
-      testing: {
-        color: "#1677ff",
-        track: "#e6f4ff",
-        heading: t("system.settings.authProvider.testing"),
-        hint: t("system.settings.authProvider.testingHint"),
-      },
-      ok: {
-        color: "#52c41a",
-        track: "#f6ffed",
-        heading: t("system.settings.authProvider.testSuccess"),
-        hint: t("system.settings.authProvider.testPassHint"),
-      },
-      fail: {
-        color: "#ff4d4f",
-        track: "#fff1f0",
-        heading: t("system.settings.authProvider.testFailed"),
-        hint: t("system.settings.authProvider.testFailHint"),
-      },
-    };
-    // Horizontal card (reference design): a big ring on the left, a bold
-    // headline plus gray hint on the right, and a filled "知道了" button.
-    const RING_SIZE = 76;
-    const renderModal = (status: TestStatus, detail = "") => {
-      const s = STATUS[status];
-      const hint = status === "fail" && detail ? detail : s.hint;
-      return (
-        <div style={{ alignItems: "center", display: "flex", gap: 22, padding: "10px 2px 6px 0" }}>
-          <style>{"@keyframes dzb-conn-spin{to{transform:rotate(360deg)}}"}</style>
-          <div style={{ flex: `0 0 ${RING_SIZE}px`, height: RING_SIZE, position: "relative", width: RING_SIZE }}>
-            <svg
-              height={RING_SIZE}
-              style={status === "testing"
-                ? { animation: "dzb-conn-spin 1s linear infinite", transformOrigin: "center" }
-                : undefined}
-              viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-              width={RING_SIZE}
-            >
-              <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} fill="none" r={31} stroke={s.track} strokeWidth={7} />
-              <circle
-                cx={RING_SIZE / 2}
-                cy={RING_SIZE / 2}
-                fill="none"
-                r={31}
-                stroke={s.color}
-                strokeDasharray={status === "testing" ? "58 195" : undefined}
-                strokeLinecap="round"
-                strokeWidth={7}
-              />
-            </svg>
-            {status !== "testing" ? (
-              <span
-                style={{
-                  alignItems: "center",
-                  color: s.color,
-                  display: "flex",
-                  fontSize: 30,
-                  inset: 0,
-                  justifyContent: "center",
-                  position: "absolute",
-                }}
-              >
-                {status === "ok" ? <CheckCircleFilled /> : <CloseCircleFilled />}
-              </span>
-            ) : null}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ color: "#262626", fontSize: 18, fontWeight: 700 }}>{s.heading}</div>
-            <div
-              style={{
-                color: status === "fail" ? "#ff4d4f" : "#8c8c8c",
-                fontSize: 13,
-                marginTop: 6,
-                wordBreak: "break-all",
-              }}
-            >
-              {hint}
-            </div>
-          </div>
-        </div>
-      );
-    };
-    // The reference keeps the card dismissible while probing; skip the result
-    // update if the admin already closed it.
-    let closed = false;
-    const instance = modal.info({
-      centered: true,
-      closable: true,
-      content: renderModal("testing"),
-      icon: null,
-      maskClosable: false,
-      okButtonProps: { style: { borderRadius: 10, fontWeight: 600, height: 40, minWidth: 96 } },
-      okText: t("system.settings.authProvider.gotIt"),
-      onOk: () => {
-        closed = true;
-      },
-      onCancel: () => {
-        closed = true;
-      },
-      title: null,
-      width: 480,
-    });
-    try {
-      const result = await testAuthProviderApi(id);
-      const raw = result.checks.find((item) => item.key === REACHABILITY_CHECK_KEY) ?? result.checks[0];
-      const passed = raw ? raw.ok : result.ok;
-      if (!closed) instance.update({ content: renderModal(passed ? "ok" : "fail", raw?.detail ?? "") });
-    } catch {
-      // The request layer already toasts transport/permission failures; resolve
-      // out of the loading state.
-      if (!closed) instance.update({ content: renderModal("fail") });
-    }
-  };
 
   const hasAgentId = (type: unknown) => {
     const resolved = typeof type === "string" ? type : defaultProvider?.providerType;
@@ -417,13 +300,8 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
         {
           title: t("system.settings.authProvider.userType"),
           dataIndex: "userType",
-          width: 180,
-          render: (value) => {
-            const surfaces = surfacesFor(value);
-            return surfaces.length
-              ? surfaces.map((surface) => t(SURFACE_LABEL_KEYS[surface])).join(" / ")
-              : "—";
-          },
+          width: 150,
+          render: (value) => <AccountSurfaceTags value={value} />,
         },
         {
           title: t("system.settings.authProvider.clientId"),
@@ -478,11 +356,7 @@ export const AuthProviderPage = ({ headerTabs }: { headerTabs?: ReactNode } = {}
           label: t("system.settings.authProvider.testConnection"),
           reload: false,
           onClick: async (row) => {
-            try {
-              await runConnectionTest(Number(row.id));
-            } catch {
-              // Request layer toasts transport/permission failures.
-            }
+            await runConnectionTest(() => testAuthProviderApi(Number(row.id)));
           },
         },
       ]}

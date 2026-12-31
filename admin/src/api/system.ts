@@ -79,14 +79,20 @@ export interface AuthProviderCatalogItem {
 export const authProviderCatalogApi = (silent = false) =>
   apiGet<AuthProviderCatalogItem[]>("/system/auth-providers/catalog", { silent });
 
-export interface AuthProviderTestCheck {
+/** One probe result returned by a "test connection" button. */
+export interface ConnectionTestCheck {
   detail: string;
   key: string;
   ok: boolean;
 }
+export interface ConnectionTestResult {
+  checks?: ConnectionTestCheck[];
+  detail?: string;
+  ok: boolean;
+}
 /** Non-destructive endpoint-reachability probe for one social config provider. */
 export const testAuthProviderApi = (id: number) =>
-  apiPost<{ checks: AuthProviderTestCheck[]; ok: boolean }>(`/system/auth-providers/${id}/test`);
+  apiPost<{ checks: ConnectionTestCheck[]; ok: boolean }>(`/system/auth-providers/${id}/test`);
 export const getRoleGrantsApi = (id: number) =>
   apiGet<Record<string, unknown>>(`/system/roles/${id}/grants`);
 export const saveRoleGrantsApi = (id: number, data: unknown) =>
@@ -251,8 +257,9 @@ export const installPluginApi = (id: string) =>
  */
 export const uninstallPluginApi = (id: string) =>
   apiDelete<void>(`/system/plugins/${encodeURIComponent(id)}`, { data: { confirm: id } });
+/** Uploads a disposable test file through the saved storage backend. */
 export const testStorageConfigApi = (id: number) =>
-  apiPost<void>(`/system/storage-configs/${id}/test`);
+  apiPost<{ checks: ConnectionTestCheck[]; ok: boolean }>(`/system/storage-configs/${id}/test`);
 export const setDefaultStorageConfigApi = (id: number) =>
   apiPut<void>(`/system/storage-configs/${id}/default`);
 

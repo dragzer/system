@@ -853,6 +853,12 @@ func deleteFileReferenceHandler(ctx *app.Context) http.HandlerFunc {
 
 func testStorageConfigHandler(ctx *app.Context) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		respond := func(checks ...connectionTestCheck) {
+			writeConnectionTestResult(w, r, checks...)
+		}
+		failCheck := func(key, detail string) {
+			respond(connectionTestCheck{Key: key, OK: false, Detail: detail})
+		}
 		id, valid := pathID(r)
 		if !valid {
 			fail(w, r, http.StatusBadRequest, 40001, "errors.storage_id_invalid")
@@ -865,7 +871,7 @@ func testStorageConfigHandler(ctx *app.Context) http.HandlerFunc {
 		}
 		provider, err := storageProvider(ctx, config)
 		if err != nil {
-			fail(w, r, http.StatusBadGateway, 50201, "errors.storage_test_failed")
+			failCheck("upload", err.Error())
 			return
 		}
 		size := int64(len(storageTestFaviconSVG))
@@ -881,21 +887,54 @@ func testStorageConfigHandler(ctx *app.Context) http.HandlerFunc {
 			AccessType: "private", UploaderID: uploaderID,
 		})
 		if err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.storage_test_failed")
+			failCheck("upload", err.Error())
 			return
 		}
 		if err := provider.Put(r.Context(), objectKey, bytes.NewReader(storageTestFaviconSVG), size, "image/svg+xml"); err != nil {
 			ctx.Auth.FailFile(r.Context(), fileID, err.Error())
-			fail(w, r, http.StatusBadGateway, 50201, "errors.storage_test_failed")
+			failCheck("upload", err.Error())
+			return
+		}
+		// The test only passes once the uploaded probe is downloaded back and
+		// its bytes match: write-only credentials or a broken read path must be
+		// reported as failed. The download stays in memory, never on disk.
+		if detail := verifyStorageTestDownload(r.Context(), provider, objectKey, storageTestFaviconSVG); detail != "" {
+			ctx.Auth.FailFile(r.Context(), fileID, detail)
+			respond(
+				connectionTestCheck{Key: "upload", OK: true},
+				connectionTestCheck{Key: "download", OK: false, Detail: detail},
+			)
 			return
 		}
 		sum := sha256.Sum256(storageTestFaviconSVG)
 		if err := ctx.Auth.CompleteFile(r.Context(), fileID, hex.EncodeToString(sum[:])); err != nil {
-			fail(w, r, http.StatusInternalServerError, 50000, "errors.storage_test_failed")
+			failCheck("metadata", err.Error())
 			return
 		}
-		ok(w, r, map[string]any{"success": true})
+		respond(
+			connectionTestCheck{Key: "upload", OK: true},
+			connectionTestCheck{Key: "download", OK: true},
+		)
 	}
+}
+
+// verifyStorageTestDownload reads the probe object back through the provider
+// and compares it with the uploaded bytes. It returns an empty string on
+// success or a technical reason suitable for the connection-test dialog.
+func verifyStorageTestDownload(ctx context.Context, provider filestore.Provider, key string, expected []byte) string {
+	reader, err := provider.Open(ctx, key)
+	if err != nil {
+		return "download failed: " + err.Error()
+	}
+	defer func() { _ = reader.Close() }()
+	got, err := io.ReadAll(reader)
+	if err != nil {
+		return "download failed: " + err.Error()
+	}
+	if !bytes.Equal(got, expected) {
+		return fmt.Sprintf("downloaded content mismatch: got %d bytes, want %d bytes", len(got), len(expected))
+	}
+	return ""
 }
 
 // loadStorageConfig resolves the default backend for every new upload. The

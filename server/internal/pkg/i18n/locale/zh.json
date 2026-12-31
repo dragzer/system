@@ -541,6 +541,5 @@
   "errors.oauth2_client_in_use": "该客户端仍有有效令牌，请先撤销令牌再删除",
   "errors.oauth2_client_not_found": "OAuth2 客户端不存在",
   "errors.oauth2_client_duplicate": "客户端标识已存在",
-  "errors.oauth2_machine_forbidden": "该机器令牌无权访问此接口",
-  "errors.storage_test_failed": "存储测试失败，无法上传测试文件"
+  "errors.oauth2_machine_forbidden": "该机器令牌无权访问此接口"
 }

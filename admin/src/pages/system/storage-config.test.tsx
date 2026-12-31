@@ -10,6 +10,23 @@ const apiMocks = vi.hoisted(() => ({
   updateResourceEnabledApi: vi.fn(),
 }));
 
+const { info, update } = vi.hoisted(() => {
+  const update = vi.fn();
+  const info = vi.fn(() => ({ update, destroy: vi.fn() }));
+  return { info, update };
+});
+
+vi.mock('antd', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('antd')>();
+  return {
+    ...actual,
+    Modal: {
+      ...actual.Modal,
+      useModal: () => [{ info }, null],
+    },
+  };
+});
+
 vi.mock('@/api/system', () => ({
   createResourceApi: apiMocks.createResourceApi,
   deleteResourceApi: vi.fn(),
@@ -78,6 +95,8 @@ describe('StorageConfigPage', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    info.mockClear();
+    update.mockClear();
   });
 
   it('lists storage fields and tests connection', async () => {
@@ -94,7 +113,10 @@ describe('StorageConfigPage', () => {
         privateAccess: true,
       },
     ]);
-    apiMocks.testStorageConfigApi.mockResolvedValue(undefined);
+    apiMocks.testStorageConfigApi.mockResolvedValue({
+      ok: true,
+      checks: [{ key: 'upload', ok: true, detail: '' }],
+    });
 
     render(
       <StrictMode>
@@ -114,6 +136,74 @@ describe('StorageConfigPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '测试连接' }));
     await waitFor(() => expect(apiMocks.testStorageConfigApi).toHaveBeenCalledWith(1));
+
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({
+      centered: true,
+      closable: true,
+      icon: null,
+      okText: '知道了',
+      title: null,
+      width: 480,
+    }));
+    const initial = render(<>{info.mock.calls[0][0].content}</>).container;
+    expect(within(initial).getByText('正在测试连接…')).toBeInTheDocument();
+    expect(within(initial).getByText('请稍候，正在上传并下载测试文件以检测存储连通性。')).toBeInTheDocument();
+    expect(initial.querySelector('svg')).not.toBeNull();
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
+    const { container } = render(<>{finalPayload.content}</>);
+    expect(within(container).getByText('连接测试通过')).toBeInTheDocument();
+    expect(within(container).getByText('测试文件上传与下载均正常。')).toBeInTheDocument();
+    expect(container.querySelectorAll('.anticon-check-circle')).toHaveLength(1);
+  });
+
+  it('shows the failed download detail even when the upload step passed', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([
+      { id: 1, name: '本地存储', storageType: 'local', isDefault: true, enabled: true },
+    ]);
+    apiMocks.testStorageConfigApi.mockResolvedValue({
+      ok: false,
+      checks: [
+        { key: 'upload', ok: true, detail: '' },
+        { key: 'download', ok: false, detail: 'download failed: access denied' },
+      ],
+    });
+
+    render(
+      <StrictMode>
+        <StorageConfigPage />
+      </StrictMode>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '测试连接' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
+    const { container } = render(<>{finalPayload.content}</>);
+    expect(within(container).getByText('连接测试未通过')).toBeInTheDocument();
+    expect(within(container).getByText('download failed: access denied')).toBeInTheDocument();
+    expect(container.querySelectorAll('.anticon-close-circle')).toHaveLength(1);
+  });
+
+  it('resolves the loading state on transport failure instead of hanging', async () => {
+    apiMocks.listResourceApi.mockResolvedValue([
+      { id: 1, name: '本地存储', storageType: 'local', isDefault: true, enabled: true },
+    ]);
+    apiMocks.testStorageConfigApi.mockRejectedValue(new Error('network'));
+
+    render(
+      <StrictMode>
+        <StorageConfigPage />
+      </StrictMode>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '测试连接' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const finalPayload = update.mock.calls[update.mock.calls.length - 1][0];
+    const { container } = render(<>{finalPayload.content}</>);
+    expect(within(container).getByText('连接测试未通过')).toBeInTheDocument();
+    expect(within(container).getByText('存储读写异常，请检查路径、凭据与网络配置。')).toBeInTheDocument();
   });
 
   it('leaves the default mark off non-default storage rows', async () => {

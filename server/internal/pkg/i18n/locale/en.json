@@ -541,6 +541,5 @@
   "errors.oauth2_client_in_use": "The client still has live tokens; revoke them before deleting",
   "errors.oauth2_client_not_found": "OAuth2 client not found",
   "errors.oauth2_client_duplicate": "Client ID already exists",
-  "errors.oauth2_machine_forbidden": "This machine token is not authorized for this endpoint",
-  "errors.storage_test_failed": "Storage test failed, unable to upload test file"
+  "errors.oauth2_machine_forbidden": "This machine token is not authorized for this endpoint"
 }

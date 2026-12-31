@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Tag, message } from "antd";
+import { Tag } from "antd";
 import { Check, PlugZap, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -7,6 +7,7 @@ import {
   setDefaultStorageConfigApi,
   testStorageConfigApi,
 } from "@/api/system";
+import { useConnectionTest } from "@/components/ConnectionTestDialog";
 import { ResourceCrudPage, isEnabled } from "@/components/ResourceCrudPage";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -38,11 +39,14 @@ export function StorageConfigPage({
   headerTabs?: ReactNode;
 } = {}) {
   const { t } = useTranslation();
+  const { runConnectionTest, contextHolder } = useConnectionTest("system.settings.storage");
   const storageTypeLabels: Record<string, string> = {
     local: t("system.settings.storage.local"),
     s3: "S3 / MinIO",
   };
   return (
+    <>
+    {contextHolder}
     <ResourceCrudPage
       title={t("system.settings.storage.title")}
       endpoint="/system/storage-configs"
@@ -285,11 +289,11 @@ export function StorageConfigPage({
           label: t("system.settings.storage.testConnection"),
           reload: false,
           onClick: async (row) => {
-            await testStorageConfigApi(row.id);
-            void message.success(t("system.settings.storage.testSuccess"));
+            await runConnectionTest(() => testStorageConfigApi(Number(row.id)));
           },
         },
       ]}
     />
+    </>
   );
 }

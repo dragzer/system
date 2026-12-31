@@ -43,7 +43,7 @@ vi.mock('@/api/system', () => ({
 interface MockCrudProps {
   rowActions: Array<{ onClick: (row: { id: number }) => void }>;
   fields?: MockField[];
-  columns?: Array<{ dataIndex?: string; title?: string }>;
+  columns?: Array<{ dataIndex?: string; title?: string; render?: (value: unknown) => React.ReactNode }>;
   mapRecordValues?: (
     values: Record<string, unknown>,
     record: Record<string, unknown>,
@@ -190,7 +190,7 @@ interface MockField {
 function lastCrudFields(): {
   fields: MockField[];
   defaultValues: Record<string, unknown>;
-  columns: Array<{ dataIndex?: string; title?: string }>;
+  columns: Array<{ dataIndex?: string; title?: string; render?: (value: unknown) => React.ReactNode }>;
   mapRecordValues?: (values: Record<string, unknown>, record: Record<string, unknown>) => Record<string, unknown>;
   mapSubmitValues?: (values: Record<string, unknown>, editing: unknown) => Record<string, unknown>;
 } {
@@ -338,5 +338,20 @@ describe('AuthProviderPage 表单与存储值转换', () => {
       providerType: 'github',
       userType: [],
     });
+  });
+
+  it('列表适用账号用短名 tag 展示，悬停显示全称', async () => {
+    render(<AuthProviderPage />);
+    await waitFor(() => expect(captureCrud).toHaveBeenCalled());
+    const { columns } = lastCrudFields();
+    const userType = columns.find((column) => column.dataIndex === 'userType');
+    expect(userType?.render).toBeDefined();
+
+    const { container } = render(<>{userType!.render!('both')}</>);
+    const tags = container.querySelectorAll('.ant-tag');
+    expect(Array.from(tags).map((tag) => tag.textContent)).toEqual(['用户', '会员']);
+    expect(Array.from(tags).map((tag) => tag.getAttribute('title'))).toEqual([null, null]);
+    fireEvent.mouseEnter(container.querySelector('.list-tag-cell')!);
+    expect(await screen.findByText('平台用户、平台会员')).toBeTruthy();
   });
 });

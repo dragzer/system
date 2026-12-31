@@ -1,8 +1,13 @@
 package httpapi
 
 import (
+	"bytes"
+	"context"
 	"net/url"
+	"strings"
 	"testing"
+
+	"dragz-admin/server/internal/filestore"
 )
 
 func TestExtensionAllowed(t *testing.T) {
@@ -27,6 +32,28 @@ func TestExtensionAllowed(t *testing.T) {
 				t.Fatalf("extensionAllowed(%q, %q) = %v, want %v", test.extension, test.allowed, got, test.want)
 			}
 		})
+	}
+}
+
+func TestVerifyStorageTestDownload(t *testing.T) {
+	provider, err := filestore.New(filestore.Config{Type: "local", BasePath: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	key := filestore.StorageTestPrefix + "verify.txt"
+	payload := []byte("<svg>probe</svg>")
+	if err := provider.Put(ctx, key, bytes.NewReader(payload), int64(len(payload)), "image/svg+xml"); err != nil {
+		t.Fatal(err)
+	}
+	if detail := verifyStorageTestDownload(ctx, provider, key, payload); detail != "" {
+		t.Fatalf("expected matching download to pass, got %q", detail)
+	}
+	if detail := verifyStorageTestDownload(ctx, provider, key, []byte("different")); !strings.Contains(detail, "content mismatch") {
+		t.Fatalf("expected content mismatch, got %q", detail)
+	}
+	if detail := verifyStorageTestDownload(ctx, provider, filestore.StorageTestPrefix+"missing.txt", payload); !strings.Contains(detail, "download failed") {
+		t.Fatalf("expected download failure, got %q", detail)
 	}
 }
 
