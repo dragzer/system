@@ -1891,6 +1891,7 @@ INSERT INTO public.sys_config VALUES (8, 'security', 'security.login.lockMinutes
 INSERT INTO public.sys_config VALUES (9, 'security', 'security.password.minLength', 'config.label.security_password_minLength', 'number', '8', '8', false, false, 'immediate', 'config.desc.security_password_minLength', '2026-12-19 18:57:25.430496+08', '2026-12-19 18:57:25.430496+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (11, 'internal', 'migration.039.admin_without_department', 'Admin department migration', 'string', 'done', NULL, false, true, 'immediate', '', '2026-12-19 18:57:34.392294+08', '2026-12-19 18:57:34.392294+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (12, 'security', 'security.captcha.type', 'config.label.security_captcha_type', 'number', '0', '0', false, false, 'immediate', 'config.desc.security_captcha_type', '2026-12-19 18:57:37.678099+08', '2026-12-19 18:57:37.930753+08', 0, 0, false, '', '{}');
+INSERT INTO public.sys_config VALUES (16, 'security', 'security.captcha.ttlMinutes', 'config.label.security_captcha_ttlMinutes', 'number', '5', '5', false, false, 'immediate', 'config.desc.security_captcha_ttlMinutes', '2026-12-30 17:00:00+08', '2026-12-30 17:00:00+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (1, 'basic', 'system.dateTimeFormat', 'config.label.system_dateTimeFormat', 'string', 'YYYY-MM-DD HH:mm:ss', 'YYYY-MM-DD HH:mm:ss', false, false, 'immediate', 'config.desc.system_dateTimeFormat', '2026-12-19 18:57:25.430496+08', '2026-12-19 18:57:43.695688+08', 0, 0, true, '', '{}');
 INSERT INTO public.sys_config VALUES (14, 'security', 'security.inviteTtlHours', 'config.label.security_inviteTtlHours', 'number', '72', '72', false, false, 'immediate', 'config.desc.security_inviteTtlHours', '2026-12-19 18:57:40.247827+08', '2026-12-19 18:57:43.931173+08', 0, 0, false, '', '{}');
 INSERT INTO public.sys_config VALUES (13, 'security', 'password.reset.mode', 'config.label.password_reset_mode', 'string', 'off', 'off', false, false, 'immediate', 'config.desc.password_reset_mode', '2026-12-26 21:30:00+08', '2026-12-26 21:30:00+08', 0, 0, false, '', '{}');
@@ -2182,7 +2183,7 @@ INSERT INTO public.sys_user_role VALUES (1, 1, '2026-12-19 18:57:25.427563+08', 
 -- [seed disabled: tenant/plan] 	(1, 1, 1, 'active', '2026-12-19 10:57:26.860481+00', NULL, '2026-12-19 10:57:26.860481+00', '2026-12-19 10:57:26.860481+00', NULL, NULL, 1, '{"code": "free", "name": "免费版", "planId": 1, "version": 1, "entitlements": {"quota.seats": "100"}}', 0, 0);
 
 
-SELECT pg_catalog.setval('public.sys_config_id_seq', 15, true);
+SELECT pg_catalog.setval('public.sys_config_id_seq', 16, true);
 
 -- Name: sys_config_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 

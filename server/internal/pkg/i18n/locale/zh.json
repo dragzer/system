@@ -60,7 +60,7 @@
   "errors.captcha_invalid": "验证码校验失败，请刷新验证码后重试",
   "errors.captcha_expired": "验证码已失效，请刷新验证码后重试",
   "errors.captcha_type_invalid": "验证码样式不支持",
-  "errors.captcha_disabled": "登录验证码验证已关闭",
+  "errors.captcha_disabled": "验证码校验已关闭",
   "errors.token_issue_failed": "令牌签发失败",
   "errors.session_create_failed": "登录会话创建失败",
   "errors.refresh_invalid": "刷新令牌无效",

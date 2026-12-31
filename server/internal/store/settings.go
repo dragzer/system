@@ -222,6 +222,7 @@ type LoginSecuritySettings struct {
 	LockMinutes       int
 	CaptchaEnabled    bool
 	CaptchaType       string
+	CaptchaTtlMinutes int
 	PasswordMinLength int
 }
 
@@ -266,7 +267,7 @@ func mapConfigRow(id int64, group, key, name, valueType, value, defaultValue str
 
 // LoginSecuritySettings reads the login policy, falling back to the built-in defaults when a key is missing or out of range.
 func (r *AuthRepository) LoginSecuritySettings(ctx context.Context) (LoginSecuritySettings, error) {
-	settings := LoginSecuritySettings{MaxAttempts: 5, LockMinutes: 30, CaptchaEnabled: false, CaptchaType: "slide", PasswordMinLength: 8}
+	settings := LoginSecuritySettings{MaxAttempts: 5, LockMinutes: 30, CaptchaEnabled: false, CaptchaType: "slide", CaptchaTtlMinutes: 5, PasswordMinLength: 8}
 	// security.captcha.type is a numeric enum: 0 = off, 1 = slide, 2 = click,
 	// 3 = rotate. The style field is the single source of truth for both
 	// "is a challenge required" and "which challenge to issue"; the legacy
@@ -288,6 +289,11 @@ func (r *AuthRepository) LoginSecuritySettings(ctx context.Context) (LoginSecuri
 			settings.CaptchaEnabled = false
 			settings.CaptchaType = "slide"
 		}
+	}
+	if value, err := r.configIntValue(ctx, "security.captcha.ttlMinutes"); err != nil {
+		return settings, err
+	} else if value >= 1 && value <= 60 {
+		settings.CaptchaTtlMinutes = value
 	}
 	if value, err := r.configIntValue(ctx, "security.login.maxAttempts"); err != nil {
 		return settings, err

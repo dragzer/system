@@ -268,6 +268,8 @@ var bootstrapStatements = []string{
 	// Bootstrap runs on every start, migrations only on an empty volume, so an
 	// existing database needs this statement to get the config row at all.
 	sqlQuery("NewPluginRepositoryInsertSysConfig3"),
+	// Login captcha validity in minutes, effective when captcha style is enabled.
+	sqlQuery("NewPluginRepositoryInsertSysConfig5"),
 	// Scheduled notice delivery: push when publish_at becomes due.
 	// Historical already-visible rows are marked notified by the dispatcher
 	// startup backfill so upgrading does not re-blast every published notice.

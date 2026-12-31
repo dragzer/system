@@ -312,7 +312,7 @@ func issueRotate(capt rotate.Captcha) (Challenge, error) {
 
 // Verify checks the user supplied captchaCode against the stored answer.
 // A plain integer stored answer is a pre-library slider value; it is accepted
-// with the old pixel tolerance for the duration of its 5 minute TTL.
+// with the old pixel tolerance for the duration of its configured TTL.
 func Verify(storedAnswer []byte, code string) bool {
 	stored := strings.TrimSpace(string(storedAnswer))
 	provided := strings.TrimSpace(code)

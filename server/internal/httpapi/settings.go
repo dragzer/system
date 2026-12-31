@@ -323,6 +323,8 @@ func configValueErrorKey(metadata store.ConfigItem, key, value string) string {
 	}
 	minValue, maxValue, bounded := 0, 0, false
 	switch key {
+	case "security.captcha.ttlMinutes":
+		minValue, maxValue, bounded = 1, 60, true
 	case "security.inviteTtlHours":
 		minValue, maxValue, bounded = 1, 720, true
 	case "notice.revokeWindowMinutes":

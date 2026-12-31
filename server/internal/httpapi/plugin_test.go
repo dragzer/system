@@ -23,16 +23,16 @@ import (
 
 // fakeRuntime is a pluginstate.Runtime with observable calls.
 type fakeRuntime struct {
-	enabled        map[string]bool
-	builtin        map[string]bool
-	infos          []pluginstate.Info
-	listErr        error
-	installErr     error
-	enableErr      error
-	disableErr     error
-	installCalls   []string
-	enableCalls    []string
-	disableCall    []string
+	enabled         map[string]bool
+	builtin         map[string]bool
+	infos           []pluginstate.Info
+	listErr         error
+	installErr      error
+	enableErr       error
+	disableErr      error
+	installCalls    []string
+	enableCalls     []string
+	disableCall     []string
 	uninstallErr    error
 	uninstallCalls  []string
 	enableHookCalls int
