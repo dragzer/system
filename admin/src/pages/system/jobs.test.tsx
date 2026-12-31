@@ -390,7 +390,7 @@ describe('JobPage', () => {
     expect(apiMocks.getJobRunnerStatusApi).toHaveBeenCalled();
   });
 
-  it('lays out the drawer vertically and surfaces cron help text', async () => {
+  it('lays out the drawer vertically without helper text', async () => {
     apiMocks.listJobsApi.mockResolvedValue({
       handlers: [baseJobRow.handler],
       items: [],
@@ -405,8 +405,9 @@ describe('JobPage', () => {
     expect(screen.getByLabelText('任务名称', { selector: 'input' })).toBeInTheDocument();
     expect(screen.getByLabelText('处理器')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('请输入任务名称')).toBeNull();
-    expect(screen.getByText('例如：0 3 * * *')).toBeInTheDocument();
-    expect(screen.getByText('例如：{"key": "value"}')).toBeInTheDocument();
+    expect(screen.queryByText('例如：0 3 * * *')).toBeNull();
+    expect(screen.queryByText('例如：{"key": "value"}')).toBeNull();
+    expect(document.querySelectorAll('.ant-form-item-extra')).toHaveLength(0);
     expect(screen.queryByPlaceholderText('请输入超时秒数')).toBeNull();
     expect(screen.queryByPlaceholderText('请输入重试次数')).toBeNull();
     expect(within(screen.getByRole('dialog')).queryByRole('switch')).not.toBeInTheDocument();
