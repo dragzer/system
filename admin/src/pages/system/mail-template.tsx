@@ -193,7 +193,6 @@ export function MailTemplatePage({
   const [testing, setTesting] = useState(false);
   const { request: requestSendTest, modal: mailGuardModal } = useMailGuard({
     action: 'sendTest',
-    onResume: () => setSendOpen(true),
   });
 
   const load = useCallback(async () => {

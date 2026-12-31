@@ -6,12 +6,6 @@ const mocks = vi.hoisted(() => ({
   getMailStatusApi: vi.fn(),
   navigate: vi.fn(),
   hasAccessByCodes: vi.fn(),
-  location: {
-    pathname: '/system/members/index',
-    search: '',
-    state: null as unknown,
-    key: 'default',
-  },
 }));
 
 vi.mock('@/api/system', () => ({
@@ -24,14 +18,13 @@ vi.mock('@/stores/access', () => ({
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.navigate,
-  useLocation: () => mocks.location,
 }));
 
-import { MAIL_CONFIG_URL, MAIL_GUARD_RESUME_KEY, useMailGuard } from './useMailGuard';
+import { MAIL_CONFIG_URL, useMailGuard } from './useMailGuard';
 
-function Probe({ onResume }: { onResume?: () => void }) {
+function Probe() {
   const [ran, setRan] = useState(false);
-  const { request, modal } = useMailGuard({ action: 'invite', onResume });
+  const { request, modal } = useMailGuard({ action: 'invite' });
   return (
     <>
       <button type="button" onClick={() => request(() => setRan(true))}>
@@ -49,8 +42,6 @@ describe('useMailGuard', () => {
     mocks.navigate.mockReset();
     mocks.getMailStatusApi.mockReset();
     mocks.hasAccessByCodes.mockReset().mockReturnValue(true);
-    mocks.location.state = null;
-    mocks.location.key = 'default';
   });
   afterEach(cleanup);
 
@@ -63,19 +54,17 @@ describe('useMailGuard', () => {
     expect(screen.queryByText('邮件服务暂不可用')).toBeNull();
   });
 
-  it('opens the guide and records a resume when mail is unconfigured', async () => {
+  it('opens the guide without scheduling a resume when mail is unconfigured', async () => {
     mocks.getMailStatusApi.mockResolvedValue({ configured: false });
     render(<Probe />);
 
     fireEvent.click(screen.getByRole('button', { name: 'guarded' }));
     expect(await screen.findByText('邮件服务暂不可用')).toBeInTheDocument();
-    expect(JSON.parse(sessionStorage.getItem(MAIL_GUARD_RESUME_KEY)!)).toEqual({
-      from: '/system/members/index',
-      action: 'invite',
-    });
+    expect(screen.getByText('配置完成后请返回并重新发起当前操作。')).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
   });
 
-  it('deep-links to mail config with create for users who can configure', async () => {
+  it('deep-links to mail config for users who can configure', async () => {
     mocks.getMailStatusApi.mockResolvedValue({ configured: false });
     render(<Probe />);
 
@@ -83,7 +72,7 @@ describe('useMailGuard', () => {
     fireEvent.click(await screen.findByRole('button', { name: '去配置邮件' }));
     expect(mocks.navigate).toHaveBeenCalledWith(MAIL_CONFIG_URL);
     // Menu route path, not component path, and no `create` flag: the operator
-    // picks how to make mail usable; any write re-probes and resumes.
+    // picks how to make mail usable; saving config never redirects back.
     expect(MAIL_CONFIG_URL).toBe('/platform/config?tab=mail');
   });
 
@@ -96,25 +85,5 @@ describe('useMailGuard', () => {
     expect(await screen.findByText('邮件服务暂不可用')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /确\s*定/ }));
     expect(mocks.navigate).not.toHaveBeenCalled();
-  });
-
-  it('resumes the guarded action once after returning from mail config', async () => {
-    const onResume = vi.fn();
-    mocks.location.state = { mailGuardResume: 'invite' };
-    mocks.location.key = 'return-key';
-    render(<Probe onResume={onResume} />);
-
-    expect(onResume).toHaveBeenCalledTimes(1);
-    expect(mocks.navigate).toHaveBeenCalledWith('/system/members/index', {
-      replace: true,
-      state: null,
-    });
-  });
-
-  it('does not resume an unrelated action', () => {
-    const onResume = vi.fn();
-    mocks.location.state = { mailGuardResume: 'sendTest' };
-    render(<Probe onResume={onResume} />);
-    expect(onResume).not.toHaveBeenCalled();
   });
 });

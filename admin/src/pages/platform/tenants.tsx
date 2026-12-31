@@ -215,10 +215,9 @@ function TenantConsole() {
   const [pending, setPending] = useState<string>();
   const [createOpen, setCreateOpen] = useState(false);
   // Creating a tenant always sends an admin invite, so guard the create button
-  // with the mail-config guide and resume this dialog after configuration.
+  // with the mail-config guide; the operator retries manually after configuring.
   const { request: requestCreate, modal: mailGuardModal } = useMailGuard({
     action: 'createTenant',
-    onResume: () => setCreateOpen(true),
   });
   const [issuedToken, setIssuedToken] = useState<string>();
   const [editing, setEditing] = useState<PlatformTenant>();

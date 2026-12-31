@@ -6,12 +6,6 @@ const mocks = vi.hoisted(() => ({
   getSmsStatusApi: vi.fn(),
   navigate: vi.fn(),
   hasAccessByCodes: vi.fn(),
-  location: {
-    pathname: '/platform/config',
-    search: '?tab=sms-template',
-    state: null as unknown,
-    key: 'default',
-  },
 }));
 
 vi.mock('@/api/system', () => ({
@@ -24,14 +18,13 @@ vi.mock('@/stores/access', () => ({
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.navigate,
-  useLocation: () => mocks.location,
 }));
 
-import { SMS_CONFIG_URL, SMS_GUARD_RESUME_KEY, useSmsGuard } from './useSmsGuard';
+import { SMS_CONFIG_URL, useSmsGuard } from './useSmsGuard';
 
-function Probe({ onResume }: { onResume?: () => void }) {
+function Probe() {
   const [ran, setRan] = useState(false);
-  const { request, modal } = useSmsGuard({ action: 'sendTest', onResume });
+  const { request, modal } = useSmsGuard({ action: 'sendTest' });
   return (
     <>
       <button type="button" onClick={() => request(() => setRan(true))}>
@@ -49,8 +42,6 @@ describe('useSmsGuard', () => {
     mocks.navigate.mockReset();
     mocks.getSmsStatusApi.mockReset();
     mocks.hasAccessByCodes.mockReset().mockReturnValue(true);
-    mocks.location.state = null;
-    mocks.location.key = 'default';
   });
   afterEach(cleanup);
 
@@ -63,16 +54,14 @@ describe('useSmsGuard', () => {
     expect(screen.queryByText('短信服务暂不可用')).toBeNull();
   });
 
-  it('opens the guide and records a resume when SMS is unconfigured', async () => {
+  it('opens the guide without scheduling a resume when SMS is unconfigured', async () => {
     mocks.getSmsStatusApi.mockResolvedValue({ configured: false });
     render(<Probe />);
 
     fireEvent.click(screen.getByRole('button', { name: 'guarded' }));
     expect(await screen.findByText('短信服务暂不可用')).toBeInTheDocument();
-    expect(JSON.parse(sessionStorage.getItem(SMS_GUARD_RESUME_KEY)!)).toEqual({
-      from: '/platform/config?tab=sms-template',
-      action: 'sendTest',
-    });
+    expect(screen.getByText('配置完成后请返回并重新发起当前操作。')).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('deep-links to sms config for users who can configure', async () => {
@@ -94,25 +83,5 @@ describe('useSmsGuard', () => {
     expect(await screen.findByText('短信服务暂不可用')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /确\s*定/ }));
     expect(mocks.navigate).not.toHaveBeenCalled();
-  });
-
-  it('resumes the guarded action once after returning from sms config', async () => {
-    const onResume = vi.fn();
-    mocks.location.state = { smsGuardResume: 'sendTest' };
-    mocks.location.key = 'return-key';
-    render(<Probe onResume={onResume} />);
-
-    expect(onResume).toHaveBeenCalledTimes(1);
-    expect(mocks.navigate).toHaveBeenCalledWith('/platform/config?tab=sms-template', {
-      replace: true,
-      state: null,
-    });
-  });
-
-  it('does not resume an unrelated action', () => {
-    const onResume = vi.fn();
-    mocks.location.state = { smsGuardResume: 'invite' };
-    render(<Probe onResume={onResume} />);
-    expect(onResume).not.toHaveBeenCalled();
   });
 });

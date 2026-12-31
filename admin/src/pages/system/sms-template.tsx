@@ -119,7 +119,6 @@ export function SmsTemplatePage({
   const [testing, setTesting] = useState(false);
   const { request: requestSendTest, modal: smsGuardModal } = useSmsGuard({
     action: 'sendTest',
-    onResume: () => setSendOpen(true),
   });
 
   const load = useCallback(async () => {

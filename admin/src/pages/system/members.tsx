@@ -175,10 +175,9 @@ export function MemberPage() {
   const [saving, setSaving] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   // When no default SMTP account exists, the invite button opens a guide that
-  // deep-links to mail config and resumes this dialog once an account is saved.
+  // deep-links to mail config; the operator retries manually after configuring.
   const { request: requestInvite, modal: mailGuardModal } = useMailGuard({
     action: 'invite',
-    onResume: () => setInviteOpen(true),
   });
   const [issued, setIssued] = useState<CreateInviteResult>();
   const [inviteForm] = Form.useForm<InviteFormValues>();
