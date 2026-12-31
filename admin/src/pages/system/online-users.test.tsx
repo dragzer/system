@@ -397,7 +397,7 @@ describe('OnlineUserPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '批量强退' }));
 
     await waitFor(() =>
-      expect(apiMocks.revokeSessionsBatchApi).toHaveBeenCalledWith([12]),
+      expect(apiMocks.revokeSessionsBatchApi).toHaveBeenCalledWith([12, 13]),
     );
     expect(apiMocks.revokeSessionsBatchApi.mock.calls[0][0]).not.toContain(11);
   });
