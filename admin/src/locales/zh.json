@@ -238,7 +238,7 @@
     "passwordSequence": "密码不能包含 6 个及以上连续或重复字符",
     "passwordClasses": "密码须包含大写字母、小写字母、数字、特殊字符中的至少三类",
     "email": "请输入正确的邮箱地址",
-    "mobile": "请输入 11 位中国大陆手机号",
+    "mobile": "请输入有效的手机号（中国大陆号码或带国家码的国际号码，如 +14155552671）",
     "passwordMismatch": "两次密码不一致",
     "asciiOnly": "仅支持英文字母、数字及常见 ASCII 符号",
     "minFromNowMinutes": "须选择当前时间 {{minutes}} 分钟之后的时间",
@@ -709,7 +709,6 @@
       "path": "路径",
       "statusCode": "状态码",
       "loginLog": "登录日志",
-      "loginSource": "登录来源",
       "loginMethodPassword": "账号密码",
       "result": "结果",
       "operationLog": "操作日志",
@@ -803,13 +802,17 @@
             "logo": "客户端图标",
             "description": "备注",
             "userType": "适用账号",
-            "userTypeBoth": "平台用户与会员",
             "grantTypes": "授权类型",
+            "grant": {
+              "authorizationCode": "授权码",
+              "refreshToken": "刷新令牌",
+              "clientCredentials": "客户端凭证"
+            },
             "redirectUris": "回调地址白名单",
             "redirectUrisExtra": "输入 http(s) 地址后回车添加",
             "redirectUriInvalid": "回调地址需为不含通配符的精确 http/https 地址",
             "scopes": "允许的 scope",
-            "scopesExtra": "输入 scope 后回车添加",
+            "scopesExtra": "输入 scope 编码后回车添加；留空表示不限制",
             "autoApproveScopes": "自动放行 scope",
             "authorities": "权限约束",
             "accessTtl": "访问令牌有效期",
@@ -879,6 +882,8 @@
         "userType": "适用账号",
         "userTypeAdmin": "平台用户",
         "userTypeMember": "平台会员",
+        "userTypeAdminShort": "用户",
+        "userTypeMemberShort": "会员",
         "typeGithub": "GitHub",
         "typeGoogle": "Google",
         "typeWechat": "微信扫码",
@@ -1607,8 +1612,5 @@
     "approve": "同意授权",
     "deny": "拒绝",
     "failed": "授权请求失败"
-  },
-  "system.tools.payloadPlaceholder": "例如：{\"key\": \"value\"}",
-  "system.tools.cronPlaceholder": "例如：0 3 * * *",
-  "system.users.dataScopeBoundaryNote": "数据范围约束业务数据的增删改查；审计日志、登录日志与在线会话按设计保持全租户可见，不受此范围限制。"
+  }
 }
