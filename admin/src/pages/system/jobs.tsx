@@ -802,7 +802,6 @@ export function JobPage() {
           <Form.Item
             name="cronExpression"
             label={t("system.tools.cron")}
-            extra={t("system.tools.cronPlaceholder")}
             rules={[
               {
                 required: true,
@@ -824,7 +823,6 @@ export function JobPage() {
           <Form.Item
             name="payload"
             label={t("system.tools.payload")}
-            extra={t("system.tools.payloadPlaceholder")}
             rules={[
               {
                 required: true,

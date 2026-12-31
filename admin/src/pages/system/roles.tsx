@@ -349,10 +349,6 @@ function roleFields(): FieldConfig[] {
     {
       key: "dataScope",
       label: i18n.t("system.users.dataScope"),
-      // SCOPE-008: audit logs and online sessions stay tenant-wide on purpose;
-      // the note makes that boundary explicit so a scoped operator does not
-      // assume the log pages are filtered too.
-      extra: i18n.t("system.users.dataScopeBoundaryNote"),
       type: "select",
       required: true,
       options: dataScopeOptions(),
