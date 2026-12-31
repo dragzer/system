@@ -201,6 +201,8 @@ export function LoginFormPanel() {
   const successTimerRef = useRef<number | null>(null);
   const errorRefreshTimerRef = useRef<number | null>(null);
   const clickAutoSubmitTimerRef = useRef<number | null>(null);
+  /** A failed captcha answer refreshes only once the lock/cool-down countdown ends. */
+  const errorRefreshPendingRef = useRef(false);
 
   // Lockout is per-account on the backend (failedCount is tracked by username).
   // Only block the account that was actually locked; switching to another
@@ -253,6 +255,7 @@ export function LoginFormPanel() {
       errorRefreshTimerRef.current = null;
     }
     clearClickAutoSubmit();
+    errorRefreshPendingRef.current = false;
     const seq = ++refreshSeqRef.current;
     setCaptchaLoading(true);
     setSlideX(0);
@@ -310,6 +313,7 @@ export function LoginFormPanel() {
       errorRefreshTimerRef.current = null;
     }
     clearClickAutoSubmit();
+    errorRefreshPendingRef.current = false;
     // Invalidate any in-flight issueCaptcha response so it cannot repopulate
     // the puzzle after the modal is gone.
     refreshSeqRef.current += 1;
@@ -469,6 +473,7 @@ export function LoginFormPanel() {
       // (offline, 502, 500) has no envelope and must not be dressed up as
       // "too many attempts" — nor persisted as one.
       const lockPayload = payload?.kind === 'lock' || payload?.kind === 'cooldown' ? payload : undefined;
+      let lockWaitMs = 0;
       const errorText = envelope?.message || t('auth.loginFailed');
       // 40002 covers three cases. A wrong answer shows inline under the image;
       // an expired puzzle gets the refresh mask; neither raises a toast.
@@ -485,6 +490,7 @@ export function LoginFormPanel() {
       }
       if (lockPayload) {
         const until = resolveLockUntil(lockPayload);
+        lockWaitMs = Math.max(0, until - Date.now());
         const totalMs = resolveLockTotalMs(lockPayload, configuredAccountLockMs);
         setLockUntil(until);
         setLockTotalMs(totalMs);
@@ -515,8 +521,19 @@ export function LoginFormPanel() {
         if (payload?.captchaRequired || captchaRequired) {
           if (modalOpen) {
             if (captchaReason === 'invalid') {
-              // Let the inline failure text read before swapping the puzzle.
-              errorRefreshTimerRef.current = window.setTimeout(() => { void refreshCaptcha(true); }, 1200);
+              // Clear the failed picks right away so stale markers never linger
+              // on the old image while the error copy and countdown are shown.
+              setClickPoints([]);
+              setHoverPointIndex(null);
+              if (lockWaitMs > 0) {
+                // Keep the inline failure text up until the lock/cool-down
+                // countdown ends; the countdown-end effect swaps in a new puzzle.
+                errorRefreshPendingRef.current = true;
+              } else {
+                // No cooldown reported: let the inline failure text read before
+                // swapping the puzzle.
+                errorRefreshTimerRef.current = window.setTimeout(() => { void refreshCaptcha(true); }, 1200);
+              }
             } else {
               await refreshCaptcha();
             }
@@ -1096,8 +1113,13 @@ export function LoginFormPanel() {
     setLockedUsername(null);
     writePersistedLoginLock(null);
     setFeedback('idle');
+    if (errorRefreshPendingRef.current) {
+      errorRefreshPendingRef.current = false;
+      if (modalOpen && captchaRequired) void refreshCaptcha(true);
+      return;
+    }
     if (verifying && !captcha) void refreshCaptcha();
-  }, [captcha, verifying, lockUntil, now, refreshCaptcha]);
+  }, [captcha, captchaRequired, modalOpen, verifying, lockUntil, now, refreshCaptcha]);
 
   // Flip to the expired mask the moment the puzzle's TTL elapses, without
   // waiting for the user to touch the slider.
@@ -1114,6 +1136,10 @@ export function LoginFormPanel() {
 
   useEffect(() => {
     if (feedback !== 'error') return;
+    // When a failed answer waits for the lock/cool-down countdown before
+    // refreshing, keep the failure copy up for the whole countdown; the
+    // countdown-end effect resets it together with the fresh puzzle.
+    if (errorRefreshPendingRef.current) return;
     const timer = window.setTimeout(() => setFeedback('idle'), 1200);
     return () => window.clearTimeout(timer);
   }, [feedback]);
@@ -1191,6 +1217,9 @@ export function LoginFormPanel() {
         ))}
         {statusOverlay}
       </div>
+      {feedback === 'error' ? (
+        <span className="auth-click-captcha-hint is-error" role="alert">{t('auth.captchaFailed')}</span>
+      ) : null}
     </div>
   ) : captcha.captchaType === 'rotate' ? (
     <div className="auth-rotate-captcha">

@@ -689,6 +689,49 @@ describe('LoginPage 点选与旋转验证', () => {
     })), { timeout: 2500 });
   });
 
+  it('点选样式验证失败后清空已选标记并显示错误，锁定倒计时结束再刷新', async () => {
+    mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(clickCaptchaResult()));
+    mocks.login.mockImplementationOnce(() => Promise.reject({
+      response: {
+        data: {
+          code: 40002,
+          message: '验证码错误',
+          data: {
+            captchaRequired: true,
+            captchaError: 'invalid',
+            kind: 'cooldown',
+            retryAfterSeconds: 2,
+            lockedUntil: new Date(Date.now() + 1500).toISOString(),
+          },
+        },
+      },
+    }));
+    await renderLogin();
+
+    const stage = document.querySelector('.auth-click-captcha-stage') as HTMLElement;
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 300, height: 150, right: 300, bottom: 150, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    fireEvent.click(stage, { clientX: 30, clientY: 45 });
+    fireEvent.click(stage, { clientX: 90, clientY: 75 });
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledTimes(1), { timeout: 2500 });
+
+    // 失败后立即清空旧点选标记，并在图片下方显示错误信息。
+    const errorHint = () => document.querySelector('.auth-click-captcha-hint.is-error');
+    await waitFor(() => expect(errorHint()).toHaveTextContent('验证未通过，请重试'));
+    expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(0);
+
+    // 锁定倒计时未结束前（超过原来的 1.2 秒自动刷新点）不会提前换图。
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    expect(mocks.issueCaptchaApi).toHaveBeenCalledTimes(1);
+    expect(errorHint()).toHaveTextContent('验证未通过，请重试');
+
+    // 倒计时结束后才刷新，新图上不残留旧标记。
+    await waitFor(() => expect(mocks.issueCaptchaApi).toHaveBeenCalledTimes(2), { timeout: 3500 });
+    await waitFor(() => expect(document.querySelectorAll('.auth-click-captcha-marker')).toHaveLength(0));
+  });
+
   it('旋转样式按住图片直接拖拽旋转，松手即提交角度，不再渲染滑块轨道', async () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(rotateCaptchaResult()));
     await renderLogin();
