@@ -1,6 +1,6 @@
 Name: jobs-runner
 Host: 127.0.0.1
-Port: 8890
+Port: 5890
 
 AllowDevSecrets: true
 
