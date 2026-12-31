@@ -382,6 +382,8 @@ export interface FieldConfig {
   numberInput?: boolean;
   /** Number fields only: muted note rendered right of the control, e.g. a duration humanized. */
   numberNote?: (value: number) => string;
+  /** Image fields only: hide the caption under the plus icon (e.g. client icon). */
+  hideUploadText?: boolean;
   key: string;
   label: string;
   mode?: "multiple" | "tags";
@@ -2385,7 +2387,7 @@ export function ResourceCrudPage({
                 ) : type === "icon" ? (
                   <IconPicker disabled={isFieldLocked(field)} />
                 ) : type === "image" ? (
-                  <StorageImageUpload active={open} />
+                  <StorageImageUpload active={open} hideUploadText={field.hideUploadText} />
                 ) : type === "switch" ? (
                   isSwitchSettingField(field, type) ? (
                     <SwitchSettingRow

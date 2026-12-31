@@ -13,23 +13,25 @@ import (
 // authorization server. Secret stays encrypted at this layer; the HTTP layer
 // decrypts it only for the edit form (原文回显).
 type OAuth2Client struct {
-	ID                          uint64
-	ClientID                    string
-	Secret                      string
-	Logo                        string
-	Description                 string
-	Status                      bool
-	UserType                    string
-	AuthorizedGrantTypes        string
-	RedirectURIs                string
-	Scopes                      string
-	AutoApproveScopes           string
-	Authorities                 string
-	AccessTokenValiditySeconds  int32
-	RefreshTokenValiditySeconds int32
-	Builtin                     bool
-	CreatedAt                   time.Time
-	UpdatedAt                   time.Time
+	ID          uint64 `json:"id"`
+	ClientID    string `json:"clientId"`
+	Secret      string `json:"secret"`
+	Logo        string `json:"logo"`
+	Description string `json:"description"`
+	Status      bool   `json:"status"`
+	// Enabled mirrors Status for the console's list-operable switch column.
+	Enabled                     bool      `json:"enabled"`
+	UserType                    string    `json:"userType"`
+	AuthorizedGrantTypes        string    `json:"authorizedGrantTypes"`
+	RedirectURIs                string    `json:"redirectUris"`
+	Scopes                      string    `json:"scopes"`
+	AutoApproveScopes           string    `json:"autoApproveScopes"`
+	Authorities                 string    `json:"authorities"`
+	AccessTokenValiditySeconds  int32     `json:"accessTokenValiditySeconds"`
+	RefreshTokenValiditySeconds int32     `json:"refreshTokenValiditySeconds"`
+	Builtin                     bool      `json:"builtin"`
+	CreatedAt                   time.Time `json:"createdAt"`
+	UpdatedAt                   time.Time `json:"updatedAt"`
 }
 
 // SaveOAuth2ClientInput carries the validated fields for create/update.
@@ -84,7 +86,8 @@ var (
 func mapOAuth2Client(row sqlcstore.ListOAuth2ClientsRow) OAuth2Client {
 	return OAuth2Client{
 		ID: uint64(row.ID), ClientID: row.ClientID, Secret: row.Secret,
-		Logo: row.Logo, Description: row.Description, Status: row.Status, UserType: row.UserType,
+		Logo: row.Logo, Description: row.Description, Status: row.Status, Enabled: row.Status,
+		UserType:             row.UserType,
 		AuthorizedGrantTypes: row.AuthorizedGrantTypes, RedirectURIs: row.RedirectUris,
 		Scopes: row.Scopes, AutoApproveScopes: row.AutoApproveScopes, Authorities: row.Authorities,
 		AccessTokenValiditySeconds:  row.AccessTokenValiditySeconds,
@@ -96,7 +99,8 @@ func mapOAuth2Client(row sqlcstore.ListOAuth2ClientsRow) OAuth2Client {
 func mapOAuth2ClientByID(row sqlcstore.GetOAuth2ClientByIDRow) OAuth2Client {
 	return OAuth2Client{
 		ID: uint64(row.ID), ClientID: row.ClientID, Secret: row.Secret,
-		Logo: row.Logo, Description: row.Description, Status: row.Status, UserType: row.UserType,
+		Logo: row.Logo, Description: row.Description, Status: row.Status, Enabled: row.Status,
+		UserType:             row.UserType,
 		AuthorizedGrantTypes: row.AuthorizedGrantTypes, RedirectURIs: row.RedirectUris,
 		Scopes: row.Scopes, AutoApproveScopes: row.AutoApproveScopes, Authorities: row.Authorities,
 		AccessTokenValiditySeconds:  row.AccessTokenValiditySeconds,
@@ -108,7 +112,8 @@ func mapOAuth2ClientByID(row sqlcstore.GetOAuth2ClientByIDRow) OAuth2Client {
 func mapOAuth2ClientByClientID(row sqlcstore.GetOAuth2ClientByClientIDRow) OAuth2Client {
 	return OAuth2Client{
 		ID: uint64(row.ID), ClientID: row.ClientID, Secret: row.Secret,
-		Logo: row.Logo, Description: row.Description, Status: row.Status, UserType: row.UserType,
+		Logo: row.Logo, Description: row.Description, Status: row.Status, Enabled: row.Status,
+		UserType:             row.UserType,
 		AuthorizedGrantTypes: row.AuthorizedGrantTypes, RedirectURIs: row.RedirectUris,
 		Scopes: row.Scopes, AutoApproveScopes: row.AutoApproveScopes, Authorities: row.Authorities,
 		AccessTokenValiditySeconds:  row.AccessTokenValiditySeconds,

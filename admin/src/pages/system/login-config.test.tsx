@@ -79,10 +79,13 @@ vi.mock('@/stores/system-config', () => ({
     { getState: () => ({ getDateTimeFormat: () => 'YYYY-MM-DD HH:mm:ss' }) },
   ),
 }));
+import i18n from '@/i18n';
 import {
   LoginConfigPage,
   csvList,
   formatSecondsDuration,
+  grantTypeName,
+  grantTypeLabel,
   isValidRedirectUri,
   storedUserType,
   surfacesForUserType,
@@ -121,6 +124,20 @@ describe('login config helpers', () => {
     expect(formatSecondsDuration(90000, units)).toBe('1天 1小时');
     expect(formatSecondsDuration(0, units)).toBe('');
   });
+
+  it('localizes grant type names without a 模式 suffix and keeps the code only on form labels', () => {
+    const zh = (key: string) => i18n.t(key, { lng: 'zh-CN' });
+    const en = (key: string) => i18n.t(key, { lng: 'en-US' });
+    expect(grantTypeName('authorization_code', zh)).toBe('授权码');
+    expect(grantTypeName('refresh_token', zh)).toBe('刷新令牌');
+    expect(grantTypeName('client_credentials', zh)).toBe('客户端凭证');
+    expect(grantTypeName('authorization_code', en)).toBe('Authorization Code');
+    expect(grantTypeLabel('authorization_code', zh)).toBe('授权码 (authorization_code)');
+    expect(grantTypeLabel('refresh_token', zh)).toBe('刷新令牌 (refresh_token)');
+    expect(grantTypeLabel('client_credentials', en)).toBe('Client Credentials (client_credentials)');
+    expect(grantTypeLabel('custom_grant', zh)).toBe('custom_grant');
+    expect(grantTypeName('custom_grant', zh)).toBe('custom_grant');
+  });
 });
 
 describe('LoginConfigPage', () => {
@@ -137,18 +154,22 @@ describe('LoginConfigPage', () => {
         clientId: 'default',
         userType: 'both',
         authorizedGrantTypes: 'authorization_code,refresh_token',
-        redirectUris: '',
+        redirectUris: 'https://portal.example.com/cb',
         scopes: 'user_info',
         autoApproveScopes: '',
         accessTokenValiditySeconds: 900,
         refreshTokenValiditySeconds: 604800,
         builtin: true,
         status: true,
+        enabled: true,
       },
     ]);
   });
 
-  afterEach(() => cleanup());
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage('zh-CN');
+  });
 
   it('lists OAuth2 applications as a single flat tab without nested sections', async () => {
     render(<LoginConfigPage />);
@@ -158,11 +179,42 @@ describe('LoginConfigPage', () => {
     ));
     expect(await screen.findByText('default')).toBeTruthy();
     expect(screen.getByText('是')).toBeTruthy();
-    expect(screen.getByText('900秒')).toBeTruthy();
-    expect(screen.getByText('604800秒')).toBeTruthy();
+    expect(screen.getByText('15分钟')).toBeTruthy();
+    expect(screen.getByText('7天')).toBeTruthy();
+    expect(screen.queryByText('回调地址白名单')).toBeNull();
+    expect(screen.queryByText('https://portal.example.com/cb')).toBeNull();
     expect(screen.queryByText('令牌管理')).toBeNull();
     expect(screen.queryByText('登录方式与策略')).toBeNull();
     expect(mocks.apiGet).not.toHaveBeenCalled();
+  });
+
+  it('formats list TTLs as year/month/day/hour/minute/second and hides zero durations', async () => {
+    mocks.listResourceApi.mockResolvedValue([
+      {
+        id: 1, clientId: 'default', userType: 'both',
+        authorizedGrantTypes: 'authorization_code,refresh_token',
+        redirectUris: '', scopes: 'user_info', autoApproveScopes: '',
+        accessTokenValiditySeconds: 90061, refreshTokenValiditySeconds: 36720000,
+        builtin: true, status: true, enabled: true,
+      },
+      {
+        id: 2, clientId: 'zero_ttl', userType: 'both',
+        authorizedGrantTypes: 'authorization_code,refresh_token',
+        redirectUris: '', scopes: 'user_info', autoApproveScopes: '',
+        accessTokenValiditySeconds: 0, refreshTokenValiditySeconds: 0,
+        builtin: false, status: true, enabled: true,
+      },
+    ]);
+    render(<LoginConfigPage />);
+    await screen.findByText('default');
+
+    expect(screen.getByText('1天 1小时 1分钟 1秒')).toBeTruthy();
+    expect(screen.getByText('1年 2个月')).toBeTruthy();
+    const zeroRow = screen.getByText('zero_ttl').closest('tr');
+    expect(zeroRow).toBeTruthy();
+    const cells = Array.from(zeroRow!.querySelectorAll('td')).map((td) => td.textContent?.trim());
+    expect(cells[3]).toBe('—');
+    expect(cells[4]).toBe('—');
   });
 
   it('renders only the three configured helper texts and puts the Remark field last', async () => {
@@ -180,7 +232,7 @@ describe('LoginConfigPage', () => {
     expect(extras[0]).toMatch(/^2–64 位字母、数字、下划线或连字符，创建后不可修改/);
     expect(extras.slice(1)).toEqual([
       '输入 http(s) 地址后回车添加',
-      '输入 scope 后回车添加',
+      '输入 scope 编码后回车添加；留空表示不限制',
     ]);
 
     const labels = Array.from(drawer.querySelectorAll('.ant-form-item'))
@@ -189,6 +241,40 @@ describe('LoginConfigPage', () => {
     expect(labels[labels.length - 1]).toBe('备注');
     expect(labels).not.toContain('应用名称');
     expect(labels).toContain('客户端图标');
+  });
+
+  it('shows a list status switch, locks the built-in client and persists toggles', async () => {
+    mocks.updateResourceEnabledApi.mockResolvedValue(undefined);
+    mocks.listResourceApi.mockResolvedValue([
+      {
+        id: 1, clientId: 'default', userType: 'both',
+        authorizedGrantTypes: 'authorization_code,refresh_token',
+        redirectUris: '', scopes: 'user_info', autoApproveScopes: '',
+        accessTokenValiditySeconds: 900, refreshTokenValiditySeconds: 604800,
+        builtin: true, status: true, enabled: true,
+      },
+      {
+        id: 2, clientId: 'portal_app', userType: 'both',
+        authorizedGrantTypes: 'authorization_code,refresh_token',
+        redirectUris: '', scopes: 'user_info', autoApproveScopes: '',
+        accessTokenValiditySeconds: 900, refreshTokenValiditySeconds: 604800,
+        builtin: false, status: true, enabled: true,
+      },
+    ]);
+    render(<LoginConfigPage />);
+    await screen.findByText('portal_app');
+
+    const headers = Array.from(document.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(headers[headers.length - 2]).toBe('状态');
+    expect(headers[headers.length - 1]).toBe('操作');
+    const switches = screen.getAllByRole('switch');
+    expect(switches).toHaveLength(2);
+    expect(switches[0]).toBeDisabled();
+    expect(switches[1]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(switches[1]);
+    await waitFor(() => expect(mocks.updateResourceEnabledApi).toHaveBeenCalledWith(
+      '/system/oauth2-clients', 2, false,
+    ));
   });
 
   it('uses a password control for the secret and shows config-style number inputs with duration notes', async () => {
@@ -222,6 +308,8 @@ describe('LoginConfigPage', () => {
     fireEvent.change(within(drawer).getByLabelText('客户端标识'), { target: { value: 'my_app' } });
     fireEvent.change(within(drawer).getByLabelText('客户端密钥'), { target: { value: 's3cr3t' } });
     fireEvent.change(within(drawer).getByLabelText('备注'), { target: { value: '内部使用' } });
+    fireEvent.mouseDown(within(drawer).getByRole('combobox', { name: '授权类型' }));
+    fireEvent.click(await screen.findByTitle('授权码 (authorization_code)'));
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
 
     await waitFor(() => expect(mocks.createResourceApi).toHaveBeenCalled());
@@ -230,6 +318,8 @@ describe('LoginConfigPage', () => {
       description: '内部使用',
       status: true,
       userType: 'both',
+      authorizedGrantTypes: 'authorization_code',
+      scopes: '',
     });
   });
 
@@ -284,7 +374,7 @@ describe('LoginConfigPage', () => {
     // Grant type select unlocks the conditional authorities field.
     const grantInput = within(drawer).getByRole('combobox', { name: '授权类型' });
     fireEvent.mouseDown(grantInput);
-    fireEvent.click(await screen.findByTitle('client_credentials'));
+    fireEvent.click(await screen.findByTitle('客户端凭证 (client_credentials)'));
     fireEvent.change(within(drawer).getByLabelText('权限约束'), { target: { value: 'system:config:query' } });
 
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
@@ -296,6 +386,31 @@ describe('LoginConfigPage', () => {
       redirectUris: 'https://portal.example.com/cb',
       scopes: expect.stringContaining('openid'),
       authorities: 'system:config:query',
+    });
+  });
+
+  it('starts create with empty grant types and scopes, and allows saving without scopes', async () => {
+    mocks.createResourceApi.mockResolvedValue({ id: 11 });
+    render(<LoginConfigPage />);
+    await screen.findByText('default');
+
+    fireEvent.click(screen.getByRole('button', { name: '新增' }));
+    const drawer = await screen.findByRole('dialog');
+    const grantField = within(drawer).getByRole('combobox', { name: '授权类型' }).closest('.ant-form-item')!;
+    const scopeField = within(drawer).getByRole('combobox', { name: '允许的 scope' }).closest('.ant-form-item')!;
+    expect(grantField.querySelectorAll('.ant-select-selection-item')).toHaveLength(0);
+    expect(scopeField.querySelectorAll('.ant-select-selection-item')).toHaveLength(0);
+
+    fireEvent.change(within(drawer).getByLabelText('客户端标识'), { target: { value: 'no_scope_app' } });
+    fireEvent.mouseDown(within(drawer).getByRole('combobox', { name: '授权类型' }));
+    fireEvent.click(await screen.findByTitle('刷新令牌 (refresh_token)'));
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(mocks.createResourceApi).toHaveBeenCalled());
+    expect(mocks.createResourceApi.mock.calls[0][1]).toMatchObject({
+      clientId: 'no_scope_app',
+      authorizedGrantTypes: 'refresh_token',
+      scopes: '',
     });
   });
 
@@ -323,6 +438,8 @@ describe('LoginConfigPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '修改' }));
     const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByLabelText('客户端密钥')).toHaveValue('s3cr3t');
+    expect(drawer.querySelector('.storage-image-upload')?.textContent?.trim()).toBe('');
     fireEvent.change(within(drawer).getByLabelText('备注'), { target: { value: '停用应用改名' } });
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
 
@@ -345,6 +462,10 @@ describe('LoginConfigPage', () => {
       .getByLabelText('客户端密钥')
       .closest('.ant-form-item')
       ?.querySelector('label');
+    expect(secretLabel?.classList.contains('ant-form-item-required')).toBe(false);
+
+    fireEvent.mouseDown(within(drawer).getByRole('combobox', { name: '授权类型' }));
+    fireEvent.click(await screen.findByTitle('授权码 (authorization_code)'));
     expect(secretLabel?.classList.contains('ant-form-item-required')).toBe(true);
 
     fireEvent.change(within(drawer).getByLabelText('客户端标识'), { target: { value: 'portal_app' } });
@@ -380,13 +501,18 @@ describe('LoginConfigPage', () => {
       .getByLabelText('客户端密钥')
       .closest('.ant-form-item')
       ?.querySelector('label');
-    expect(secretLabel()?.classList.contains('ant-form-item-required')).toBe(true);
+    expect(secretLabel()?.classList.contains('ant-form-item-required')).toBe(false);
 
     const grantInput = within(drawer).getByRole('combobox', { name: '授权类型' });
     fireEvent.mouseDown(grantInput);
+    fireEvent.click(await screen.findByTitle('授权码 (authorization_code)'));
+    fireEvent.mouseDown(grantInput);
+    fireEvent.click(await screen.findByTitle('刷新令牌 (refresh_token)'));
+    expect(secretLabel()?.classList.contains('ant-form-item-required')).toBe(true);
+    fireEvent.mouseDown(grantInput);
     const codeOption = await waitFor(() => {
       const option = Array.from(document.querySelectorAll('.ant-select-item-option'))
-        .find((el) => el.textContent === 'authorization_code');
+        .find((el) => el.textContent === '授权码 (authorization_code)');
       if (!option) throw new Error('authorization_code option not found');
       return option;
     });
@@ -433,5 +559,55 @@ describe('LoginConfigPage', () => {
     expect(secretLabel?.classList.contains('ant-form-item-required')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() => expect(mocks.updateResourceApi).toHaveBeenCalled());
+  });
+
+  it('shows localized grant names without codes and tagged account surfaces in the list', async () => {
+    render(<LoginConfigPage />);
+    await screen.findByText('default');
+
+    const grantCell = screen.getByText('授权码、刷新令牌');
+    expect(grantCell.getAttribute('title')).toBeNull();
+    expect(screen.queryByText(/authorization_code/)).toBeNull();
+    expect(screen.queryByText(/refresh_token/)).toBeNull();
+
+    const adminTag = screen.getByText('用户');
+    const memberTag = screen.getByText('会员');
+    expect(adminTag.classList.contains('ant-tag')).toBe(true);
+    expect(adminTag.getAttribute('title')).toBeNull();
+    expect(memberTag.classList.contains('ant-tag')).toBe(true);
+    expect(memberTag.getAttribute('title')).toBeNull();
+    fireEvent.mouseEnter(adminTag.closest('.list-tag-cell')!);
+    expect(await screen.findByText('平台用户、平台会员')).toBeTruthy();
+  });
+
+  it('uses English names in English list and keeps canonical codes in the form payload', async () => {
+    await i18n.changeLanguage('en-US');
+    mocks.createResourceApi.mockResolvedValue({ id: 12 });
+    render(<LoginConfigPage />);
+    await screen.findByText('default');
+
+    expect(screen.getByText('Authorization Code, Refresh Token')).toBeTruthy();
+    expect(screen.queryByText(/authorization_code/)).toBeNull();
+    expect(screen.getByText('User').getAttribute('title')).toBeNull();
+    expect(screen.getByText('Member').getAttribute('title')).toBeNull();
+    fireEvent.mouseEnter(screen.getByText('User').closest('.list-tag-cell')!);
+    expect(await screen.findByText('Platform user, Platform member')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    const drawer = await screen.findByRole('dialog');
+    const grantInput = within(drawer).getByRole('combobox', { name: 'Grant Types' });
+    fireEvent.mouseDown(grantInput);
+    fireEvent.click(await screen.findByTitle('Client Credentials (client_credentials)'));
+
+    fireEvent.change(within(drawer).getByLabelText('Client ID'), { target: { value: 'en_app' } });
+    fireEvent.change(within(drawer).getByLabelText('Client Secret'), { target: { value: 's3cr3t' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mocks.createResourceApi).toHaveBeenCalled());
+    expect(mocks.createResourceApi.mock.calls[0][1]).toMatchObject({
+      clientId: 'en_app',
+      authorizedGrantTypes: 'client_credentials',
+      scopes: '',
+    });
   });
 });

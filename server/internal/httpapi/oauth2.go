@@ -71,6 +71,16 @@ func oauth2AllIn(set, subset map[string]bool) bool {
 	return true
 }
 
+// oauth2ScopesAllow enforces a client's scope allowlist. An empty allowlist
+// means unrestricted (no scope configured on the OAuth2 client), while a
+// non-empty one requires every requested scope to be listed.
+func oauth2ScopesAllow(allowedCSV, requestedCSV string) bool {
+	if strings.TrimSpace(allowedCSV) == "" {
+		return true
+	}
+	return oauth2AllIn(oauth2CSVSet(allowedCSV), oauth2CSVSet(requestedCSV))
+}
+
 func oauth2SortedCSV(set map[string]bool) string {
 	items := make([]string, 0, len(set))
 	for item := range set {
@@ -156,9 +166,8 @@ func validateOAuth2ClientInput(w http.ResponseWriter, r *http.Request, req *save
 			}
 		}
 	}
-	if len(req.Scopes) == 0 {
-		return reject("errors.oauth2_client_scopes_required")
-	}
+	// Scopes are optional (matching Yudao's OAuth2 client config): when empty,
+	// the client is not restricted to a scope allowlist.
 	for scope := range oauth2CSVSet(req.Scopes) {
 		if !oauth2ScopeRE.MatchString(scope) {
 			return reject("errors.oauth2_scope_invalid")
@@ -405,7 +414,7 @@ func oauth2ValidateAuthorize(ctx *app.Context, w http.ResponseWriter, r *http.Re
 	if len(requested) == 0 {
 		requested = map[string]bool{"user_info": true}
 	}
-	if !oauth2AllIn(oauth2CSVSet(client.Scopes), requested) {
+	if !oauth2ScopesAllow(client.Scopes, oauth2SortedCSV(requested)) {
 		writeOAuth2Error(w, http.StatusBadRequest, "invalid_scope", "scope exceeds the client configuration")
 		return store.OAuth2Client{}, nil, false
 	}
@@ -692,7 +701,7 @@ func oauth2CodeGrant(ctx *app.Context, r *http.Request, w http.ResponseWriter, r
 		writeOAuth2Error(w, http.StatusBadRequest, "invalid_grant", "authorization code is invalid, expired or already used")
 		return
 	}
-	if !oauth2AllIn(oauth2CSVSet(client.Scopes), oauth2CSVSet(record.Scopes)) {
+	if !oauth2ScopesAllow(client.Scopes, record.Scopes) {
 		writeOAuth2Error(w, http.StatusBadRequest, "invalid_scope", "scope exceeds the client configuration")
 		return
 	}

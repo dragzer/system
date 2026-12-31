@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,7 +12,69 @@ import (
 	"dragz-admin/server/internal/pkg/ctxkey"
 	"dragz-admin/server/internal/plugin"
 	"dragz-admin/server/internal/security"
+	"dragz-admin/server/internal/store"
 )
+
+// The console list response (and the edit record built from it) is consumed by
+// LoginConfigPage using camelCase keys. A PascalCase response leaves every cell
+// blank and makes mapSubmitValues lose the client's status.
+func TestOAuth2ClientJSONContract(t *testing.T) {
+	now := time.Date(2026, 12, 30, 18, 0, 0, 0, time.UTC)
+	client := store.OAuth2Client{
+		ID:                          7,
+		ClientID:                    "portal_app",
+		Secret:                      "s3cr3t",
+		Logo:                        "https://cdn.test/logo.png",
+		Description:                 "内部使用",
+		Status:                      false,
+		UserType:                    "member",
+		AuthorizedGrantTypes:        "authorization_code,refresh_token",
+		RedirectURIs:                "https://portal.example.com/cb",
+		Scopes:                      "user_info,openid",
+		AutoApproveScopes:           "user_info",
+		Authorities:                 "system:config:query",
+		AccessTokenValiditySeconds:  900,
+		RefreshTokenValiditySeconds: 604800,
+		Builtin:                     false,
+		CreatedAt:                   now,
+		UpdatedAt:                   now,
+	}
+	raw, err := json.Marshal(client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	wantKeys := []string{
+		"id", "clientId", "secret", "logo", "description", "status", "enabled", "userType",
+		"authorizedGrantTypes", "redirectUris", "scopes", "autoApproveScopes",
+		"authorities", "accessTokenValiditySeconds", "refreshTokenValiditySeconds",
+		"builtin", "createdAt", "updatedAt",
+	}
+	if len(fields) != len(wantKeys) {
+		t.Fatalf("field count = %d, want %d: %s", len(fields), len(wantKeys), raw)
+	}
+	for _, key := range wantKeys {
+		if _, ok := fields[key]; !ok {
+			t.Errorf("missing camelCase key %q in %s", key, raw)
+		}
+	}
+
+	var req saveOAuth2ClientRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		t.Fatal(err)
+	}
+	if req.ClientID != "portal_app" || req.Secret != "s3cr3t" || req.Logo != client.Logo ||
+		req.Description != "内部使用" || req.Status == nil || *req.Status ||
+		req.UserType != "member" || req.AuthorizedGrantTypes != client.AuthorizedGrantTypes ||
+		req.RedirectURIs != client.RedirectURIs || req.Scopes != client.Scopes ||
+		req.AutoApproveScopes != client.AutoApproveScopes || req.Authorities != client.Authorities ||
+		req.AccessTokenValiditySeconds != 900 || req.RefreshTokenValiditySeconds != 604800 {
+		t.Fatalf("list record did not round-trip into save request: %+v", req)
+	}
+}
 
 func TestOAuth2RedirectValid(t *testing.T) {
 	allow := "https://app.example.com/callback,http://localhost:3000/oauth"
@@ -89,6 +152,10 @@ func TestValidateOAuth2ClientInput(t *testing.T) {
 			r.Secret = ""
 			r.AuthorizedGrantTypes = "refresh_token"
 			r.RedirectURIs = ""
+		}, true},
+		{"empty scopes is optional", func(r *saveOAuth2ClientRequest) {
+			r.Scopes = ""
+			r.AutoApproveScopes = ""
 		}, true},
 	}
 	for _, tc := range cases {
@@ -186,5 +253,26 @@ func TestOAuth2AuthorizeParseVariants(t *testing.T) {
 	req, clientID, secret, ok = oauth2ParseTokenRequest(jsonReq)
 	if !ok || req.GrantType != "refresh_token" || req.RefreshToken != "r1" || clientID != "portal" || secret != "s3cr3t" {
 		t.Fatalf("json parse: %+v %q %q %v", req, clientID, secret, ok)
+	}
+}
+
+func TestOAuth2ScopesAllow(t *testing.T) {
+	cases := []struct {
+		name      string
+		allowed   string
+		requested string
+		want      bool
+	}{
+		{"empty allowlist is unrestricted", "", "user_info,openid", true},
+		{"blank allowlist is unrestricted", "  ", "user_info", true},
+		{"subset allowed", "user_info,openid", "user_info", true},
+		{"out of scope rejected", "user_info", "user_info,admin", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := oauth2ScopesAllow(tc.allowed, tc.requested); got != tc.want {
+				t.Fatalf("oauth2ScopesAllow(%q, %q) = %v, want %v", tc.allowed, tc.requested, got, tc.want)
+			}
+		})
 	}
 }

@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { StorageImageUpload } from "@/components/StorageImageUpload";
 
@@ -45,6 +45,7 @@ async function flushUpload() {
 
 describe("StorageImageUpload", () => {
   beforeEach(() => {
+    cleanup();
     compressImageFile.mockClear();
     uploadStorageFileApi.mockClear();
   });
@@ -77,6 +78,16 @@ describe("StorageImageUpload", () => {
     expect(compressImageFile).not.toHaveBeenCalled();
     expect(uploadStorageFileApi.mock.calls[0]?.[0]).toBe(file);
     await flushUpload();
+  });
+
+  it("hides the upload caption when hideUploadText is set", () => {
+    const { container } = render(
+      <StorageImageUpload hideUploadText={true} onChange={vi.fn()} />,
+    );
+
+    expect(within(container).queryByText("上传")).toBeNull();
+    expect(container.querySelector('input[type="file"]')).toBeTruthy();
+    expect(container.querySelector(".ant-upload")).toBeTruthy();
   });
 
   it("compresses before upload by default", async () => {

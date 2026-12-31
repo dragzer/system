@@ -10,9 +10,9 @@ type TableEllipsisTipProps = {
 };
 
 /**
- * List-cell text tip matching 部门管理 → 部门名称: Ant Design Tooltip +
- * `.table-panel-ellipsis-tip`. The tip opens only when the content is
- * horizontally truncated (`scrollWidth > clientWidth`).
+ * Unified list-cell text tip matching 角色管理 → 备注 (and 部门管理 → 部门名称):
+ * Ant Design Tooltip + `.table-panel-ellipsis-tip`. The tip opens only when the
+ * content is horizontally truncated (`scrollWidth > clientWidth`).
  */
 export function TableEllipsisTip({
   title,

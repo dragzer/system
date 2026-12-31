@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { App as AntApp, Tag } from "antd";
 import { iconNode } from "@/router/menu-utils";
 import { hasAccessByCodes } from "@/stores/access";
+import { AccountSurfaceTags } from "@/components/AccountSurfaceTags";
 import { ResourceCrudPage, type FieldConfig } from "@/components/ResourceCrudPage";
-import { TableEllipsisTip } from "@/components/TableEllipsisTip";
 
 /** 登录配置 (配置管理 → 登录配置): OAuth2 applications issued by this system as
  * an authorization server. The built-in `default` client controls site-wide login
@@ -22,6 +22,40 @@ const SURFACE_MENU_ICONS = {
   admin: "lucide:users",
   member: "lucide:contact",
 } as const;
+
+/** OAuth2 grant_type enum values stay canonical in storage and API payloads;
+ * the localized name is shown in the form with the code alongside it for
+ * integration mapping, and on its own in the list. */
+const GRANT_TYPES = [
+  {
+    value: "authorization_code",
+    labelKey: "system.settings.config.login.client.grant.authorizationCode",
+  },
+  {
+    value: "refresh_token",
+    labelKey: "system.settings.config.login.client.grant.refreshToken",
+  },
+  {
+    value: "client_credentials",
+    labelKey: "system.settings.config.login.client.grant.clientCredentials",
+  },
+] as const;
+
+export function grantTypeName(
+  value: string,
+  translate: (key: string) => string,
+): string {
+  const entry = GRANT_TYPES.find((item) => item.value === value);
+  return entry ? translate(entry.labelKey) : value;
+}
+
+export function grantTypeLabel(
+  value: string,
+  translate: (key: string) => string,
+): string {
+  const entry = GRANT_TYPES.find((item) => item.value === value);
+  return entry ? `${translate(entry.labelKey)} (${value})` : value;
+}
 
 export function csvList(value: unknown): string[] {
   if (Array.isArray(value)) {
@@ -137,6 +171,7 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
       key: "logo",
       label: t("system.settings.config.login.client.logo"),
       type: "image",
+      hideUploadText: true,
     },
     {
       key: "userType",
@@ -163,11 +198,10 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
       type: "select",
       mode: "multiple",
       required: true,
-      options: [
-        { label: "authorization_code", value: "authorization_code" },
-        { label: "refresh_token", value: "refresh_token" },
-        { label: "client_credentials", value: "client_credentials" },
-      ],
+      options: GRANT_TYPES.map(({ value }) => ({
+        label: grantTypeLabel(value, t),
+        value,
+      })),
     },
     {
       key: "redirectUris",
@@ -199,7 +233,6 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
       label: t("system.settings.config.login.client.scopes"),
       type: "select",
       mode: "tags",
-      required: true,
       extra: t("system.settings.config.login.client.scopesExtra"),
       onChange: (value, helpers) => {
         const scopes = [...new Set(csvList(value))];
@@ -266,9 +299,9 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
       defaultValues={{
         enabled: true,
         userType: ["admin", "member"],
-        authorizedGrantTypes: ["authorization_code", "refresh_token"],
+        authorizedGrantTypes: [],
         redirectUris: [],
-        scopes: ["user_info"],
+        scopes: [],
         autoApproveScopes: [],
         accessTokenValiditySeconds: 900,
         refreshTokenValiditySeconds: 604800,
@@ -305,36 +338,33 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
         {
           dataIndex: "userType",
           title: t("system.settings.config.login.client.userType"),
-          width: 110,
-          labelMap: {
-            admin: t("system.settings.authProvider.userTypeAdmin"),
-            member: t("system.settings.authProvider.userTypeMember"),
-            both: t("system.settings.config.login.client.userTypeBoth"),
-          },
+          width: 150,
+          render: (value) => <AccountSurfaceTags value={value} />,
         },
         {
           dataIndex: "authorizedGrantTypes",
           title: t("system.settings.config.login.client.grantTypes"),
           width: 240,
           wrap: true,
-        },
-        {
-          dataIndex: "redirectUris",
-          title: t("system.settings.config.login.client.redirectUris"),
-          width: 260,
-          render: (value) => <TableEllipsisTip title={String(value ?? "")} />,
+          render: (value) => {
+            const grants = csvList(value);
+            return grants.length
+              ? grants.map((grant) => grantTypeName(grant, t))
+                  .join(t("common.enumerationSeparator"))
+              : "—";
+          },
         },
         {
           dataIndex: "accessTokenValiditySeconds",
           title: t("system.settings.config.login.client.accessTtl"),
-          width: 120,
-          render: (value) => `${value}${t("system.settings.config.login.client.secondsUnit")}`,
+          width: 180,
+          render: (value) => secondsDurationNote(Number(value)),
         },
         {
           dataIndex: "refreshTokenValiditySeconds",
           title: t("system.settings.config.login.client.refreshTtl"),
-          width: 120,
-          render: (value) => `${value}${t("system.settings.config.login.client.secondsUnit")}`,
+          width: 180,
+          render: (value) => secondsDurationNote(Number(value)),
         },
         {
           dataIndex: "builtin",
@@ -347,6 +377,7 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
               <Tag>{t("system.settings.config.login.client.builtinNo")}</Tag>
             ),
         },
+        { dataIndex: "enabled", title: t("common.status") },
       ]}
     />
   );

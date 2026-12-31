@@ -110,6 +110,7 @@ export function StorageImageUpload({
   compress = true,
   mode = "storage",
   active = true,
+  hideUploadText = false,
 }: {
   value?: string;
   onChange?: (url: string) => void;
@@ -122,6 +123,8 @@ export function StorageImageUpload({
   mode?: "storage" | "dataUri";
   /** When false, Ctrl+V paste is ignored (e.g. the hosting drawer is closed). */
   active?: boolean;
+  /** Hide the caption below the plus icon, leaving only the upload glyph. */
+  hideUploadText?: boolean;
 }) {
   const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
@@ -236,9 +239,11 @@ export function StorageImageUpload({
         ) : (
           <div>
             {uploading ? <LoadingOutlined /> : <Plus size={18} />}
-            <div style={{ marginTop: 8 }}>
-              {uploading ? t("common.uploading") : value ? t("common.loading") : t("common.upload")}
-            </div>
+            {hideUploadText ? null : (
+              <div style={{ marginTop: 8 }}>
+                {uploading ? t("common.uploading") : value ? t("common.loading") : t("common.upload")}
+              </div>
+            )}
           </div>
         )}
       </Upload>
