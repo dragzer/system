@@ -9,6 +9,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/api/system', () => ({
+  authProviderCatalogApi: vi.fn().mockResolvedValue([]),
   listLoginLogsApi: apiMocks.listLoginLogsApi,
 }));
 
@@ -124,7 +125,7 @@ describe('LoginLogPage', () => {
     expect(screen.getByText('管理员')).toBeInTheDocument();
     expect(screen.getByText('账号密码')).toBeInTheDocument();
     expect(screen.getByText('微信扫码')).toBeInTheDocument();
-    for (const title of ['账号', '昵称', '登录来源', 'IP 地址', 'IP 归属地', '设备', '浏览器', '登录时间', '结果']) {
+    for (const title of ['账号', '昵称', '登录方式', 'IP 地址', 'IP 归属地', '设备', '浏览器', '登录时间', '结果']) {
       expect(screen.getByRole('columnheader', { name: title })).toBeInTheDocument();
     }
     expect(screen.getByText('失败')).toBeInTheDocument();
@@ -186,12 +187,12 @@ describe('LoginLogPage', () => {
     });
   });
 
-  it('filters by login source using password and oauth provider options', async () => {
+  it('filters by login method using password and oauth provider options', async () => {
     render(<LoginLogPage />);
     await waitFor(() => expect(apiMocks.listLoginLogsApi).toHaveBeenCalled());
 
-    const sourceCombobox = screen.getByRole('combobox', { name: '登录来源' });
-    fireEvent.mouseDown(sourceCombobox);
+    const methodCombobox = screen.getByRole('combobox', { name: '登录方式' });
+    fireEvent.mouseDown(methodCombobox);
     const optionTexts = Array.from(
       document.querySelectorAll('.ant-select-item-option-content'),
     ).map((node) => node.textContent);

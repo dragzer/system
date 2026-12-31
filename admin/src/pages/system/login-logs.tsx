@@ -8,10 +8,9 @@ import {
   type DataTableQuery,
 } from "@/components/DataTablePage";
 import {
-  providerLabelKey,
-  useAuthProviderCatalog,
-} from "@/hooks/useAuthProviderCatalog";
-import { PROVIDER_TYPES, PROVIDER_TYPE_LABEL_KEYS } from "@/utils/provider-label";
+  useLoginMethodLabel,
+  useLoginMethodOptions,
+} from "@/hooks/useLoginMethodLabel";
 import { sessionDevice, sessionBrowser } from './online-users';
 
 // OAuth sign-in failures are stored as message IDs in sys_login_log; map them
@@ -23,43 +22,10 @@ const REASON_KEYS: Record<string, string> = {
   "oauth_audit.reason.resolve_failed": "reasonResolveFailed",
 };
 
-// sys_login_log.login_method stores the login source: "password" for password
-// sign-in and "oauth:<provider_type>" for social sign-in (oauth.go / oauth_bind.go).
-const PASSWORD_METHOD = "password";
-const OAUTH_METHOD_PREFIX = "oauth:";
-
 export function LoginLogPage() {
   const { t } = useTranslation();
-  const catalog = useAuthProviderCatalog();
-  const loginSourceLabel = useCallback(
-    (raw: unknown) => {
-      const method = String(raw ?? "").trim();
-      if (!method) return "—";
-      if (method === PASSWORD_METHOD) {
-        return t("system.security.loginMethodPassword");
-      }
-      if (method.startsWith(OAUTH_METHOD_PREFIX)) {
-        const type = method.slice(OAUTH_METHOD_PREFIX.length);
-        return providerLabelKey(catalog, type, t) || method;
-      }
-      return method;
-    },
-    [catalog, t],
-  );
-  const loginSourceOptions = [
-    { label: t("system.security.loginMethodPassword"), value: PASSWORD_METHOD },
-    ...(catalog.length > 0
-      ? catalog.map((item) => ({
-          label: item.labelKey
-            ? t(item.labelKey)
-            : PROVIDER_TYPE_LABEL_KEYS[item.providerType] ?? item.providerType,
-          value: `${OAUTH_METHOD_PREFIX}${item.providerType}`,
-        }))
-      : PROVIDER_TYPES.map((type) => ({
-          label: t(PROVIDER_TYPE_LABEL_KEYS[type]),
-          value: `${OAUTH_METHOD_PREFIX}${type}`,
-        }))),
-  ];
+  const loginMethodLabel = useLoginMethodLabel();
+  const methodOptions = useLoginMethodOptions();
   const load = useCallback((q: DataTableQuery) => {
     const filters = q.filters ?? {};
     return listLoginLogsApi({
@@ -91,9 +57,9 @@ export function LoginLogPage() {
         },
         {
           key: "loginMethod",
-          label: t("system.security.loginSource"),
+          label: t("system.security.loginMethod"),
           type: "select",
-          options: loginSourceOptions,
+          options: methodOptions,
           width: 150,
         },
         {
@@ -118,9 +84,9 @@ export function LoginLogPage() {
         { title: t("system.security.account"), dataIndex: "username" },
         { title: t("system.security.nickname"), dataIndex: "nickname" },
         {
-          title: t("system.security.loginSource"),
-          key: "loginSource",
-          render: (_, row) => loginSourceLabel(row.loginMethod),
+          title: t("system.security.loginMethod"),
+          key: "loginMethod",
+          render: (_, row) => loginMethodLabel(row.loginMethod),
         },
         { title: t("system.security.ipAddress"), dataIndex: "ip" },
         { title: t("system.security.ipLocation"), dataIndex: "location" },

@@ -35,6 +35,7 @@ vi.mock('antd', async (importOriginal) => {
 });
 
 vi.mock('@/api/system', () => ({
+  authProviderCatalogApi: vi.fn().mockResolvedValue([]),
   listLoginLogsApi: vi.fn(),
   listOperationLogOptionsApi: apiMocks.listOperationLogOptionsApi,
   listOperationLogsApi: apiMocks.listOperationLogsApi,
@@ -145,6 +146,7 @@ vi.mock('@/components/TablePanel', () => ({
     }>;
   }) => {
     const expiryColumn = columns.find((column) => column.dataIndex === 'expiresAt');
+    const methodColumn = columns.find((column) => column.dataIndex === 'loginMethod');
     const allNowrap = columns.every(
       (column) =>
         column.ellipsis === false &&
@@ -177,6 +179,11 @@ vi.mock('@/components/TablePanel', () => ({
         {dataSource.map((row) => (
           <div key={String(row.id)}>
             <span>token-{String(row.id)}</span>
+            {methodColumn?.render ? (
+              <span data-testid={`method-${String(row.id)}`}>
+                {String(methodColumn.render(row.loginMethod, row) ?? '')}
+              </span>
+            ) : null}
             {rowSelection?.getCheckboxProps?.(row)?.disabled ? (
               <span>locked-{String(row.id)}</span>
             ) : null}
@@ -332,8 +339,19 @@ describe('OnlineUserPage', () => {
               expiresAt: '2026-12-07T10:00:00Z',
               isCurrent: false,
             },
+            {
+              id: 13,
+              userId: 7,
+              clientId: 'default',
+              scopes: 'user_info',
+              loginMethod: 'oauth:wechat',
+              ip: '10.0.0.3',
+              userAgent: 'Chrome/157.0.0.0',
+              expiresAt: '2026-12-08T10:00:00Z',
+              isCurrent: false,
+            },
           ],
-          total: 2,
+          total: 3,
           currentSessionId: 11,
         };
       }
@@ -359,6 +377,9 @@ describe('OnlineUserPage', () => {
     expect(columnTitles).toContain('客户端');
     expect(columnTitles).not.toContain('权限范围');
     expect(columnTitles).toContain('登录方式');
+    expect(screen.getByTestId('method-11')).toHaveTextContent('账号密码');
+    expect(screen.getByTestId('method-12')).toHaveTextContent('oauth2:authorization_code');
+    expect(screen.getByTestId('method-13')).toHaveTextContent('微信扫码');
     expect(screen.getByText('locked-11')).toBeTruthy();
     expect(screen.queryByText('locked-12')).toBeNull();
     expect(screen.getByText('fmt:2026-12-06T10:00:00Z')).toBeTruthy();

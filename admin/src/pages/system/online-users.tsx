@@ -13,6 +13,7 @@ import {
   type DataTableQuery,
 } from "@/components/DataTablePage";
 import { TablePanel } from "@/components/TablePanel";
+import { useLoginMethodLabel } from "@/hooks/useLoginMethodLabel";
 import { useAccessStore } from "@/stores/access";
 import { formatDateTime } from "@/utils/format-time";
 import { normalizeListColumns } from "@/utils/table-columns";
@@ -152,6 +153,7 @@ function UserTokenDrawer({
 }) {
   const { t } = useTranslation();
   const { message } = AntApp.useApp();
+  const loginMethodLabel = useLoginMethodLabel();
   const [items, setItems] = useState<ResourceRecord[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -255,6 +257,7 @@ function UserTokenDrawer({
         ellipsis: false,
         onHeaderCell: nowrapProps,
         onCell: nowrapProps,
+        render: (_, row) => loginMethodLabel(row.loginMethod),
       },
       {
         title: t("system.security.expiresAt"),
@@ -268,7 +271,7 @@ function UserTokenDrawer({
             : formatDateTime(value as string | number | Date),
       },
     ]);
-  }, [t]);
+  }, [loginMethodLabel, t]);
 
   return (
     <Drawer
