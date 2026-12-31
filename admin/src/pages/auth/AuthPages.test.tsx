@@ -689,39 +689,76 @@ describe('LoginPage 点选与旋转验证', () => {
     })), { timeout: 2500 });
   });
 
-  it('旋转样式复用拼图滑块，不提供重置/确认按钮，松手即提交旋转角度', async () => {
+  it('旋转样式按住图片直接拖拽旋转，松手即提交角度，不再渲染滑块轨道', async () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(rotateCaptchaResult()));
     await renderLogin();
 
-    expect(await screen.findByText('拖动滑块旋转图片，使其方向对齐')).toBeInTheDocument();
-    const handle = screen.getByRole('slider');
-    // 旋转复用拼图滑轨：位移按逻辑宽度换算，再映射到 0–360°。
-    // width=220 时 scale=300/220，slideMax≈192.1；(100/scale)/slideMax*360 ≈ 137°
-    expect(handle).toHaveAttribute('aria-valuemax', '192.1');
+    expect(await screen.findByText('按住图片拖动旋转，摆正后松手提交')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /确\s*认/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /重\s*置/ })).toBeNull();
-    expect(document.querySelector('.auth-rotate-captcha-stage')).not.toBeNull();
-    expect(document.querySelectorAll('.auth-slide-captcha-track')).toHaveLength(1);
+    expect(document.querySelector('.auth-slide-captcha-track')).toBeNull();
 
-    drag(handle, 0, 100);
+    const stage = document.querySelector('.auth-rotate-captcha-stage') as HTMLElement;
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 220, height: 220, right: 220, bottom: 220, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    // 中心 (110,110)：从右侧水平方向（0°）拖到正下方（+90°）。
+    fireEvent.pointerDown(stage, { clientX: 220, clientY: 110, pointerId: 1 });
+    fireEvent.pointerMove(stage, { clientX: 110, clientY: 220, pointerId: 1 });
+    expect(stage).toHaveAttribute('aria-valuenow', '90');
+    fireEvent.pointerUp(stage, { clientX: 110, clientY: 220, pointerId: 1 });
 
     await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
-      captchaCode: JSON.stringify({ angle: 137 }),
+      captchaCode: JSON.stringify({ angle: 90 }),
     })));
   });
 
-  it('旋转样式键盘滑到尽头后回车提交 360°', async () => {
+  it('旋转样式逆时针拖拽，负角度提交时折算为 0–360', async () => {
     mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(rotateCaptchaResult()));
     await renderLogin();
 
-    expect(await screen.findByText('拖动滑块旋转图片，使其方向对齐')).toBeInTheDocument();
-    const handle = screen.getByRole('slider');
-    fireEvent.keyDown(handle, { key: 'End' });
-    expect(handle).toHaveAttribute('aria-valuenow', '192');
-    fireEvent.keyDown(handle, { key: 'Enter' });
+    const stage = await waitFor(() => {
+      const node = document.querySelector('.auth-rotate-captcha-stage') as HTMLElement;
+      expect(node).not.toBeNull();
+      return node;
+    });
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 220, height: 220, right: 220, bottom: 220, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    // 从右侧水平方向（0°）逆时针拖到正上方（-90°），提交时折算为 270°。
+    fireEvent.pointerDown(stage, { clientX: 220, clientY: 110, pointerId: 1 });
+    fireEvent.pointerMove(stage, { clientX: 110, clientY: 0, pointerId: 1 });
+    expect(stage).toHaveAttribute('aria-valuenow', '270');
+    fireEvent.pointerUp(stage, { clientX: 110, clientY: 0, pointerId: 1 });
 
     await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
-      captchaCode: JSON.stringify({ angle: 360 }),
+      captchaCode: JSON.stringify({ angle: 270 }),
+    })));
+  });
+
+  it('旋转样式键盘方向键步进，回车提交当前角度', async () => {
+    mocks.issueCaptchaApi.mockImplementation(() => Promise.resolve(rotateCaptchaResult()));
+    await renderLogin();
+
+    const stage = await waitFor(() => {
+      const node = document.querySelector('.auth-rotate-captcha-stage') as HTMLElement;
+      expect(node).not.toBeNull();
+      return node;
+    });
+    expect(stage).toHaveAttribute('role', 'slider');
+    expect(stage).toHaveAttribute('aria-valuemin', '0');
+    expect(stage).toHaveAttribute('aria-valuemax', '360');
+    // Shift 大步 30°，普通步进 5°，反向回退后回车提交 25°。
+    fireEvent.keyDown(stage, { key: 'ArrowRight', shiftKey: true });
+    expect(stage).toHaveAttribute('aria-valuenow', '30');
+    fireEvent.keyDown(stage, { key: 'ArrowLeft' });
+    expect(stage).toHaveAttribute('aria-valuenow', '25');
+    fireEvent.keyDown(stage, { key: 'Enter' });
+
+    await waitFor(() => expect(mocks.login).toHaveBeenCalledWith(expect.objectContaining({
+      captchaCode: JSON.stringify({ angle: 25 }),
     })));
   });
 });

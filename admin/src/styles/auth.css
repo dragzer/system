@@ -2224,7 +2224,7 @@
   transform: translate(-50%, -50%) scale(1.18);
 }
 
-/* 旋转验证码：主图 + 圆形缩略图；角度由共用的拼图滑块控制 */
+/* 旋转验证码：主图 + 圆形缩略图；按住图片直接拖拽旋转，松手即提交 */
 .auth-rotate-captcha {
   display: flex;
   flex-direction: column;
@@ -2241,6 +2241,23 @@
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   border-radius: var(--radius);
   background: #e2e8f0;
+  /* 直接拖拽旋转：禁用浏览器默认触摸滚动/双击缩放，指针即旋转手柄 */
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  outline: none;
+}
+
+.auth-rotate-captcha-stage:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.auth-rotate-captcha-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.auth-rotate-captcha-stage.is-disabled {
+  cursor: not-allowed;
 }
 
 .auth-rotate-captcha-thumb {
@@ -2255,6 +2272,23 @@
   filter: drop-shadow(0 2px 6px rgb(15 23 42 / 35%));
   pointer-events: none;
   transition: transform 80ms linear;
+}
+
+/* 拖拽期间角度逐帧跟随指针，去掉过渡避免手感发「黏」 */
+.auth-rotate-captcha-stage.is-dragging .auth-rotate-captcha-thumb {
+  transition: none;
+}
+
+.auth-rotate-captcha-hint {
+  align-self: center;
+  color: color-mix(in srgb, var(--text) 62%, transparent);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.auth-rotate-captcha-hint.is-error {
+  color: #ef4444;
+  font-weight: 500;
 }
 
 .auth-slide-captcha-loading {
@@ -2664,6 +2698,26 @@
   align-items: center;
   justify-content: center;
   min-height: 150px;
+}
+
+/* 旋转验证码：圆形取景，按住图片直接拖拽旋转，不使用滑块 */
+.reset-captcha-rotate-stage {
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e2e8f0;
+  line-height: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.reset-captcha-rotate-stage:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.reset-captcha-rotate-stage.is-dragging {
+  cursor: grabbing;
 }
 
 .reset-captcha-dot {

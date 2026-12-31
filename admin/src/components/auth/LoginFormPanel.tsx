@@ -97,12 +97,36 @@ function findClickPointIndex(
   return nearest;
 }
 
+/** Pointer angle around the stage center, in degrees (-180, 180]. */
+function pointerAngle(clientX: number, clientY: number, centerX: number, centerY: number): number {
+  return (Math.atan2(clientY - centerY, clientX - centerX) * 180) / Math.PI;
+}
+
+/** Wrap an angle delta into (-180, 180] so crossing ±180° never jumps. */
+function normalizeAngleDelta(delta: number): number {
+  let next = delta;
+  while (next > 180) next -= 360;
+  while (next <= -180) next += 360;
+  return next;
+}
+
+/** Fold any accumulated rotation into the [0, 360) range the backend expects. */
+function normalizeAngle360(angle: number): number {
+  return ((Math.round(angle) % 360) + 360) % 360;
+}
+
 type SlideFeedback = 'idle' | 'verifying' | 'success' | 'error';
 
 const SLIDE_TRACK_WIDTH = 300;
 const SLIDE_HANDLE_WIDTH = 38;
 const SLIDE_KEYBOARD_STEP = 8;
 const SLIDE_KEYBOARD_BIG_STEP = 24;
+/** Degrees per rotation keyboard press / wheel beat. */
+const ROTATE_KEYBOARD_STEP = 5;
+const ROTATE_KEYBOARD_BIG_STEP = 30;
+const ROTATE_WHEEL_STEP = 5;
+/** Minimum accumulated rotation (degrees) before a drag counts as an answer. */
+const ROTATE_MIN_ANSWER_DEG = 1;
 /** Screen-pixel radius around a placed click marker that toggles it off. */
 const CLICK_REMOVE_RADIUS_PX = 14;
 /** Beat between picking the last character and auto-submitting the login. */
@@ -139,6 +163,10 @@ export function LoginFormPanel() {
   const [expired, setExpired] = useState(false);
   const [slideX, setSlideX] = useState(0);
   const [draggingSlide, setDraggingSlide] = useState(false);
+  // Rotation is driven by direct manipulation on the stage: an accumulated
+  // angle (may exceed [0,360) while dragging; folded only when submitted).
+  const [rotateAngle, setRotateAngle] = useState(0);
+  const [draggingRotate, setDraggingRotate] = useState(false);
   const [clickPoints, setClickPoints] = useState<ClickPoint[]>([]);
   const [hoverPointIndex, setHoverPointIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<SlideFeedback>('idle');
@@ -150,6 +178,14 @@ export function LoginFormPanel() {
   const [challengeSyncTick, setChallengeSyncTick] = useState(0);
 
   const dragStart = useRef<{ clientX: number; base: number } | null>(null);
+  const rotateStageRef = useRef<HTMLDivElement>(null);
+  const rotateDrag = useRef<{
+    accumulated: number;
+    base: number;
+    centerX: number;
+    centerY: number;
+    lastAngle: number;
+  } | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLButtonElement>(null);
@@ -204,6 +240,12 @@ export function LoginFormPanel() {
     }
   }, []);
 
+  const resetRotate = useCallback(() => {
+    rotateDrag.current = null;
+    setDraggingRotate(false);
+    setRotateAngle(0);
+  }, []);
+
   const refreshCaptcha = useCallback(async (force = false): Promise<boolean> => {
     if (lockedRef.current && !force) return false;
     if (errorRefreshTimerRef.current !== null) {
@@ -215,6 +257,7 @@ export function LoginFormPanel() {
     setCaptchaLoading(true);
     setSlideX(0);
     setDraggingSlide(false);
+    resetRotate();
     setFeedback('idle');
     setExpired(false);
     setClickPoints([]);
@@ -248,7 +291,7 @@ export function LoginFormPanel() {
     } finally {
       if (seq === refreshSeqRef.current && mountedRef.current) setCaptchaLoading(false);
     }
-  }, [clearClickAutoSubmit]);
+  }, [clearClickAutoSubmit, resetRotate]);
 
   // Open the verification modal (the captcha itself is issued lazily here so a
   // normal sign-in never pays for a puzzle the backend did not ask for).
@@ -276,13 +319,14 @@ export function LoginFormPanel() {
     setCaptchaExpiresAt(0);
     setSlideX(0);
     setDraggingSlide(false);
+    resetRotate();
     setClickPoints([]);
     setHoverPointIndex(null);
     setFeedback('idle');
     setExpired(false);
     setCaptchaLoading(false);
     credentialsRef.current = null;
-  }, [clearClickAutoSubmit]);
+  }, [clearClickAutoSubmit, resetRotate]);
 
   const closeCaptchaModal = useCallback(() => {
     if (submittingRef.current || feedback === 'verifying' || feedback === 'success') return;
@@ -302,6 +346,7 @@ export function LoginFormPanel() {
       dragStart.current = null;
       setDraggingSlide(false);
       setSlideX(0);
+      resetRotate();
       setFeedback('idle');
     }
     setCaptchaRequired(nextRequired);
@@ -309,7 +354,7 @@ export function LoginFormPanel() {
     if (typeof result.lockMinutes === 'number' && result.lockMinutes > 0) {
       setConfiguredAccountLockMs(accountLockDurationMs(result.lockMinutes));
     }
-  }, [resetCaptchaSession]);
+  }, [resetCaptchaSession, resetRotate]);
 
   const loadChallenge = useCallback(async (username: string, options?: { silent?: boolean }) => {
     const seq = ++challengeSeqRef.current;
@@ -336,34 +381,40 @@ export function LoginFormPanel() {
     clearClickAutoSubmit();
     setExpired(true);
     setSlideX(0);
+    resetRotate();
     setClickPoints([]);
     setHoverPointIndex(null);
     setFeedback('idle');
-  }, [clearClickAutoSubmit]);
+  }, [clearClickAutoSubmit, resetRotate]);
 
   // Every captcha kind reports its answer as JSON: slider offset, ordered click
-  // points or the rotation angle derived from the shared slider. Null means the
-  // user has not solved it yet.
-  const buildCaptchaCode = useCallback((slideXValue: number = slideX): string | null => {
+  // points or the rotation angle accumulated from direct drag on the stage.
+  // Null means the user has not solved it yet.
+  const buildCaptchaCode = useCallback((
+    slideXValue: number = slideX,
+    rotateValue: number = rotateAngle,
+  ): string | null => {
     if (!captcha) return null;
     if (captcha.captchaType === 'click') {
       if (captcha.challengeLen <= 0 || clickPoints.length !== captcha.challengeLen) return null;
       return JSON.stringify({ points: clickPoints.map((point) => [point.x, point.y]) });
     }
     if (captcha.captchaType === 'rotate') {
-      if (slideXValue <= 0 || slideMax <= 0) return null;
-      const angle = Math.round((slideXValue / slideMax) * 360);
-      if (angle <= 0) return null;
-      return JSON.stringify({ angle });
+      if (Math.abs(rotateValue) < ROTATE_MIN_ANSWER_DEG) return null;
+      return JSON.stringify({ angle: normalizeAngle360(rotateValue) });
     }
     if (slideXValue <= 0) return null;
     return JSON.stringify({ x: Math.round(slideXValue), y: captcha.pieceTop });
-  }, [captcha, clickPoints, slideMax, slideX]);
+  }, [captcha, clickPoints, rotateAngle, slideMax, slideX]);
 
-  const submit = async (values: { password: string; username: string }, slideOverride?: number) => {
+  const submit = async (
+    values: { password: string; username: string },
+    slideOverride?: number,
+    rotateOverride?: number,
+  ) => {
     if (submittingRef.current || lockedRef.current) return;
     const effectiveX = slideOverride ?? slideX;
-    const captchaCode = captchaRequired ? buildCaptchaCode(effectiveX) : null;
+    const captchaCode = captchaRequired ? buildCaptchaCode(effectiveX, rotateOverride) : null;
     const slideReady = captchaRequired ? captchaCode !== null : effectiveX >= slideMax - 2;
     if (!slideReady) {
       showLoginError(t(captchaRequired ? 'auth.captchaRequired' : 'auth.slideToLogin'));
@@ -427,6 +478,7 @@ export function LoginFormPanel() {
         showLoginError(errorText);
       }
       setSlideX(0);
+      resetRotate();
       if (isLockedOut) {
         // 清掉先前的错误胶囊，避免残留在倒计时面板上
         authToast.clear();
@@ -639,6 +691,148 @@ export function LoginFormPanel() {
     setFeedback('idle');
   };
 
+  /** Release the rotation answer: same guards as commitSlide, angle instead of offset. */
+  const commitRotate = (finalAngle: number) => {
+    if (committingRef.current || submittingRef.current || captchaLoading || locked || loading || feedback === 'success') {
+      resetRotate();
+      return;
+    }
+    if (!captcha) return;
+    if (expired || isExpired()) {
+      markExpired();
+      return;
+    }
+    if (Math.abs(finalAngle) < ROTATE_MIN_ANSWER_DEG) {
+      resetRotate();
+      return;
+    }
+    setRotateAngle(finalAngle);
+    committingRef.current = true;
+    setFeedback('verifying');
+    const finish = () => {
+      committingRef.current = false;
+    };
+    // Inside the modal the form is behind an overlay, so submit the credentials
+    // parked when "Start verification" was pressed.
+    const pending = credentialsRef.current;
+    if (pending) {
+      void submit(pending, undefined, finalAngle).finally(finish);
+      return;
+    }
+    void form.validateFields()
+      .then((values) => submit(values as { password: string; username: string }, undefined, finalAngle))
+      .catch((error: { errorFields?: { errors: string[] }[] }) => {
+        showFieldErrorsAtTop(error.errorFields);
+        setFeedback('idle');
+        resetRotate();
+      })
+      .finally(finish);
+  };
+
+  const beginRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (captchaLoading || locked || loading || submittingRef.current
+      || feedback === 'verifying' || feedback === 'success' || feedback === 'error' || (captchaRequired && !captcha)) return;
+    if (captchaRequired && (expired || isExpired())) {
+      markExpired();
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    rotateDrag.current = {
+      accumulated: 0,
+      base: rotateAngle,
+      centerX,
+      centerY,
+      lastAngle: pointerAngle(event.clientX, event.clientY, centerX, centerY),
+    };
+    setDraggingRotate(true);
+    setFeedback('idle');
+  };
+
+  const moveRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = rotateDrag.current;
+    if (!drag || (captchaRequired && !captcha)) return;
+    const angle = pointerAngle(event.clientX, event.clientY, drag.centerX, drag.centerY);
+    const delta = normalizeAngleDelta(angle - drag.lastAngle);
+    drag.lastAngle = angle;
+    drag.accumulated += delta;
+    setRotateAngle(drag.base + drag.accumulated);
+  };
+
+  const endRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const drag = rotateDrag.current;
+    if (!drag) {
+      resetRotate();
+      return;
+    }
+    // The up position may travel a bit past the last move; fold it in before committing.
+    const angle = pointerAngle(event.clientX, event.clientY, drag.centerX, drag.centerY);
+    const finalAngle = drag.base + drag.accumulated + normalizeAngleDelta(angle - drag.lastAngle);
+    setDraggingRotate(false);
+    rotateDrag.current = null;
+    commitRotate(finalAngle);
+  };
+
+  const cancelRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    resetRotate();
+    setFeedback('idle');
+  };
+
+  const handleRotateKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (captchaLoading || locked || loading || submittingRef.current
+      || feedback === 'verifying' || feedback === 'success' || feedback === 'error' || (captchaRequired && !captcha)) return;
+    if (captchaRequired && (expired || isExpired())) {
+      markExpired();
+      return;
+    }
+    const step = event.shiftKey ? ROTATE_KEYBOARD_BIG_STEP : ROTATE_KEYBOARD_STEP;
+    let next = rotateAngle;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next += step;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next -= step;
+    else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      commitRotate(rotateAngle);
+      return;
+    } else return;
+    event.preventDefault();
+    setFeedback('idle');
+    setRotateAngle(next);
+  };
+
+  // React registers wheel listeners as passive at the root, so fine-tuning the
+  // angle with the wheel needs a non-passive native listener to stop the page
+  // scrolling behind the modal. Route through a ref to always see fresh state.
+  const handleRotateWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    if (captchaLoading || locked || loading || submittingRef.current
+      || feedback === 'verifying' || feedback === 'success' || feedback === 'error' || (captchaRequired && !captcha)) return;
+    if (captchaRequired && (expired || isExpired())) {
+      markExpired();
+      return;
+    }
+    setFeedback('idle');
+    setRotateAngle((current) => current + (event.deltaY > 0 ? ROTATE_WHEEL_STEP : -ROTATE_WHEEL_STEP));
+  };
+  const rotateWheelRef = useRef(handleRotateWheel);
+  rotateWheelRef.current = handleRotateWheel;
+
+  useEffect(() => {
+    const stage = rotateStageRef.current;
+    if (!stage || captcha?.captchaType !== 'rotate') return;
+    const onWheel = (event: WheelEvent) => rotateWheelRef.current(event);
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, [captcha]);
+
   const handleSlideKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (captchaLoading || locked || loading || submittingRef.current || feedback === 'success' || (captchaRequired && !captcha)) return;
     if (captchaRequired && (expired || isExpired())) {
@@ -780,9 +974,11 @@ export function LoginFormPanel() {
     focusPendingRef.current = false;
     // The modal portal mounts after this render, so focus after the next frame.
     const frame = window.requestAnimationFrame(() => {
-      // Slide and rotate both finish on their own grip; click auto-submits once
-      // the last character is picked, so there is no control to focus.
-      if (captcha.captchaType === 'slide' || captcha.captchaType === 'rotate') handleRef.current?.focus();
+      // Slide finishes on its grip, rotate on the stage itself (direct drag);
+      // click auto-submits once the last character is picked, so there is no
+      // control to focus.
+      if (captcha.captchaType === 'rotate') rotateStageRef.current?.focus();
+      else if (captcha.captchaType === 'slide') handleRef.current?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
   }, [captcha, modalOpen]);
@@ -948,7 +1144,8 @@ export function LoginFormPanel() {
     || loading || submittingRef.current || feedback === 'verifying' || feedback === 'success'
     || feedback === 'error' || expired;
 
-  const rotateAngle = slideMax > 0 ? Math.round((slideX / slideMax) * 360) : 0;  const statusOverlay = feedback === 'verifying' || feedback === 'success' ? (
+  const rotateAngleDisplay = normalizeAngle360(rotateAngle);
+  const statusOverlay = feedback === 'verifying' || feedback === 'success' ? (
     <div className={`auth-slide-captcha-status is-${feedback}`} role="status">
       {feedback === 'success'
         ? <CheckCircle2 size={30} strokeWidth={2} />
@@ -997,7 +1194,21 @@ export function LoginFormPanel() {
     </div>
   ) : captcha.captchaType === 'rotate' ? (
     <div className="auth-rotate-captcha">
-      <div className="auth-rotate-captcha-stage">
+      <div
+        aria-label={t('auth.captchaRotateDragHint')}
+        aria-valuemax={360}
+        aria-valuemin={0}
+        aria-valuenow={rotateAngleDisplay}
+        className={`auth-rotate-captcha-stage${draggingRotate ? ' is-dragging' : ''}${slideDisabled ? ' is-disabled' : ''}`}
+        ref={rotateStageRef}
+        role="slider"
+        tabIndex={0}
+        onKeyDown={handleRotateKeyDown}
+        onPointerCancel={cancelRotate}
+        onPointerDown={beginRotate}
+        onPointerMove={moveRotate}
+        onPointerUp={endRotate}
+      >
         <img alt={t('auth.captcha')} className="auth-slide-captcha-bg" draggable={false} src={captcha.imageBase64} />
         <img
           alt=""
@@ -1008,6 +1219,9 @@ export function LoginFormPanel() {
         />
         {statusOverlay}
       </div>
+      <span className={`auth-rotate-captcha-hint${feedback === 'error' ? ' is-error' : ''}`}>
+        {feedback === 'error' ? t('auth.captchaFailed') : t('auth.captchaRotateDragHint')}
+      </span>
     </div>
   ) : (
     <div className="auth-slide-captcha-stage" style={{ aspectRatio: `${captcha.width} / ${captcha.height}` }}>
@@ -1032,7 +1246,7 @@ export function LoginFormPanel() {
     <div className={`auth-slide-captcha is-${feedback}${captchaRequired ? ' is-captcha' : ''}`}>
       <div className="auth-slide-captcha-board">
         {captchaRequired && challengeBoard}
-        {!captchaRequired || captcha?.captchaType === 'slide' || captcha?.captchaType === 'rotate' ? (
+        {!captchaRequired || captcha?.captchaType === 'slide' ? (
           <AuthLoginActionSurface>
             <div
               className={`auth-slide-captcha-track${slideDisabled ? ' is-disabled' : ''}${showLockCountdown && !captchaRequired ? ' is-locked' : ''}`}
@@ -1044,9 +1258,7 @@ export function LoginFormPanel() {
                 {captchaRequired
                   ? (feedback === 'error'
                     ? t('auth.captchaFailed')
-                    : captcha?.captchaType === 'rotate'
-                      ? t('auth.captchaRotateHint')
-                      : t('auth.captchaPlaceholder'))
+                    : t('auth.captchaPlaceholder'))
                   : t('auth.slideToLogin')}
               </span>
               {showLockCountdown && !captchaRequired ? (
@@ -1062,9 +1274,7 @@ export function LoginFormPanel() {
               ) : null}
               <button
                 ref={handleRef}
-                aria-label={captchaRequired
-                  ? (captcha?.captchaType === 'rotate' ? t('auth.captchaRotateHint') : t('auth.captcha'))
-                  : t('auth.slideToLogin')}
+                aria-label={captchaRequired ? t('auth.captcha') : t('auth.slideToLogin')}
                 aria-valuemax={slideMax}
                 aria-valuemin={0}
                 aria-valuenow={Math.round(slideX)}

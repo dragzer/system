@@ -1,8 +1,40 @@
-import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Alert, Button, Modal, Slider, Spin } from 'antd';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { issueCaptchaApi, type CaptchaIssueResult } from '@/api/auth';
+
+/** Pointer angle around the stage center, in degrees (-180, 180]. */
+function pointerAngle(clientX: number, clientY: number, centerX: number, centerY: number): number {
+  return (Math.atan2(clientY - centerY, clientX - centerX) * 180) / Math.PI;
+}
+
+/** Wrap an angle delta into (-180, 180] so crossing ±180° never jumps. */
+function normalizeAngleDelta(delta: number): number {
+  let next = delta;
+  while (next > 180) next -= 360;
+  while (next <= -180) next += 360;
+  return next;
+}
+
+/** Fold any accumulated rotation into the [0, 360) range the backend expects. */
+function normalizeAngle360(angle: number): number {
+  return ((Math.round(angle) % 360) + 360) % 360;
+}
+
+/** Degrees per rotation keyboard press. */
+const ROTATE_KEYBOARD_STEP = 5;
+const ROTATE_KEYBOARD_BIG_STEP = 30;
+/** Minimum accumulated rotation (degrees) before a drag counts as an answer. */
+const ROTATE_MIN_ANSWER_DEG = 1;
 
 interface ResetCaptchaModalProps {
   open: boolean;
@@ -17,6 +49,8 @@ interface ResetCaptchaModalProps {
  * Self-contained slider/click/rotate puzzle dialog for password recovery.
  * Mirrors the answer JSON format of LoginFormPanel's inline captcha while using
  * image-space pixel coordinates directly (image rendered 1:1 at captcha.width).
+ * Slide uses its track slider, click picks characters and rotate is direct
+ * manipulation on the image (press and drag to spin, no slider).
  */
 export function ResetCaptchaModal({ open, submitting = false, error, onCancel, onSubmit }: ResetCaptchaModalProps) {
   const { t } = useTranslation();
@@ -24,12 +58,28 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [sliderVal, setSliderVal] = useState(0);
+  const [rotateAngle, setRotateAngle] = useState(0);
+  const [draggingRotate, setDraggingRotate] = useState(false);
   const [points, setPoints] = useState<Array<{ x: number; y: number }>>([]);
+  const rotateDrag = useRef<{
+    accumulated: number;
+    base: number;
+    centerX: number;
+    centerY: number;
+    lastAngle: number;
+  } | null>(null);
+
+  const resetRotate = useCallback(() => {
+    rotateDrag.current = null;
+    setDraggingRotate(false);
+    setRotateAngle(0);
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
     setSliderVal(0);
+    resetRotate();
     setPoints([]);
     try {
       const next = await issueCaptchaApi();
@@ -40,7 +90,7 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [resetRotate]);
 
   useEffect(() => {
     if (!open) return;
@@ -58,9 +108,67 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
     setPoints((current) => [...current, { x, y }]);
   };
 
-  const sliderMax = captcha?.captchaType === 'rotate'
-    ? 360
-    : Math.max(1, (captcha?.width ?? 300) - (captcha?.pieceSize ?? 56));
+  const beginRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!captcha || captcha.captchaType !== 'rotate' || loading || submitting) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    rotateDrag.current = {
+      accumulated: 0,
+      base: rotateAngle,
+      centerX,
+      centerY,
+      lastAngle: pointerAngle(event.clientX, event.clientY, centerX, centerY),
+    };
+    setDraggingRotate(true);
+  };
+
+  const moveRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = rotateDrag.current;
+    if (!drag) return;
+    const angle = pointerAngle(event.clientX, event.clientY, drag.centerX, drag.centerY);
+    const delta = normalizeAngleDelta(angle - drag.lastAngle);
+    drag.lastAngle = angle;
+    drag.accumulated += delta;
+    setRotateAngle(drag.base + drag.accumulated);
+  };
+
+  const endRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const drag = rotateDrag.current;
+    if (!drag) {
+      resetRotate();
+      return;
+    }
+    // The up position may travel a bit past the last move; fold it in before settling.
+    const angle = pointerAngle(event.clientX, event.clientY, drag.centerX, drag.centerY);
+    const finalAngle = drag.base + drag.accumulated + normalizeAngleDelta(angle - drag.lastAngle);
+    setDraggingRotate(false);
+    rotateDrag.current = null;
+    setRotateAngle(finalAngle);
+  };
+
+  const cancelRotate = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    resetRotate();
+  };
+
+  const handleRotateKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!captcha || captcha.captchaType !== 'rotate' || loading || submitting) return;
+    const step = event.shiftKey ? ROTATE_KEYBOARD_BIG_STEP : ROTATE_KEYBOARD_STEP;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') setRotateAngle((current) => current + step);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') setRotateAngle((current) => current - step);
+    else return;
+    event.preventDefault();
+  };
+
+  const sliderMax = Math.max(1, (captcha?.width ?? 300) - (captcha?.pieceSize ?? 56));
 
   const handleConfirm = () => {
     if (!captcha || loading || submitting) return;
@@ -70,18 +178,22 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
       onSubmit(captcha.captchaId, JSON.stringify({ points: points.map((p) => [p.x, p.y]) }));
       return;
     }
-    if (sliderVal <= 0) return;
     if (captcha.captchaType === 'rotate') {
-      onSubmit(captcha.captchaId, JSON.stringify({ angle: Math.round(sliderVal) }));
+      if (Math.abs(rotateAngle) < ROTATE_MIN_ANSWER_DEG) return;
+      onSubmit(captcha.captchaId, JSON.stringify({ angle: normalizeAngle360(rotateAngle) }));
       return;
     }
+    if (sliderVal <= 0) return;
     onSubmit(captcha.captchaId, JSON.stringify({ x: Math.round(sliderVal), y: captcha.pieceTop }));
   };
 
+  const rotateReady = Math.abs(rotateAngle) >= ROTATE_MIN_ANSWER_DEG;
   const confirmDisabled = loading || submitting || !captcha || (
     captcha.captchaType === 'click'
       ? points.length !== (captcha.challengeLen ?? 0)
-      : sliderVal <= 0
+      : captcha.captchaType === 'rotate'
+        ? !rotateReady
+        : sliderVal <= 0
   );
 
   return (
@@ -107,7 +219,7 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
             {captcha?.captchaType === 'click'
               ? t('auth.captchaClickHint')
               : captcha?.captchaType === 'rotate'
-                ? t('auth.captchaRotateHint')
+                ? t('auth.captchaRotateResetHint')
                 : t('auth.passwordReset.captchaHintSlide')}
           </span>
           <Button
@@ -148,12 +260,27 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
             ) : null}
           </div>
         ) : captcha.captchaType === 'rotate' ? (
-          <div className="reset-captcha-stage" style={{ width: captcha.width }}>
+          <div
+            aria-label={t('auth.captchaRotateResetHint')}
+            aria-valuemax={360}
+            aria-valuemin={0}
+            aria-valuenow={normalizeAngle360(rotateAngle)}
+            className={`reset-captcha-stage reset-captcha-rotate-stage${draggingRotate ? ' is-dragging' : ''}`}
+            role="slider"
+            style={{ width: captcha.width }}
+            tabIndex={0}
+            onKeyDown={handleRotateKeyDown}
+            onPointerCancel={cancelRotate}
+            onPointerDown={beginRotate}
+            onPointerMove={moveRotate}
+            onPointerUp={endRotate}
+          >
             <img
               src={captcha.imageBase64}
               alt={t('auth.captchaTitle')}
               width={captcha.width}
-              style={{ transform: `rotate(${Math.round(sliderVal)}deg)` }}
+              height={captcha.height}
+              style={{ transform: `rotate(${rotateAngle}deg)` }}
               draggable={false}
             />
           </div>
@@ -177,7 +304,7 @@ export function ResetCaptchaModal({ open, submitting = false, error, onCancel, o
             </div>
           </div>
         )}
-        {captcha && captcha.captchaType !== 'click' ? (
+        {captcha && captcha.captchaType === 'slide' ? (
           <Slider
             min={0}
             max={sliderMax}

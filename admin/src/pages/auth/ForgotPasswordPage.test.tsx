@@ -180,6 +180,94 @@ describe('ForgotPasswordPage', () => {
     );
   });
 
+  it('旋转验证码按住图片拖拽旋转，不渲染滑块，确认后提交角度', async () => {
+    Object.defineProperty(Element.prototype, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    Object.defineProperty(Element.prototype, 'releasePointerCapture', { configurable: true, value: vi.fn() });
+    Object.defineProperty(Element.prototype, 'hasPointerCapture', { configurable: true, value: () => false });
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: true, passwordResetChannel: 'sms' });
+    mocks.issueCaptchaApi.mockResolvedValue({
+      captchaId: 'cap-reset-rotate',
+      captchaType: 'rotate',
+      imageBase64: 'data:image/svg+xml;base64,AAAA',
+      pieceBase64: 'data:image/svg+xml;base64,BBBB',
+      width: 220,
+      height: 220,
+      pieceSize: 0,
+      pieceTop: 0,
+      expiresIn: 300,
+    });
+    renderPage();
+    await screen.findByLabelText('手机号');
+    fillField('手机号', '13800138000');
+    fireEvent.click(await screen.findByRole('button', { name: '获取验证码' }));
+
+    const stage = await waitFor(() => {
+      const node = document.querySelector('.reset-captcha-rotate-stage') as HTMLElement;
+      expect(node).not.toBeNull();
+      return node;
+    });
+    expect(screen.getByText('按住图片拖动旋转，摆正后点击确认')).toBeInTheDocument();
+    expect(document.querySelector('.ant-slider')).toBeNull();
+    expect(screen.queryByRole('button', { name: /确\s*认/ })).toBeDisabled();
+
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 220, height: 220, right: 220, bottom: 220, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    // 中心 (110,110)：从右侧水平方向（0°）拖到正下方（+90°）。
+    fireEvent.pointerDown(stage, { clientX: 220, clientY: 110, pointerId: 1 });
+    fireEvent.pointerMove(stage, { clientX: 110, clientY: 220, pointerId: 1 });
+    expect(stage).toHaveAttribute('aria-valuenow', '90');
+    fireEvent.pointerUp(stage, { clientX: 110, clientY: 220, pointerId: 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: /确\s*认/ }));
+    await waitFor(() =>
+      expect(mocks.sendPasswordResetCodeApi).toHaveBeenCalledWith({
+        target: '13800138000',
+        captchaId: 'cap-reset-rotate',
+        captchaCode: JSON.stringify({ angle: 90 }),
+      }),
+    );
+  });
+
+  it('旋转验证码支持键盘方向键微调，负角度折算为 0–360', async () => {
+    mocks.loginChallengeApi.mockResolvedValue({ captchaRequired: true, passwordResetChannel: 'sms' });
+    mocks.issueCaptchaApi.mockResolvedValue({
+      captchaId: 'cap-reset-rotate-kb',
+      captchaType: 'rotate',
+      imageBase64: 'data:image/svg+xml;base64,AAAA',
+      pieceBase64: 'data:image/svg+xml;base64,BBBB',
+      width: 220,
+      height: 220,
+      pieceSize: 0,
+      pieceTop: 0,
+      expiresIn: 300,
+    });
+    renderPage();
+    await screen.findByLabelText('手机号');
+    fillField('手机号', '13800138000');
+    fireEvent.click(await screen.findByRole('button', { name: '获取验证码' }));
+
+    const stage = await waitFor(() => {
+      const node = document.querySelector('.reset-captcha-rotate-stage') as HTMLElement;
+      expect(node).not.toBeNull();
+      return node;
+    });
+    // 逆时针 5° 折算显示为 355°；Shift 大步 +30° 后净角度 25°，确认提交 25°。
+    fireEvent.keyDown(stage, { key: 'ArrowLeft' });
+    expect(stage).toHaveAttribute('aria-valuenow', '355');
+    fireEvent.keyDown(stage, { key: 'ArrowRight', shiftKey: true });
+    expect(stage).toHaveAttribute('aria-valuenow', '25');
+    fireEvent.click(screen.getByRole('button', { name: /确\s*认/ }));
+    await waitFor(() =>
+      expect(mocks.sendPasswordResetCodeApi).toHaveBeenCalledWith({
+        target: '13800138000',
+        captchaId: 'cap-reset-rotate-kb',
+        captchaCode: JSON.stringify({ angle: 25 }),
+      }),
+    );
+  });
+
   it('验证码为空提交时校验错误在控件下方内联显示，不走浮层 toast', async () => {
     const { container } = renderPage();
     await screen.findByLabelText('手机号');
