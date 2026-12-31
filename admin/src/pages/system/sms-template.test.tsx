@@ -97,7 +97,7 @@ vi.mock('@/components/TablePanel', () => ({
   ),
 }));
 
-import { SMS_CONFIG_URL, SMS_GUARD_RESUME_KEY } from '@/hooks/useSmsGuard';
+import { SMS_CONFIG_URL } from '@/hooks/useSmsGuard';
 import { SmsTemplatePage } from './sms-template';
 
 const templates: SmsTemplate[] = [
@@ -323,26 +323,11 @@ describe('SmsTemplatePage', () => {
     fireEvent.click(screen.getByRole('button', { name: '发送测试' }));
     expect(await screen.findByText('短信服务暂不可用')).toBeInTheDocument();
     expect(screen.queryByLabelText('测试手机号')).toBeNull();
-    expect(JSON.parse(sessionStorage.getItem(SMS_GUARD_RESUME_KEY)!)).toEqual({
-      from: '/platform/config?tab=sms-template',
-      action: 'sendTest',
-    });
+    expect(sessionStorage.length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '去配置短信' }));
     expect(routerMocks.navigate).toHaveBeenCalledWith(SMS_CONFIG_URL);
     expect(apiMocks.testSmsTemplateApi).not.toHaveBeenCalled();
-  });
-
-  it('reopens the send-test dialog after returning from sms config', async () => {
-    routerMocks.location.state = { smsGuardResume: 'sendTest' };
-    routerMocks.location.key = 'return-key';
-    render(<SmsTemplatePage />);
-
-    expect(await screen.findByLabelText('测试手机号')).toBeInTheDocument();
-    expect(routerMocks.navigate).toHaveBeenCalledWith('/platform/config?tab=sms-template', {
-      replace: true,
-      state: null,
-    });
   });
 
   it('resets language overrides only after confirmation', async () => {
