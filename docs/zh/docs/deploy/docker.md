@@ -6,7 +6,7 @@
 
 | 内容 | 位置 |
 | --- | --- |
-| 本地开发编排 | `dragzer/build`（`dzb local`，源码 `internal/dev/`） |
+| 本地开发编排 | `dragzer/build`（`dev` CLI，源码 `cmd/dev` / `internal/dev/`） |
 | 本地开发基础设施（postgres + redis） | `dragzer/build/deploy/compose/compose.yaml` |
 | RLS 角色与授权 SQL | `dragzer/build/deploy/config/postgres/postgres-init.sql` |
 | 镜像 Dockerfile | `dragzer/build/deploy/docker/` |
@@ -14,7 +14,7 @@
 | k3s 清单与脚本 | `dragzer/build/deploy/k8s/` |
 | 装配、校验、打包、发行 | `dzb` CLI（见 `dragzer/build/README.md` 与 `docs/deploy.md`） |
 
-本地源码开发见 [本地源码开发部署](/deploy/local-dev)，或直接运行 `dzb local`。
+本地源码开发见 [本地源码开发部署](/deploy/local-dev)，或直接运行 `dev up all`。
 
 ## 数据库初始化约定
 

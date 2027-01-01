@@ -91,7 +91,7 @@ Metrics:
 ### 5.1 日志位置
 
 - 两个 Go 服务配置均为 `Log.Mode: console`、`Encoding: plain`（go-zero 标准日志输出到 stdout/stderr）：
-  - 本地开发（宿主机进程）：`.runlogs/admin-api.host.log` 与 `.runlogs/jobs-runner.host.log`。
+  - 本地开发（`dev` CLI 托管）：`build/.dev/logs/admin-api.log` 与 `jobs-runner.log`，用 `dev logs -f admin-api` 跟踪。
   - Docker / K3s：由 `dragzer/build` 的部署栈管理，`docker logs dragz-admin-api-1` 或 `kubectl -n dragz-prod logs -f deploy/admin-api`。
   - K3s：`sudo k3s kubectl -n dragz-prod logs -f deploy/admin-api`。宿主机 compose 数据库/Redis 已配 `max-size: 20m, max-file: 5` 日志滚动，防止磁盘被打满。
 - 启动阶段重点看输出中的 **`WARNING: database role ... is SUPERUSER/BYPASSRLS`**：看到它说明你的 `DataSource` 配错了身份（应用启动自检在 `context.go` 会拒绝超级用户/BYPASSRLS，但 `plugin.sql` 引导连接走的是 `MigrateDataSource`，若迁移角色带了 BYPASSRLS 会打这条警告，提醒检查角色分离）。

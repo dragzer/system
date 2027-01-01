@@ -11,60 +11,77 @@ For local source code development, it is recommended to adopt the method of "**P
 | Node.js | Node 22 (consistent with CI and meets Vite 8 requirements) | Front-end build and development server |
 | pnpm | 12(`corepack enable pnpm`) | Front-end package management |
 
-## 2. Method 1: Full script startup (Linux/WSL2 recommended)
+## 2. Method 1: one command with the `dev` CLI (recommended)
 
-### 2.1 Only build the infrastructure and run the source code in Go
+Local development orchestration is provided by the standalone `dev` CLI in `dragzer/build` (built from `cmd/dev`, runtime in `internal/dev/`). From the repository-family workspace (with `build` and `system` checked out side by side):
 
 ```bash
-# Start postgres + redis (using ../build/deploy/compose/compose.yaml)
-dzb local up infra
+cd ../build
+go build -o bin/dev ./cmd/dev      # first build (bin\dev.exe on Windows)
 
-# After waiting for the script to prompt infrastructure is up, start the Go processes in two terminals:
+./bin/dev up all                   # first run: postgres + redis + migrations + rendered configs + all services
+./bin/dev up                       # daily: start admin-api / jobs-runner / admin-web (infra untouched)
+./bin/dev up infra                 # only start postgres/redis and run migrations
+./bin/dev up admin-api             # start a single service
+./bin/dev status                   # infrastructure and service state
+./bin/dev logs -f admin-api        # follow logs (written under build/.dev/logs/)
+```
+
+Notes:
+
+- Go services hot reload through air (`.go` / `.sql` edits rebuild and restart in 3–5 seconds) and the frontend hot reloads through Vite; `admin-api` listens on 5280, `jobs-runner` on 5890, Vite on 5279 and proxies `/api` to 5280.
+- Plugin assembly is zero-copy: by default every discovered plugin is loaded (`system` is always included); pass `--plugin id[,id]` (repeatable or comma-separated) to load only specific plugins. `--plugin` is not persisted.
+- Stopping: `dev down` stops services only (infra stays up), `dev down all` also stops infra (data volumes kept); manage data with `dev pg|redis backup|import|reset` (destructive operations require `--yes`).
+- On Windows services and hot reload run natively while the postgres/redis containers use an automatically selected docker backend (Docker Desktop named pipe or the docker engine inside WSL); `dev docker` shows or switches it.
+- Prerequisites: docker available and `go`, `air`, `node`, `pnpm` on PATH (`air` can be installed with `go install github.com/air-verse/air@v1.61.7`).
+
+### 2.1 Run the Go processes manually (infra only, Go from source)
+
+```bash
+# Start postgres + redis and run migrations (using ../build/deploy/compose/compose.yaml)
+cd ../build && ./bin/dev up infra
+
+# Once the infrastructure is ready, start the Go processes in two terminals:
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 
-# Third terminal: Start task consumer (optional, must be started when scheduled tasks/asynchronous tasks are involved)
+# Third terminal: start the task consumer (optional, required for scheduled/async tasks)
 cd server
 go run ./cmd/jobs-runner -f etc/jobs-runner.local.yaml
 
-# Fourth terminal: Start the front-end Vite development server
+# Fourth terminal: start the frontend Vite development server
 cd admin
 pnpm install
 pnpm dev
 ```
 
-`infra.sh --stop` stops the infrastructure container.
-
-### 2.2 Background daemon process mode (automatically compile binary to `.runlogs`)
-
-The warehouse provides background process management scripts based on PID files and `.runlogs/` directories, eliminating the need to open multiple terminals:
+### 2.2 Background daemon mode (`dev up` manages builds, restarts and logs)
 
 ```bash
-# Start/restart the Go service (both are restarted by default; admin-api or jobs-runner can also be specified)
-# If the process is managed by systemd (active or enabled), the script will automatically redirect systemctl to restart instead of starting a new process.
-dzb local up
-dzb local up admin-api
-
-# Start/restart the front-end Vite development server
-dzb local up admin-web
+cd ../build
+./bin/dev up                       # build and start admin-api / jobs-runner / admin-web (with health checks)
+./bin/dev up admin-api             # restart a single service
+./bin/dev up admin-web             # start only the frontend Vite development server
+./bin/dev logs -f                  # follow all service logs
 ```
 
 Features:
-- The binary output is fixed to the warehouse root directory `.runlogs/admin-api` and `.runlogs/jobs-runner`, and the configuration is fixed to read `server/etc/admin-api.local.yaml` and `jobs-runner` corresponding to the local configuration.
-- `server.sh` supports automatically installing the specified `GO_VERSION` to `~/.local/share/dragz` when `GO_BIN` is not set or cannot find Go; `admin.sh` similarly supports `NODE_BIN`/`NODE_VERSION` to automatically boot Node.
-- Support for the `VITE_API_TARGET` environment variable to specify the front-end `/api` proxy target.
 
-### 2.3 Windows native process auxiliary script (with WSL2 backend)
+- Build artifacts and logs live under `build/.dev/` (logs in `.dev/logs/`, rendered host configs in `system/server/.dev-local/`).
+- `VITE_API_TARGET` is supported to override the frontend `/api` proxy target.
 
-A common combination on Windows development machines is "Docker/WSL2 running the database and Go, Windows running Vite and accessing it through the browser":
+### 2.3 Windows development notes
 
-- The front-end runs `dzb local up admin-web` or `dzb local up admin-web` directly under Windows PowerShell, or `pnpm dev` under `admin`.
-- The front-end `vite.config.ts`'s `resolveApiTarget()` specifically handles Windows:
+On Windows services and hot reload run natively, while postgres/redis use a docker backend selected automatically by `dev` (Docker Desktop named pipe first, then the docker engine inside WSL; persist an override with `dev docker host|wsl|auto`):
+
+- The frontend can run `dev up admin-web` directly on Windows, or `pnpm dev` under `admin`.
+- The frontend `vite.config.ts`'s `resolveApiTarget()` specifically handles Windows:
   1. Prioritize the use of environment variable `VITE_API_TARGET`;
   2. Fixed `http://127.0.0.1:5280` when running Vitest (to avoid blocking tests with concurrent worker probes);
   3. Under Windows, detect `http://127.0.0.1:5280` → `http://localhost:5280` in sequence (compatible with WSL localhost forwarding only publishing to IPv6 `::1`) → execute `wsl hostname -I` to get the WSL intranet IP to detect `5280`;
   4. If none of them work, fall back to `http://127.0.0.1:5280`.
-- The probe function request `/api/health` (400ms timeout) verifies that it is an HTTP service rather than a port occupation, so it will only be selected when the target port is actually running the API.
+- The probe function requests `/api/health` (400ms timeout) to verify that it is an HTTP service rather than a port occupation, so it is only selected when the target port actually runs the API.
+- Images and data volumes are not shared across docker backends; run `dev pg backup` / `dev redis backup` before switching and `import` afterwards.
 
 ## 3. Configuration file and three database connection strings
 
@@ -78,7 +95,7 @@ The host source code runs using the local configuration under `server/etc/`:
 | `admin-api.docker.yaml` / `jobs-runner.docker.yaml` | Configuration within the container network (host is `postgres`) | Database `dragz_admin` |
 
 :::caution Note that `local.yaml` is inconsistent with the Compose initialization library name!
-`POSTGRES_DB` in `../build/deploy/compose/compose.yaml` is **`dragz_admin`**, and the DSN in `admin-api.local.yaml` points to **`dragz_clean_local`** by default! When directly using `infra.sh` to start the container and then `go run -f etc/admin-api.local.yaml`, you need:
+`POSTGRES_DB` in `../build/deploy/compose/compose.yaml` is **`dragz_admin`**, and the DSN in `admin-api.local.yaml` points to **`dragz_clean_local`** by default! When directly using `dev up infra` to start the container and then `go run -f etc/admin-api.local.yaml`, you need:
 1. Manually run `CREATE DATABASE dragz_clean_local` in the `postgres` container and execute `../build/deploy/config/postgres/postgres-init.sql` to authorize the library, or
 2. Change the name of the DSN database in `etc/admin-api.local.yaml` (do not submit personal modifications, or copy a personal yaml) to `dragz_admin`, and ensure that the local machine 5432 is connected to this container and not another local native Postgres.
 :::
@@ -127,4 +144,4 @@ Recommended startup sequence: **PostgreSQL/Redis health → `admin-api` (respons
 2. If the browser keeps getting 401 or cross-domain exceptions on the login interface after logging in: use the Vite `/api` same-origin proxy for the development environment (front-end request `VITE_GLOB_API_URL=/api`). Do not bypass the proxy on the frontend and write the backend IP directly, causing Cookie `SameSite` or cross-domain problems.
 3. If `schema migration ... was edited after it was applied` is reported at startup: You have locally modified the core migration file that has been stored in the database, restore the file and write the changes into a new numbered file, or delete the local data volume and reinitialize it (see [Database migration mechanism](/database/migration)).
 4. If the startup message `system:oauth-audit:query` cannot find the belonging menu: the new library is missing the `system_oauth_audit` menu line, just press the SQL in [Startup and database issues](/faq/startup) to fill in a line.
-5. Want to reset the database to a completely clean state (WSL2/Linux): `dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra`.
+5. Want to reset the database to a completely clean state: run `dev pg reset --yes` (drop, recreate and re-run all migrations), or `dev down all && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dev up all`.

@@ -153,10 +153,11 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 |------|------|------|
 | [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `dzb assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
 | [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `dzb assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+| [dragzer/social](https://github.com/dragzer/social) | `social` 社交登录 | `dzb assemble -workspace <staging> -repo dragzer/social -ref <sha>` |
 
 先用 `dzb staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
-每个插件仓库自带文档（`docs/`）与 CI；插件本地装配与运行入口统一为 `dzb local up --plugins <plugin-id>`（zero-copy devgen）。
+每个插件仓库自带文档（`docs/`）与 CI；本地开发在仓库家族工作区（`system`、`build` 与插件仓同级检出）用 `build` 仓的 `dev` CLI 启动：`dev up --plugin <plugin-id>`（zero-copy devgen；不带 `--plugin` 时装载全部已发现插件，`system` 始终包含）。
 
 ## 文档索引
 

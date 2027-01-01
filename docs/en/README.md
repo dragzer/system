@@ -56,13 +56,13 @@ images/               single source of truth for documentation screenshots (en/ 
 
 ## Quick start
 
-Requires Docker Engine + Compose and Bash on Linux. On Windows, run the scripts inside WSL2 (only `dzb local up admin-web` / `admin.bat` run natively on Windows); Git Bash, native Windows executables, and macOS are not supported. Host-side backend restarts require a Linux Go toolchain, and admin-ui requires a Linux Node.js binary.
+Requires Docker Engine + Compose plus Go, Node.js, pnpm and `air` on PATH. On Windows services and hot reload run natively, while the postgres/redis containers use an automatically selected docker backend (Docker Desktop named pipe or the docker engine inside WSL).
 
 ```bash
-dzb local up infra             # start postgres + redis (containers, dev only)
-dzb local up           # build + start admin-api and jobs-runner on the host
-dzb local up admin-web          # start the admin-ui Vite dev server (5279)
-dzb local down infra      # stop postgres + redis
+dev up all                     # first run: postgres + redis + migrations + build and start all services
+dev up                         # daily: start admin-api / jobs-runner / admin-web only
+dev up admin-web               # start only the admin-ui Vite dev server (5279)
+dev down all                   # stop services and postgres/redis (data volumes kept)
 ```
 
 After startup:
@@ -72,12 +72,12 @@ After startup:
 - Metrics (Prometheus text): <http://127.0.0.1:5280/api/metrics>, after turning on `Metrics.Enabled`
 - Default account `admin` / `Dragz123` (development mode `AllowDevSecrets=true` logs in directly without a forced password change; production still forces a change to a configured strong password)
 
-Production images, Compose stacks, k3s manifests, release artifacts and the local dev orchestration are maintained in the [dragzer/build](https://github.com/dragzer/build) repository (the `dzb` CLI and its `internal/dev` package); this repository keeps only host sources and documentation.
+Production images, Compose stacks, k3s manifests, release artifacts and the local dev orchestration are maintained in the [dragzer/build](https://github.com/dragzer/build) repository (the `dev` CLI for development, the `dzb` CLI for assembly/packaging, runtime in `internal/dev`); this repository keeps only host sources and documentation.
 
 ## Local development (backend outside containers)
 
 ```bash
-dzb local up infra                         # start postgres + redis only
+dev up infra                               # start postgres + redis and run migrations
 
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
@@ -155,10 +155,11 @@ The core host lives in this repository (`dragzer/system`); business plugins are 
 |------|------|------|
 | [dragzer/member](https://github.com/dragzer/member) | `member` membership center | `dzb assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
 | [dragzer/notice](https://github.com/dragzer/notice) | `notice` notices & notifications | `dzb assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+| [dragzer/social](https://github.com/dragzer/social) | `social` social login | `dzb assemble -workspace <staging> -repo dragzer/social -ref <sha>` |
 
 Prepare `<staging>` first with `dzb staging -system . -workspace <staging> -force`; the build CLI comes from [dragzer/build](https://github.com/dragzer/build) releases.
 
-Each plugin repository ships its own docs (`docs/`) and CI; the local assembly and run entry point is `dzb local up --plugins <plugin-id>` (zero-copy devgen).
+Each plugin repository ships its own docs (`docs/`) and CI; local development runs from the repository-family workspace (`system`, `build` and the plugin checkout side by side) through the `build` repository's `dev` CLI: `dev up --plugin <plugin-id>` (zero-copy devgen; without `--plugin` every discovered plugin is loaded and `system` is always included).
 
 ## Documentation index
 

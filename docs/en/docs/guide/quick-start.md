@@ -2,50 +2,51 @@
 
 This chapter takes you up and running dragz in **10 minutes**. This warehouse provides two operating modes for **local development** (for production full-stack image and deployment, please see [Docker Compose full stack deployment](/deploy/docker), and its assets are located in the `dragzer/build` warehouse):
 
-- **Method 1 (recommended experience)**: `dzb local up` starts the local infrastructure containers and compiles/starts the backend (air) and frontend (Vite) on the host.
+- **Method 1 (recommended experience)**: `dev up all` starts the local infrastructure containers, runs migrations and compiles/starts the backend (air) and frontend (Vite) on the host; use plain `dev up` afterwards.
 - **Method 2 (closest to secondary development)**: Docker only runs PostgreSQL + Redis. The backend uses `go run` and the frontend uses Vite to run on the host. The code changes will take effect immediately.
 
 ## 1. Environmental requirements
 
 | scene | Environmental requirements |
 | --- | --- |
-| Local infrastructure (PostgreSQL + Redis) | Docker Engine + Compose v2 + Bash on Linux; **Windows must execute within WSL2**, does not support running scripts in Git Bash, nor does it support macOS |
-| Local source code development (backend) | The above infrastructure environment + Go toolchain (`go.mod` declares `go 1.26.0`); recommended also within Linux / WSL2 |
-| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `dzb local up admin-web` |
+| Local infrastructure (PostgreSQL + Redis) | Docker Engine + Compose v2; on Windows `dev` automatically picks the Docker Desktop named pipe or the docker engine inside WSL (see `dev docker`) |
+| Local source code development (backend) | The above infrastructure environment + Go toolchain (`go.mod` declares `go 1.26.0`) + `air` |
+| Local source code development (front-end) | Node.js (meets Vite 8 requirements) + `pnpm`; running Vite natively on Windows can work with `dev up admin-web` |
 
 :::warning A must-read for Windows users
-`dzb` requires Docker plus go/node/pnpm/air on PATH. On Windows the default `dzb wsl` runs everything inside WSL (checkout in the WSL filesystem, or enter the distro yourself); `dzb local` on Windows covers the native-Docker scenario.
+`dev` needs Docker plus go/node/pnpm/air on PATH. On Windows services and hot reload run natively, while the postgres/redis containers use an automatically selected docker backend (Docker Desktop named pipe or the docker engine inside WSL; `dev docker` shows or switches it).
 :::
 
-## 2. Method 1: one command with `dzb local`
+## 2. Method 1: one command with `dev`
 
-Execute in the warehouse root directory:
+First build the `dev` CLI from the sibling `build` checkout (`go build -o bin/dev ./cmd/dev`), then run:
 
 ```bash
-# Pull up local infrastructure container (postgres + redis only)
-dzb local up infra
+# First run: pull up postgres/redis + run migrations + render configs + start all services
+dev up all
 
-# Compile and start admin-api and jobs-runner (output to .runlogs/, including health check)
-dzb local up
+# Daily: start services only (admin-api / jobs-runner / admin-web; infra untouched)
+dev up
 
-# Start the front-end Vite development server (5279)
-dzb local up admin-web
+# Start a single service (e.g. the front-end Vite dev server on 5279)
+dev up admin-web
 ```
 
 Verify status and logs after startup:
 
 ```bash
-dzb local help           # View backend script usage
+dev status               # Infrastructure and service state
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
-tail -f .runlogs/admin-api.host.log         # Backend log
+dev logs -f admin-api    # Backend log (written under .dev/logs/)
 ```
 
 Stop and reset:
 
 ```bash
-dzb local down infra             # Stop infrastructure containers, retain data volumes
-# Clear database and rebuild: stop and delete the data volume and then restart it
-dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra
+dev down                         # Stop all services; infra stays up
+dev down all                     # Stop services and infra (data volumes kept)
+# Clear database and rebuild: reset the database and re-run all migrations
+dev pg reset --yes
 ```
 
 ### Access address after startup
@@ -70,12 +71,12 @@ Password hashes are written to the database by the migration seed. If the databa
 
 ## 3. Method 2: Local source code development (manually run the process)
 
-This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`dzb local up` and `dzb local up admin-web` can also be used to manage the process).
+This method is suitable for modification and adjustment: the backend is started and stopped by itself using `go run`, and the frontend is hot updated by Vite (`dev up` and `dev up admin-web` can also be used to manage the process).
 
 ### Step 1: Start only PostgreSQL and Redis
 
 ```bash
-dzb local up infra
+dev up infra
 ```
 
 The infrastructure is defined by `../build/deploy/compose/compose.yaml` and the data volumes are retained after stopping.

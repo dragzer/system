@@ -11,15 +11,37 @@
 | Node.js | Node 22（与 CI 一致，满足 Vite 8 要求） | 前端构建与开发服务器 |
 | pnpm | 12（`corepack enable pnpm`） | 前端包管理 |
 
-## 2. 方式一：全脚本启动（Linux / WSL2 推荐）
+## 2. 方式一：`dev` CLI 一键启动（推荐）
 
-### 2.1 只起基础设施，Go 跑源码
+本地开发编排由 `dragzer/build` 的独立 `dev` CLI 提供（构建自 `cmd/dev`，运行时在 `internal/dev/`）；在仓库家族工作区（`build` 与 `system` 同级检出）执行：
 
 ```bash
-# 启动 postgres + redis（使用 ../build/deploy/compose/compose.yaml）
-dzb local up infra
+cd ../build
+go build -o bin/dev ./cmd/dev      # 首次构建（Windows 为 bin\dev.exe）
 
-# 等待脚本提示 infrastructure is up 后，在两个终端分别启动 Go 进程：
+./bin/dev up all                   # 首次：postgres + redis + 迁移 + 渲染配置 + 全部服务
+./bin/dev up                       # 日常：启动 admin-api / jobs-runner / admin-web（不碰 infra）
+./bin/dev up infra                 # 只起 postgres/redis 并执行迁移
+./bin/dev up admin-api             # 只起单个服务
+./bin/dev status                   # 查看基础设施与服务状态
+./bin/dev logs -f admin-api        # 跟踪日志（日志落在 build/.dev/logs/）
+```
+
+说明：
+
+- Go 服务由 air 热重载（`.go` / `.sql` 改动 3–5 秒重编译重启），前端由 Vite 热更新；`admin-api` 端口 5280、`jobs-runner` 5890、Vite 5279 并把 `/api` 代理到 5280。
+- 插件装配为 zero-copy：默认装载全部已发现插件（`system` 始终包含），可用 `--plugin id[,id]`（可重复或逗号分隔）只装载指定插件；`--plugin` 不持久化。
+- 停止：`dev down` 只停服务（infra 保持运行），`dev down all` 连基础设施一起停（数据卷保留）；数据管理用 `dev pg|redis backup|import|reset`（破坏性操作需 `--yes`）。
+- Windows 上服务与热重载原生运行，postgres/redis 容器自动选择 docker 后端（Docker Desktop 命名管道或 WSL 中的 docker 引擎），`dev docker` 查看或切换。
+- 前提：docker 可用，且 `go`、`air`、`node`、`pnpm` 在 PATH 中（`air` 可通过 `go install github.com/air-verse/air@v1.61.7` 安装）。
+
+### 2.1 手动运行 Go 进程（只起基础设施，Go 跑源码）
+
+```bash
+# 启动 postgres + redis 并执行迁移（使用 ../build/deploy/compose/compose.yaml）
+cd ../build && ./bin/dev up infra
+
+# 等待基础设施就绪后，在两个终端分别启动 Go 进程：
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
 
@@ -33,38 +55,33 @@ pnpm install
 pnpm dev
 ```
 
-`infra.sh --stop` 可停止基础设施容器。
-
-### 2.2 后台守护进程方式（自动编译二进制到 `.runlogs`）
-
-仓库提供基于 PID 文件与 `.runlogs/` 目录的后台进程管理脚本，免去开多个终端：
+### 2.2 后台守护方式（`dev up` 托管编译、重启与日志）
 
 ```bash
-# 启动/重启 Go 服务（默认两个都重启；也可指定 admin-api 或 jobs-runner）
-# 若进程由 systemd 管理（active 或 enabled），脚本会自动改走 systemctl 重启而不是另起野进程
-dzb local up
-dzb local up admin-api
-
-# 启动/重启前端 Vite 开发服务器
-dzb local up admin-web
+cd ../build
+./bin/dev up                       # 编译并启动 admin-api / jobs-runner / admin-web（含健康检查）
+./bin/dev up admin-api             # 只重启单个服务
+./bin/dev up admin-web             # 只启动前端 Vite 开发服务器
+./bin/dev logs -f                  # 跟踪全部服务日志
 ```
 
 特点：
-- 二进制固定输出到仓库根目录 `.runlogs/admin-api` 与 `.runlogs/jobs-runner`，配置固定读取 `server/etc/admin-api.local.yaml` 和 `jobs-runner` 对应 local 配置。
-- `server.sh` 在 `GO_BIN` 未设置或找不到 Go 时支持把指定 `GO_VERSION` 自动安装到 `~/.local/share/dragz`；`admin.sh` 类似支持 `NODE_BIN`/`NODE_VERSION` 自动引导 Node。
+
+- 编译产物与服务日志统一落在 `build/.dev/`（日志在 `.dev/logs/`，host 配置渲染到 `system/server/.dev-local/`）。
 - 支持 `VITE_API_TARGET` 环境变量指定前端 `/api` 代理目标。
 
-### 2.3 Windows 原生进程辅助脚本（配合 WSL2 后端）
+### 2.3 Windows 开发说明
 
-Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows 跑 Vite 用浏览器访问」：
+Windows 开发机上服务与热重载原生运行，postgres/redis 由 `dev` 自动选择 docker 后端（Docker Desktop 命名管道优先，其次 WSL 中的 docker 引擎；`dev docker host|wsl|auto` 可持久化覆盖）：
 
-- 前端直接 Windows PowerShell 运行 `dzb local up admin-web` 或 `dzb local up admin-web`，或在 `admin` 下 `pnpm dev`。
+- 前端可直接在 Windows 运行 `dev up admin-web`，或在 `admin` 下 `pnpm dev`。
 - 前端 `vite.config.ts` 的 `resolveApiTarget()` 对 Windows 做了专门处理：
   1. 优先使用环境变量 `VITE_API_TARGET`；
   2. Vitest 运行时固定 `http://127.0.0.1:5280`（避免并发 worker 探测阻塞测试）；
   3. Windows 下依次探测 `http://127.0.0.1:5280` → `http://localhost:5280`（兼容 WSL localhost 转发只发布到 IPv6 `::1` 的情况）→ 执行 `wsl hostname -I` 取 WSL 内网 IP 探测 `5280`；
   4. 都不通时回退 `http://127.0.0.1:5280`。
 - 探测函数请求 `/api/health`（400ms 超时）验证是 HTTP 服务而非端口占用，所以只有当目标端口真正跑着 API 时才会选中。
+- 切换 docker 后端前后镜像与数据卷不共享，可先 `dev pg backup` / `dev redis backup`，切换后 `import`。
 
 ## 3. 配置文件与三个数据库连接串
 
@@ -78,7 +95,7 @@ Windows 开发机上常见组合是「Docker/WSL2 跑数据库与 Go，Windows �
 | `admin-api.docker.yaml` / `jobs-runner.docker.yaml` | 容器网络内配置（host 为 `postgres`） | 数据库 `dragz_admin` |
 
 :::caution 注意 `local.yaml` 与 Compose 初始化库名不一致！
-`../build/deploy/compose/compose.yaml` 里 `POSTGRES_DB` 是 **`dragz_admin`**，而 `admin-api.local.yaml` 里的 DSN 默认指向 **`dragz_clean_local`**！直接用 `infra.sh` 起容器再 `go run -f etc/admin-api.local.yaml` 时，需要：
+`../build/deploy/compose/compose.yaml` 里 `POSTGRES_DB` 是 **`dragz_admin`**，而 `admin-api.local.yaml` 里的 DSN 默认指向 **`dragz_clean_local`**！直接用 `dev up infra` 起容器再 `go run -f etc/admin-api.local.yaml` 时，需要：
 1. 在 `postgres` 容器里手动 `CREATE DATABASE dragz_clean_local` 并执行 `../build/deploy/config/postgres/postgres-init.sql` 对该库授权，或
 2. 把 `etc/admin-api.local.yaml`（不提交个人修改，或复制一份个人 yaml）里的 DSN 数据库名改为 `dragz_admin`，并确保本机 5432 连的是这套容器而不是另一个本地原生 Postgres。
 :::
@@ -127,4 +144,4 @@ pnpm test               # vitest run
 2. 如果浏览器登录后一直 401 或登录接口跨域异常：开发环境走 Vite `/api` 同源代理（前端请求 `VITE_GLOB_API_URL=/api`），不要在前端绕过代理直接写死后端 IP 导致 Cookie `SameSite` 或跨域问题。
 3. 如果启动报 `schema migration ... was edited after it was applied`：你本地修改了已入库的核心迁移文件，恢复该文件并把改动写成新编号文件，或删除本地数据卷重新初始化（见 [数据库迁移机制](/database/migration)）。
 4. 如果启动报 `system:oauth-audit:query` 找不到归属菜单：全新库缺少 `system_oauth_audit` 菜单行，按 [启动与数据库问题](/faq/startup) 中的 SQL 补一行即可。
-5. 想重置数据库到完全干净状态（WSL2/Linux）：`dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra`。
+5. 想重置数据库到完全干净状态：执行 `dev pg reset --yes`（重建库并重新执行全量迁移），或 `dev down all && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dev up all`。

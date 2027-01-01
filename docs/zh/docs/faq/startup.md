@@ -52,7 +52,7 @@ WHERE p.code = 'operations' AND p.deleted_at IS NULL
 ### 解决
 
 - **正规做法（生产/共享环境）**：把原文件恢复为原始字节内容，把新增 DDL/数据变更写成一个**新编号**文件（如 `003_xxx.sql`），命名符合 `NNN_snake_name.sql` 且三位前缀不重复。
-- **纯本地一次性开发库**：确认数据可丢弃时，执行 `dzb local down infra `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` docker volume rm dragz-verify_postgres-data dragz-verify_redis-data `dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra``dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra` dzb local up infra` 清空数据卷后由 Docker 重新初始化全新库。
+- **纯本地一次性开发库**：确认数据可丢弃时，执行 `dev pg reset --yes` 重建数据库并重新执行全量迁移（或 `dev down all && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dev up all` 清空数据卷后由 Docker 重新初始化全新库）。
 
 插件迁移报 `migration checksum mismatch: plugin=...` 同理：不要改已应用的插件迁移 SQL，新增一个版本号更大的 `plugin.Migration` 文件。详见 [数据库迁移机制](/database/migration)。
 
@@ -120,14 +120,14 @@ database application role "..." is a superuser or has BYPASSRLS; use a separate 
 
 ```bash
 # 本地开发（宿主机进程）
-tail -n 100 .runlogs/admin-api.host.log
-tail -n 100 .runlogs/jobs-runner.host.log
+dev logs --tail 100 admin-api
+dev logs --tail 100 jobs-runner   # 日志位于 build/.dev/logs/
 # 容器部署（dragzer/build 的部署栈）
 docker logs --tail=100 dragz-admin-api-1
 ```
 
 常见原因排序：
-1. `postgres` 健康检查未过 → `admin-api` 根本没有可用数据库；先确认 `dzb local up infra` 已把 postgres 拉起（`docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml ps`）。
+1. `postgres` 健康检查未过 → `admin-api` 根本没有可用数据库；先确认 `dev up infra` 已把 postgres 拉起（`docker compose --project-directory ../build/deploy -f ../build/deploy/compose/compose.yaml ps`）。
 2. 全新库触发本文第 1 条的 `system_oauth_audit` 未归属错误。
 3. 老卷上的 `001_init` 校验和被改动（第 2 条）。
 4. `jobs-runner` 或 API 的 `DATABASE` 连的是宿主机 `127.0.0.1`：容器里 `127.0.0.1` 是容器自己，容器配置必须用服务名 `postgres`（参考 `server/etc/admin-api.docker.yaml`）。

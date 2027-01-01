@@ -58,13 +58,13 @@ images/               文档截图唯一来源：en/ 英文界面、cn/ 中文�
 
 ## 快速开始
 
-需要 Linux 上的 Docker Engine + Compose 和 Bash。Windows 在 WSL2 内运行脚本（只有 `dzb local up admin-web` / `admin.bat` 在 Windows 原生运行）；不支持 Git Bash、Windows 原生可执行文件或 macOS。宿主机重启后端需要 Linux Go 工具链，admin-ui 需要 Linux Node.js 可执行文件。
+需要 Docker Engine + Compose，以及 PATH 中的 Go、Node.js、pnpm 与 `air`。Windows 上服务与热重载原生运行，postgres/redis 容器自动选择 docker 后端（Docker Desktop 命名管道或 WSL 中的 docker 引擎）。
 
 ```bash
-dzb local up infra             # 起本地依赖 postgres + redis（容器，仅开发用）
-dzb local up           # 在宿主机编译并启动 admin-api 与 jobs-runner
-dzb local up admin-web          # 启动 admin-ui Vite 开发服务器（5279）
-dzb local down infra      # 停止 postgres + redis
+dev up all                     # 首次：postgres + redis + 迁移 + 编译启动全部服务
+dev up                         # 日常：只启动 admin-api / jobs-runner / admin-web
+dev up admin-web               # 只启动 admin-ui Vite 开发服务器（5279）
+dev down all                   # 停止服务与 postgres/redis（保留数据卷）
 ```
 
 启动后：
@@ -74,12 +74,12 @@ dzb local down infra      # 停止 postgres + redis
 - 指标（Prometheus 文本格式）<http://127.0.0.1:5280/api/metrics>，需在配置里打开 `Metrics.Enabled`
 - 默认账号 `admin` / `Dragz123`（开发模式 `AllowDevSecrets=true` 可直接登录、不强制改密；生产模式仍强制改为配置的强密码）
 
-生产镜像、Compose 栈、k3s 清单、发行产物与本地开发编排统一由 [dragzer/build](https://github.com/dragzer/build) 仓库维护（`dzb` CLI 与其 `internal/dev` 开发编排）；本仓库只保留宿主源码与文档。
+生产镜像、Compose 栈、k3s 清单、发行产物与本地开发编排统一由 [dragzer/build](https://github.com/dragzer/build) 仓库维护（开发用 `dev` CLI，装配/打包用 `dzb` CLI，运行时在 `internal/dev`）；本仓库只保留宿主源码与文档。
 
 ## 本地开发（不用容器跑后端）
 
 ```bash
-dzb local up infra                         # 只起 postgres + redis
+dev up infra                               # 只起 postgres + redis 并执行迁移
 
 cd server
 go run ./cmd/admin-api -f etc/admin-api.local.yaml
@@ -153,10 +153,11 @@ typecheck / lint / check:i18n / test / build。完整门禁由 CI 在每次 push
 |------|------|------|
 | [dragzer/member](https://github.com/dragzer/member) | `member` 会员中心 | `dzb assemble -workspace <staging> -repo dragzer/member -ref <sha>` |
 | [dragzer/notice](https://github.com/dragzer/notice) | `notice` 通知公告 | `dzb assemble -workspace <staging> -repo dragzer/notice -ref <sha>` |
+| [dragzer/social](https://github.com/dragzer/social) | `social` 社交登录 | `dzb assemble -workspace <staging> -repo dragzer/social -ref <sha>` |
 
 先用 `dzb staging -system . -workspace <staging> -force` 准备 `<staging>`；构建 CLI 见 [dragzer/build](https://github.com/dragzer/build) 的发布产物。
 
-每个插件仓库自带文档（`docs/`）与 CI；插件本地装配与运行入口统一为 `dzb local up --plugins <plugin-id>`（zero-copy devgen）。
+每个插件仓库自带文档（`docs/`）与 CI；本地开发在仓库家族工作区（`system`、`build` 与插件仓同级检出）用 `build` 仓的 `dev` CLI 启动：`dev up --plugin <plugin-id>`（zero-copy devgen；不带 `--plugin` 时装载全部已发现插件，`system` 始终包含）。
 
 ## 文档索引
 

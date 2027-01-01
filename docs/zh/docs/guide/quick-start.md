@@ -2,50 +2,51 @@
 
 本章带你在 **10 分钟内**把 **知序**跑起来。本仓库提供**本地开发**的两种运行方式（生产全栈镜像与部署见 [Docker Compose 部署](/deploy/docker)，其资产位于 `dragzer/build` 仓库）：
 
-- **方式一（推荐体验）**：`dzb local up` 一条命令启动本地基础设施容器，并在宿主机编译启动后端（air）与前端（Vite）。
+- **方式一（推荐体验）**：`dev up all` 一条命令启动本地基础设施容器、执行迁移，并在宿主机编译启动后端（air）与前端（Vite）；之后日常用 `dev up`。
 - **方式二（最贴近二次开发）**：Docker 只跑 PostgreSQL + Redis，后端用 `go run`、前端用 Vite 跑在宿主机上，改代码即时生效。
 
 ## 1. 环境要求
 
 | 场景 | 环境要求 |
 | --- | --- |
-| 本地基础设施（PostgreSQL + Redis） | Linux 上的 Docker Engine + Compose v2 + Bash；**Windows 必须在 WSL2 内执行**，不支持在 Git Bash 中运行脚本，也不支持 macOS |
-| 本地源码开发（后端） | 上述基础设施环境 + Go 工具链（`go.mod` 声明 `go 1.26.0`）；建议同样在 Linux / WSL2 内 |
-| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可以配合 `dzb local up admin-web` |
+| 本地基础设施（PostgreSQL + Redis） | Docker Engine + Compose v2；Windows 上 `dev` 会自动选择 Docker Desktop 命名管道或 WSL 中的 Docker 引擎（见 `dev docker`） |
+| 本地源码开发（后端） | 上述基础设施环境 + Go 工具链（`go.mod` 声明 `go 1.26.0`）+ `air` |
+| 本地源码开发（前端） | Node.js（满足 Vite 8 要求）+ `pnpm`；Windows 原生运行 Vite 可用 `dev up admin-web` |
 
 :::warning Windows 用户必读
-`dzb` 需要 Docker，且 go/node/pnpm/air 在 PATH 中。Windows 上默认 `dzb wsl` 把全部服务跑在 WSL 里（仓库需在 WSL 文件系统，或直接进入发行版执行）；`dzb local` 覆盖 Windows 原生 Docker 场景。
+`dev` 需要 Docker，且 go/node/pnpm/air 在 PATH 中。Windows 上服务与热重载原生运行，postgres/redis 容器自动选择 docker 后端（Docker Desktop 命名管道或 WSL 中的 docker 引擎，可用 `dev docker` 查看或切换）。
 :::
 
-## 2. 方式一：`dzb local` 一键启动
+## 2. 方式一：`dev` 一键启动
 
 在仓库根目录执行：
 
 ```bash
-# 拉起本地基础设施容器（仅 postgres + redis）
-dzb local up infra
+# 首次：拉起 postgres/redis + 执行迁移 + 渲染配置 + 启动全部服务
+dev up all
 
-# 编译并启动 admin-api 与 jobs-runner（输出到 .runlogs/，含健康检查）
-dzb local up
+# 日常：只启动服务（admin-api / jobs-runner / admin-web；不碰 infra）
+dev up
 
-# 启动前端 Vite 开发服务器（5279）
-dzb local up admin-web
+# 只启动单个服务（如前端 Vite 开发服务器 5279）
+dev up admin-web
 ```
 
 启动后验证状态与日志：
 
 ```bash
-dzb local help           # 查看后端脚本用法
+dev status               # 查看基础设施与服务状态
 curl --noproxy '*' -s http://127.0.0.1:5280/api/ready
-tail -f .runlogs/admin-api.host.log         # 后端日志
+dev logs -f admin-api                       # 后端日志（位于 .dev/logs/）
 ```
 
 停止与重置：
 
 ```bash
-dzb local down infra             # 停止基础设施容器，保留数据卷
-# 清库重建：停止并删除数据卷后重新拉起
-dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify_redis-data && dzb local up infra
+dev down                         # 只停全部服务，infra 保持运行
+dev down all                     # 服务与 infra 一起停（保留数据卷）
+# 清库重建：重置数据库并重新执行全量迁移
+dev pg reset --yes
 ```
 
 ### 启动后的访问地址
@@ -70,12 +71,12 @@ dzb local down infra && docker volume rm dragz-verify_postgres-data dragz-verify
 
 ## 3. 方式二：本地源码开发（手动运行进程）
 
-这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `dzb local up` 与 `dzb local up admin-web` 管理进程）。
+这种方式适合边改边调：后端用 `go run` 自己启停，前端由 Vite 热更新（也可改用 `dev up` 与 `dev up admin-web` 管理进程）。
 
 ### 第一步：只启动 PostgreSQL 和 Redis
 
 ```bash
-dzb local up infra
+dev up infra
 ```
 
 基础设施由 `../build/deploy/compose/compose.yaml` 定义，数据卷在停止后保留。

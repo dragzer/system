@@ -6,7 +6,7 @@ This repository keeps only host sources and documentation. Local development inf
 
 | Content | Location |
 | --- | --- |
-| Local development orchestration | `dragzer/build` (`dzb local`, source `internal/dev/`) |
+| Local development orchestration | `dragzer/build` (`dev` CLI, source `cmd/dev` / `internal/dev/`) |
 | Local dev infrastructure (postgres + redis) | `dragzer/build/deploy/compose/compose.yaml` |
 | RLS roles and grants SQL | `dragzer/build/deploy/config/postgres/postgres-init.sql` |
 | Image Dockerfiles | `dragzer/build/deploy/docker/` |
@@ -14,7 +14,7 @@ This repository keeps only host sources and documentation. Local development inf
 | k3s manifests and scripts | `dragzer/build/deploy/k8s/` |
 | Staging, validation, packaging, release | `dzb` CLI (see `dragzer/build/README.md` and `docs/deploy.md`) |
 
-For local source development see [Local source code development](/deploy/local-dev), or run `dzb local`.
+For local source development see [Local source code development](/deploy/local-dev), or run `dev up all`.
 
 ## Database initialization
 

@@ -91,7 +91,7 @@ The following expressions can be configured directly to Prometheus Alertmanager 
 ### 5.1 Log location
 
 - Both Go service configurations are `Log.Mode: console` and `Encoding: plain` (go-zero standard log output is to stdout/stderr):
-  - Local development (host process): `.runlogs/admin-api.host.log` and `.runlogs/jobs-runner.host.log`.
+  - Local development (managed by the `dev` CLI): `build/.dev/logs/admin-api.log` and `jobs-runner.log`; follow with `dev logs -f admin-api`.
   - Docker/K3s: Managed by the deployment stack of `dragzer/build`, `docker logs dragz-admin-api-1` or `kubectl -n dragz-prod logs -f deploy/admin-api`.
   - K3s: `sudo k3s kubectl -n dragz-prod logs -f deploy/admin-api`. The host compose database/Redis has been configured with `max-size: 20m, max-file: 5` log rolling to prevent the disk from becoming full.
 - During the startup phase, focus on **`WARNING: database role ... is SUPERUSER/BYPASSRLS`** in the output: seeing it means that your `DataSource` has the wrong identity (the application startup self-check will reject superuser/BYPASSRLS in `context.go`, but `plugin.sql` bootstraps the connection through `MigrateDataSource`. If the migrated role brings BYPASSRLS, this warning will be displayed to remind you to check role separation).
