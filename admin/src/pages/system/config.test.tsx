@@ -73,6 +73,19 @@ vi.mock('@/api/system', () => ({
 }));
 vi.mock('@/stores/access', () => ({ hasAccessByCodes: () => true }));
 
+// 社交配置入口跟随 social 插件的启用状态；测试默认启用，可按用例改写。
+const pluginsState = { enabled: ['social'] as string[] };
+vi.mock('@/stores/plugins', () => ({
+  usePluginsStore: Object.assign(
+    (selector?: (state: typeof pluginsState) => unknown) =>
+      selector ? selector(pluginsState) : pluginsState,
+    {
+      getState: () => pluginsState,
+      setState: (patch: Partial<typeof pluginsState>) => Object.assign(pluginsState, patch),
+    },
+  ),
+}));
+
 const preferencesState = {
   preferences: {
     custom: { defaultTableSize: 20, enableFormFullscreen: false },
@@ -104,6 +117,7 @@ describe('ConfigPage form layout', () => {
   afterEach(() => {
     cleanup();
     routerMocks.searchParams = new URLSearchParams();
+    pluginsState.enabled = ['social'];
     vi.clearAllMocks();
   });
 
@@ -360,6 +374,27 @@ describe('ConfigPage form layout', () => {
     expect(await screen.findByText('社交配置列表')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '社交配置' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText('安全策略')).not.toBeInTheDocument();
+  });
+
+  it('hides the 社交配置 tab while the social plugin is disabled', async () => {
+    pluginsState.enabled = [];
+    render(<StrictMode><ConfigPage /></StrictMode>);
+
+    await screen.findByText('网站配置');
+    const labels = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(labels).not.toContain('社交配置');
+  });
+
+  it('falls back to 网站配置 when ?tab=social but the social plugin is disabled', async () => {
+    pluginsState.enabled = [];
+    routerMocks.searchParams = new URLSearchParams('tab=social');
+    render(<StrictMode><ConfigPage /></StrictMode>);
+
+    await waitFor(() => expect(routerMocks.setSearchParams).toHaveBeenCalled());
+    const nextParams = routerMocks.setSearchParams.mock.calls.at(-1)?.[0] as URLSearchParams;
+    expect(nextParams.get('tab')).not.toBe('social');
+    expect(screen.queryByText('社交配置列表')).not.toBeInTheDocument();
+    expect(screen.getByText('安全策略')).toBeInTheDocument();
   });
 
 });

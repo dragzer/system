@@ -33,6 +33,7 @@ import { SmsConfigPage } from "./sms-config";
 import { SmsTemplatePage } from "./sms-template";
 import { AuthProviderPage } from "./auth-providers";
 import { LoginConfigPage } from "./login-config";
+import { usePluginsStore } from "@/stores/plugins";
 
 /** Config groups shown under each 配置管理 tab.
  * Basic site identity lives on 租户设置; security policy stays platform-only. */
@@ -517,6 +518,9 @@ function parseConfigTab(value: string | null): ConfigTab {
 export function ConfigPage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  // 社交登录由 social 插件提供：插件未启用时整个社交配置入口一并隐藏，
+  // 后端目录接口同样会按启用插件过滤，保持两端一致。
+  const socialEnabled = usePluginsStore((state) => state.enabled.includes("social"));
   const [activeTab, setActiveTabState] = useState<ConfigTab>(() =>
     parseConfigTab(searchParams.get("tab")),
   );
@@ -536,6 +540,10 @@ export function ConfigPage() {
     },
     [searchParams, setSearchParams],
   );
+  // URL 直达 ?tab=social 但插件已停用：回落到网站配置而不是渲染空页。
+  useEffect(() => {
+    if (activeTab === "social" && !socialEnabled) setActiveTab("website");
+  }, [activeTab, socialEnabled, setActiveTab]);
   // Group switch sits flush atop the settings card.
   const groupTabs = (
     <Tabs
@@ -543,7 +551,9 @@ export function ConfigPage() {
       items={[
         { key: "website", label: t("system.settings.config.tabs.website") },
         { key: "storage", label: t("system.settings.config.tabs.storage") },
-        { key: "social", label: t("system.settings.config.tabs.social") },
+        ...(socialEnabled
+          ? [{ key: "social", label: t("system.settings.config.tabs.social") }]
+          : []),
         { key: "login", label: t("system.settings.config.tabs.login") },
         { key: "mail", label: t("system.settings.config.tabs.mail") },
         {
@@ -567,7 +577,9 @@ export function ConfigPage() {
         <ConfigFormPanel groups={CONFIG_TAB_GROUPS.website} headerTabs={groupTabs} />
       ) : null}
       {activeTab === "storage" ? <StorageConfigPage headerTabs={groupTabs} /> : null}
-      {activeTab === "social" ? <AuthProviderPage headerTabs={groupTabs} /> : null}
+      {activeTab === "social" && socialEnabled ? (
+        <AuthProviderPage headerTabs={groupTabs} />
+      ) : null}
       {activeTab === "login" ? <LoginConfigPage headerTabs={groupTabs} /> : null}
       {activeTab === "mail" ? <MailConfigPage headerTabs={groupTabs} /> : null}
       {activeTab === "mail-template" ? (
