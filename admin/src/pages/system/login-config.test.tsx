@@ -375,7 +375,12 @@ describe('LoginConfigPage', () => {
     const grantInput = within(drawer).getByRole('combobox', { name: '授权类型' });
     fireEvent.mouseDown(grantInput);
     fireEvent.click(await screen.findByTitle('客户端凭证 (client_credentials)'));
-    fireEvent.change(within(drawer).getByLabelText('权限约束'), { target: { value: 'system:config:query' } });
+    fireEvent.mouseEnter(screen.getByText('权限约束', { selector: '.config-form-extra-tip' }));
+    await waitFor(() => expect(screen.getByText(/权限码需匹配/)).toBeTruthy());
+
+    const authorityInput = within(drawer).getByRole('combobox', { name: '权限约束' });
+    fireEvent.change(authorityInput, { target: { value: 'system:config:query' } });
+    fireEvent.keyDown(authorityInput, { key: 'Enter', keyCode: 13, which: 13 });
 
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
 

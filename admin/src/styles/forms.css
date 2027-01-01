@@ -97,6 +97,13 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.config-form-extra-tip {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+.config-form-extra-tip:hover {
+  color: color-mix(in srgb, currentColor 85%, transparent);
+}
 .switch-setting-tip {
   display: inline-flex;
   align-items: center;

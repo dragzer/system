@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { App as AntApp, Tag } from "antd";
+import { App as AntApp, Tag, Tooltip } from "antd";
 import { iconNode } from "@/router/menu-utils";
 import { hasAccessByCodes } from "@/stores/access";
 import { AccountSurfaceTags } from "@/components/AccountSurfaceTags";
@@ -55,6 +55,25 @@ export function grantTypeLabel(
 ): string {
   const entry = GRANT_TYPES.find((item) => item.value === value);
   return entry ? `${translate(entry.labelKey)} (${value})` : value;
+}
+
+/** Highlight the term in the authorities hint with its matching rule on hover. */
+function authoritiesExtraNode(t: (key: string) => string): ReactNode {
+  const keyPrefix = "system.settings.config.login.client";
+  const extra = t(`${keyPrefix}.authoritiesExtra`);
+  const term = t(`${keyPrefix}.authoritiesExtraTerm`);
+  const rule = t(`${keyPrefix}.authoritiesRule`);
+  const index = term ? extra.indexOf(term) : -1;
+  if (index < 0) return extra;
+  return (
+    <>
+      {extra.slice(0, index)}
+      <Tooltip title={rule}>
+        <span className="config-form-extra-tip">{term}</span>
+      </Tooltip>
+      {extra.slice(index + term.length)}
+    </>
+  );
 }
 
 export function csvList(value: unknown): string[] {
@@ -254,7 +273,9 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
     {
       key: "authorities",
       label: t("system.settings.config.login.client.authorities"),
-      type: "input",
+      type: "select",
+      mode: "tags",
+      extra: authoritiesExtraNode(t),
       dependencies: ["authorizedGrantTypes"],
       visibleWhen: (getFieldValue) =>
         csvList(getFieldValue("authorizedGrantTypes")).includes("client_credentials"),
@@ -303,6 +324,7 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
         redirectUris: [],
         scopes: [],
         autoApproveScopes: [],
+        authorities: [],
         accessTokenValiditySeconds: 900,
         refreshTokenValiditySeconds: 604800,
       }}
@@ -315,6 +337,7 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
         redirectUris: csvList(values.redirectUris),
         scopes: csvList(values.scopes),
         autoApproveScopes: csvList(values.autoApproveScopes),
+        authorities: csvList(values.authorities),
       })}
       mapSubmitValues={(values, editing) => ({
         ...values,
@@ -327,6 +350,7 @@ export function LoginConfigPage({ headerTabs }: { headerTabs?: ReactNode } = {})
         redirectUris: csvList(values.redirectUris).join(","),
         scopes: csvList(values.scopes).join(","),
         autoApproveScopes: csvList(values.autoApproveScopes).join(","),
+        authorities: csvList(values.authorities).join(","),
       })}
       statusSwitchDisabled={(record) =>
         Boolean(record.builtin) || !hasAccessByCodes([CLIENT_CODE.status])

@@ -375,7 +375,7 @@ export interface FieldConfig {
    * 字段说明，直接展示在控件下方（Form.Item extra，样式同 `.config-form-extra`）。
    * 例如 Cron / 邮箱 / URL 示例、「留空保持不变」、校验规则等。
    */
-  extra?: string | ((ctx: { editing: boolean }) => string | undefined);
+  extra?: ReactNode | ((ctx: { editing: boolean }) => ReactNode | undefined);
   /** Unit text rendered inside a number field's trailing slot, e.g. `MB` / `天`. */
   unit?: string;
   /** Number fields only: render a config-style InputNumber instead of NumberStepper. */
@@ -494,7 +494,7 @@ export interface FieldConfig {
 function resolveFieldHelpText(
   field: FieldConfig,
   editing: boolean,
-): string | undefined {
+): ReactNode | undefined {
   return typeof field.extra === "function"
     ? field.extra({ editing })
     : field.extra;
