@@ -837,6 +837,12 @@ func (s *Service) syncPluginMenus(ctx context.Context, enabling string) error {
 	if err := s.repo.SyncPluginMenus(ctx, ids, nodes); err != nil {
 		return fmt.Errorf("sync plugin menus: %w", err)
 	}
+	// The boot seed ran before plugin migrations, so a plugin-owned page of
+	// the default tenant menu set (system_notice) is only visible now; bind it
+	// to the free plan like the core-seeded pages that preceded it.
+	if err := s.repo.EnsureFreePlanMenus(ctx); err != nil {
+		return fmt.Errorf("ensure free plan menus: %w", err)
+	}
 	return nil
 }
 

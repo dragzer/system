@@ -31,6 +31,7 @@ type fakeRepo struct {
 	// syncedMenus records the last declared-menu upsert.
 	syncedMenus       []menuperm.MenuNode
 	syncedMenuPlugins []string
+	freePlanSeedCalls int
 	// uninstallCalls and droppedTables record the last Uninstall request.
 	uninstallCalls int
 	droppedTables  []string
@@ -77,6 +78,11 @@ func (f *fakeRepo) ConfigValues(_ context.Context, keys []string) (map[string]st
 func (f *fakeRepo) SyncPluginMenus(_ context.Context, pluginIDs []string, nodes []menuperm.MenuNode) error {
 	f.syncedMenuPlugins = pluginIDs
 	f.syncedMenus = nodes
+	return nil
+}
+
+func (f *fakeRepo) EnsureFreePlanMenus(context.Context) error {
+	f.freePlanSeedCalls++
 	return nil
 }
 
@@ -908,6 +914,35 @@ func TestEnableSyncsDeclaredMenus(t *testing.T) {
 	}
 	if !scoped {
 		t.Fatalf("sync scope %v does not include the plugin being enabled", repo.syncedMenuPlugins)
+	}
+}
+
+// The free-plan menu seed runs before plugin migrations at boot, so a
+// plugin-owned tenant page (system_notice from notice) only exists after its
+// enable. Both startup and enable must re-run the seed once menus are synced.
+func TestMenuSyncEnsuresFreePlanBindings(t *testing.T) {
+	repo := newFakeRepo()
+	service, err := New(repo, []plugin.Meta{
+		{ID: "system", Name: "系统核心", Version: "1.0.0", Builtin: true},
+		{ID: "demo", Name: "示例插件", Version: "0.1.0", DependsOn: []string{"system"},
+			Menus: []plugin.Menu{{Code: "demo_page", Name: "示例"}}},
+	}, nil, nil)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx := context.Background()
+	if err := service.RunStartup(ctx); err != nil {
+		t.Fatalf("RunStartup: %v", err)
+	}
+	afterStartup := repo.freePlanSeedCalls
+	if afterStartup == 0 {
+		t.Fatal("RunStartup synced menus without re-seeding the free plan")
+	}
+	if err := service.Enable(ctx, "demo"); err != nil {
+		t.Fatalf("Enable: %v", err)
+	}
+	if repo.freePlanSeedCalls <= afterStartup {
+		t.Fatal("Enable synced menus without re-seeding the free plan")
 	}
 }
 

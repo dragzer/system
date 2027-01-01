@@ -1172,6 +1172,24 @@ func (r *PluginRepository) Seed(ctx context.Context) error {
 	})
 }
 
+// EnsureFreePlanMenus re-applies the built-in free-plan menu seed after plugin
+// migrations and declared-menu syncs.
+//
+// Seed runs at boot before any plugin migration, so a plugin-owned page that
+// belongs to the default tenant menu set (system_notice now comes from the
+// notice plugin's migration) does not exist in sys_menu yet and its binding is
+// never inserted. Re-running the idempotent seed once the menus exist binds
+// those pages to the free plan exactly like core-seeded pages before them.
+func (r *PluginRepository) EnsureFreePlanMenus(ctx context.Context) error {
+	ctx = ctxkey.WithRLSBypass(ctx, true)
+	return r.withRLSBypass(ctx, func(ctx context.Context, conn *sql.Conn) error {
+		if _, err := conn.ExecContext(ctx, sqlQuery("NewPluginRepositoryInsertSysPlanMenu")); err != nil {
+			return fmt.Errorf("ensure free plan menus: %w", err)
+		}
+		return nil
+	})
+}
+
 // SyncCatalog upserts one row per compiled-in plugin.
 //
 // A newly inserted non-builtin plugin starts disabled (ship dark): its
