@@ -1,6 +1,6 @@
 # 会员中心
 
-> 本文摘自 `dragzer/system` 文档站的功能手册；文中以 `/` 开头的站内链接（如 `/plugin/communication`）对应宿主文档站 <https://github.com/dragzer/system/tree/main/docs/developer>。
+> 本文摘自 `dragzer/system` 文档站的功能手册；文中以 `/` 开头的站内链接（如 `/plugin/communication`）对应宿主文档站 <https://github.com/dragzer/system/tree/main/docs/zh/docs>。
 
 会员中心是内置的 **C 端会员体系示例插件**（插件 ID `member`），演示了「平台全局会员 + 租户内会员关系 + 等级 + 积分/成长值账本 + 跨插件事件联动」的完整写法。
 

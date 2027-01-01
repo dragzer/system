@@ -102,6 +102,6 @@ After the plugin is enabled, any logged in user can access the following interfa
 
 | table | Belong | Description |
 | --- | --- | --- |
-| `sys_notice` | core baseline | Announcement main table (title, type, body, audience JSON, priority, release/withdrawal status and time) |
-| `sys_notice_read` | core baseline | User read receipt |
-| `sys_notification` | core baseline | User site message inbox records (read marks, etc.) |
+| `sys_notice` | `notice` plugin (`server/migrations/001_init.sql`) | Announcement main table (title, type, body, audience JSON, priority, release/withdrawal status and time) |
+| `sys_notice_read` | `notice` plugin (`server/migrations/001_init.sql`) | User read receipt |
+| `sys_notification` | `notice` plugin (`server/migrations/001_init.sql`) | User site message inbox records (read marks, etc.) |

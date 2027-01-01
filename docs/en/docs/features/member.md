@@ -1,8 +1,6 @@
 # Member Center
 
-**English** | [中文](../../zh/docs/feature.md)
-
-> This article is excerpted from the feature manual of the `dragzer/system` docs site; in-site links starting with `/` (such as `/plugin/communication`) refer to <https://github.com/dragzer/system/tree/main/docs/developer>.
+> This article is excerpted from the feature manual of the `dragzer/system` docs site; in-site links starting with `/` (such as `/plugin/communication`) refer to <https://github.com/dragzer/system/tree/main/docs/en/docs>.
 
 The Member Center is a built-in **example C-end membership plugin** (plugin ID `member`). It demonstrates the complete pattern for "platform-global member accounts + tenant membership relations + levels + points/growth ledger + cross-plugin event integration".
 

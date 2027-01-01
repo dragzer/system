@@ -102,6 +102,6 @@
 
 | 表 | 归属 | 说明 |
 | --- | --- | --- |
-| `sys_notice` | 核心基线 | 公告主表（标题、类型、正文、受众 JSON、优先级、发布/撤回状态与时间） |
-| `sys_notice_read` | 核心基线 | 用户阅读回执 |
-| `sys_notification` | 核心基线 | 用户站内消息收件箱记录（已读标记等） |
+| `sys_notice` | `notice` 插件（`server/migrations/001_init.sql`） | 公告主表（标题、类型、正文、受众 JSON、优先级、发布/撤回状态与时间） |
+| `sys_notice_read` | `notice` 插件（`server/migrations/001_init.sql`） | 用户阅读回执 |
+| `sys_notification` | `notice` 插件（`server/migrations/001_init.sql`） | 用户站内消息收件箱记录（已读标记等） |
