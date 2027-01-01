@@ -83,6 +83,66 @@ Windows 开发机上服务与热重载原生运行，postgres/redis 由 `dev` �
 - 探测函数请求 `/api/health`（400ms 超时）验证是 HTTP 服务而非端口占用，所以只有当目标端口真正跑着 API 时才会选中。
 - 切换 docker 后端前后镜像与数据卷不共享，可先 `dev pg backup` / `dev redis backup`，切换后 `import`。
 
+### 2.4 `dev` 命令参考
+
+`dev help` 可查看简版用法；Windows 下可执行文件为 `bin\dev.exe`。所有子命令一览：
+
+| 命令 | 作用 |
+| --- | --- |
+| `dev` | 在终端进入交互面板（TUI：`↑↓` 选择、`s` 启动、`x` 停止、`r` 重启、`o` 打开前端、`enter` 刷新、`q` 退出）；非终端下输出状态 |
+| `dev up [targets...]` | 启动基础设施或服务（目标见下表） |
+| `dev down [targets...]` | 停止基础设施或服务（目标见下表） |
+| `dev status [--json]` | 显示 postgres/redis 与 admin-api、jobs-runner、admin-web 的运行状态、端口、PID 与插件列表；`--json` 输出机器可读结果 |
+| `dev logs [targets...] [-f] [--tail N]` | 查看日志；target 默认 `admin-api jobs-runner admin-web`，也可指定 `pg`（`postgres`）或 `redis`；`-f`/`--follow` 持续跟踪，`--tail N` 取最后 N 行（默认 50） |
+| `dev docker [host\|wsl\|auto] [-probe]` | 查看 docker 后端及可达性；传入 `host`/`wsl`/`auto` 会持久化到 `.dev/app.conf`，`-probe` 强制重新探测并刷新缓存 |
+| `dev pg <op> [--out FILE] [--yes]` | 管理 postgres：`install`、`init`、`start`、`restart`、`stop`、`status`、`migrate [--status]`、`backup`、`import FILE`、`reset` |
+| `dev redis <op> [--out FILE] [--yes]` | 管理 redis：`install`、`init`、`start`、`restart`、`stop`、`status`、`backup`、`import FILE`、`reset` |
+| `dev help` | 输出命令用法 |
+
+`dev up` 目标：
+
+| 目标 | 行为 |
+| --- | --- |
+| 不传 | 只启动全部服务（admin-api / jobs-runner / admin-web），不碰 infra；postgres 未运行或 host 配置未渲染时会立即报错并提示先执行 `dev up infra` 或 `dev up all` |
+| `all` | infra（postgres + redis）+ 迁移 + 启用插件 + 渲染 host 配置 + 全部服务 |
+| `infra` | 只启动 postgres/redis，并执行迁移、启用插件与配置渲染 |
+| `pg` / `redis` | 只确保对应的基础设施容器运行 |
+| `admin-api` / `jobs-runner` / `admin-web` | 只重新生成装配树并启动指定服务 |
+
+`dev up` 参数：
+
+- `--plugin ID[,ID...]`：可重复或逗号分隔，只装载指定插件；默认装载全部已发现插件（`system` 始终包含）；不持久化。
+- `--no-migrate`：跳过核心与插件迁移。
+- `--foreground`：启动后持续输出全部服务日志。
+
+`dev down` 目标：
+
+| 目标 | 行为 |
+| --- | --- |
+| 不传 | 只停止全部服务，infra 保持运行 |
+| `all` | 服务与 postgres/redis 一起停（数据卷保留） |
+| `infra` | 先停服务，再停 postgres/redis，并清理 `system/server/.dev-local/` 下渲染的配置 |
+| `pg` / `redis` | 只停止对应容器 |
+| `admin-api` / `jobs-runner` / `admin-web` | 只停止指定服务 |
+
+`pg` / `redis` 操作说明：
+
+- `backup [--out FILE]`：默认备份到 `build/.dev/backups/pg/`（pg 为 `<库名>-<时间戳>.dump`，redis 为 `redis-<时间戳>.rdb`）。
+- `import FILE [--yes]`：用备份覆盖当前数据；`reset [--yes]`：pg 会删除并重建数据库后重跑全量迁移，redis 会执行 `FLUSHALL`。`import`、`reset` 等破坏性操作在非交互环境必须带 `--yes`，否则拒绝执行。
+- `migrate --status`：只查看已应用/待执行迁移，不执行迁移。
+
+常用组合：
+
+```bash
+dev up all --plugin member,notice   # 只装载 system + member + notice 启动整套
+dev down admin-web                  # 只停前端
+dev pg backup --out backups/pg.dump # 备份数据库到指定文件
+dev pg reset --yes                  # 清库并重跑全量迁移
+dev redis reset --yes               # 清空 redis 数据
+dev logs -f admin-api jobs-runner   # 同时跟踪后端与任务消费者日志
+dev docker -probe                   # 重新探测 Windows docker 后端
+```
+
 ## 3. 配置文件与三个数据库连接串
 
 宿主机源码运行使用 `server/etc/` 下的本地配置：

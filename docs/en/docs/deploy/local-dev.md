@@ -83,6 +83,66 @@ On Windows services and hot reload run natively, while postgres/redis use a dock
 - The probe function requests `/api/health` (400ms timeout) to verify that it is an HTTP service rather than a port occupation, so it is only selected when the target port actually runs the API.
 - Images and data volumes are not shared across docker backends; run `dev pg backup` / `dev redis backup` before switching and `import` afterwards.
 
+### 2.4 `dev` command reference
+
+`dev help` prints a short usage summary; on Windows the executable is `bin\dev.exe`. Every subcommand:
+
+| Command | Purpose |
+| --- | --- |
+| `dev` | Opens the interactive panel in a terminal (TUI: `↑↓` select, `s` start, `x` stop, `r` restart, `o` open frontend, `enter` refresh, `q` quit); prints status when stdout is not a terminal |
+| `dev up [targets...]` | Start infrastructure or services (targets below) |
+| `dev down [targets...]` | Stop infrastructure or services (targets below) |
+| `dev status [--json]` | Show postgres/redis and admin-api, jobs-runner, admin-web state, ports, PIDs and the plugin list; `--json` prints machine-readable output |
+| `dev logs [targets...] [-f] [--tail N]` | Show logs; targets default to `admin-api jobs-runner admin-web`, and may include `pg` (`postgres`) or `redis`; `-f`/`--follow` keeps streaming, `--tail N` takes the last N lines (default 50) |
+| `dev docker [host\|wsl\|auto] [-probe]` | Show the docker backend and reachability; passing `host`/`wsl`/`auto` persists it to `.dev/app.conf`, `-probe` re-detects and refreshes the cache |
+| `dev pg <op> [--out FILE] [--yes]` | Manage postgres: `install`, `init`, `start`, `restart`, `stop`, `status`, `migrate [--status]`, `backup`, `import FILE`, `reset` |
+| `dev redis <op> [--out FILE] [--yes]` | Manage redis: `install`, `init`, `start`, `restart`, `stop`, `status`, `backup`, `import FILE`, `reset` |
+| `dev help` | Print command usage |
+
+`dev up` targets:
+
+| Target | Behavior |
+| --- | --- |
+| none | Start all services only (admin-api / jobs-runner / admin-web) without touching infra; fails fast with a hint to run `dev up infra` or `dev up all` when postgres is down or host configs were never rendered |
+| `all` | infra (postgres + redis) + migrations + plugin enablement + rendered host configs + all services |
+| `infra` | Start postgres/redis only and run migrations, plugin enablement and config rendering |
+| `pg` / `redis` | Ensure just that infrastructure container is running |
+| `admin-api` / `jobs-runner` / `admin-web` | Regenerate the assembly tree and start that single service |
+
+`dev up` flags:
+
+- `--plugin ID[,ID...]`: repeatable or comma-separated; loads only the named plugins. By default every discovered plugin is loaded (`system` is always included); the flag is not persisted.
+- `--no-migrate`: skip core and plugin migrations.
+- `--foreground`: keep streaming all service logs after startup.
+
+`dev down` targets:
+
+| Target | Behavior |
+| --- | --- |
+| none | Stop all services only; infra stays up |
+| `all` | Stop services and postgres/redis together (data volumes kept) |
+| `infra` | Stop services first, then postgres/redis, and remove the rendered configs under `system/server/.dev-local/` |
+| `pg` / `redis` | Stop just that container |
+| `admin-api` / `jobs-runner` / `admin-web` | Stop just that service |
+
+`pg` / `redis` notes:
+
+- `backup [--out FILE]`: writes to `build/.dev/backups/pg/` by default (`<database>-<timestamp>.dump` for pg, `redis-<timestamp>.rdb` for redis).
+- `import FILE [--yes]`: overwrites the current data; `reset [--yes]`: pg drops and recreates the database then re-runs all migrations, redis runs `FLUSHALL`. Destructive operations require `--yes` in non-interactive environments.
+- `migrate --status`: only lists applied/pending migrations without applying them.
+
+Common combinations:
+
+```bash
+dev up all --plugin member,notice   # load only system + member + notice and start the full stack
+dev down admin-web                  # stop only the frontend
+dev pg backup --out backups/pg.dump # back up the database to a specific file
+dev pg reset --yes                  # drop the database and re-run all migrations
+dev redis reset --yes               # flush redis data
+dev logs -f admin-api jobs-runner   # follow backend and job consumer logs together
+dev docker -probe                   # re-detect the Windows docker backend
+```
+
 ## 3. Configuration file and three database connection strings
 
 The host source code runs using the local configuration under `server/etc/`:
